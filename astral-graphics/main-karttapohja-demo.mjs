@@ -55,7 +55,7 @@ import { aaniTones, createAani, aaniUnlock, aaniSetMuted, aaniCanPlay } from "..
 import { createWizardRenderer } from "./taikuri-render01.mjs";
 import { createAngelRenderer } from "./AngelCharacter01.mjs";
 import { REAPER_ID, stepReaperCharacter, createReaperRenderer } from "./Viikatemies01.mjs";
-import { cloneParts, moveWizard, sitPose, walkPose, idlePose, gripFingers, climbStep, climbPose, isOnCranePlatform, isCabDoorNear, wrapAngle, slewStep, craneDoorAt, isCraneAligned, craneTopPointAt, CRANE_HOOK, hookStep, hookLoadY, CAB_STICK_MAX_TILT_RAD, cabStickTilts, CRANE_LADDER, CRANE_PLATFORM, CRANE_CAB, CRANE_PIVOT, CLIMB_START_DISTANCE_M, tramLocalToWorld, tramWorldYaw, saveTaikuri, loadTaikuri } from "./taikuri-logic01.mjs";
+import { cloneParts, moveWizard, sitPose, walkPose, idlePose, gripFingers, climbStep, climbPose, isOnCranePlatform, isCabDoorNear, wrapAngle, slewStep, craneDoorAt, isCraneAligned, craneTopPointAt, CRANE_HOOK, hookStep, hookLoadY, CAB_STICK_MAX_TILT_RAD, cabStickTilts, CRANE_LADDER, CRANE_PLATFORM, CRANE_CAB, CRANE_PIVOT, CLIMB_START_DISTANCE_M, CRANE_TROLLEY, craneTrolleyOffset, tramLocalToWorld, tramWorldYaw, saveTaikuri, loadTaikuri } from "./taikuri-logic01.mjs";
 import { TAIKURI30_ID, resolveInitialCharacterId, buildTaikuri30, spellMix, wandToHand, recenterWandDecorations, bowPose, bowAngle, victoryPose, ripaskaPose, gripFingers30, taikuri30Step, resolveWizardMove, collidesAt, saveTaikuri30, loadTaikuri30, saveLastCharacter, loadLastCharacter } from "./taikuri-3-0-logic01.mjs";
 
 /** Tähtikipinä 3.0:n loitsuun: litteä 5-sakarainen tähti (billboard).
@@ -442,6 +442,7 @@ try {
   const craneTopMeshes = [];
   // Koukun osat (nosto/lasku 2026-12-23): koukku + kuorma siirtyvät
   // jäykästi, vaijerit venyvät, ohjainsauvat kallistuvat kannastaan.
+  const craneTrolleyMeshes = [];
   const craneHookMeshes = [];
   const craneLoadMeshes = [];
   const craneCableMeshes = [];
@@ -464,7 +465,18 @@ try {
         // Kärjet akselin suhteen (x/z miinus pivot, y ennallaan).
         const positions = bucket.positions.slice();
         for (let i = 0; i < positions.length; i += 3) {
-          positions[i] -= CRANE_PIVOT.x;
+          if (sourceId === "senatintori:square:crane:jib-truss") {
+            // Pidennä työpuomi noin 52 metriin ja tasaa se vaakasuoraan.
+            // Tornin korkeus ei muutu: ristikko pysyy y=44,2 m tasossa,
+            // ja kärki ulottuu noin x=200 m:iin Senaatintorin kadun yli.
+            const worldX = positions[i];
+            const oldCenterY = 37.975 + (worldX - 148.06) * 0.301;
+            const scale = 52 / 19.47;
+            positions[i] = 148.06 + (worldX - 148.06) * scale - CRANE_PIVOT.x;
+            positions[i + 1] = 44.2 + (positions[i + 1] - oldCenterY);
+          } else {
+            positions[i] -= CRANE_PIVOT.x;
+          }
           positions[i + 2] -= CRANE_PIVOT.z;
         }
         vertexData.positions = positions;
@@ -477,6 +489,7 @@ try {
         mesh.parent = craneTop;
         mesh.metadata = { astral: { craneTop: true, sourceId } };
         craneTopMeshes.push(mesh);
+        if (sourceId === "senatintori:square:crane:trolley") craneTrolleyMeshes.push(mesh);
         if (sourceId === "senatintori:square:crane:hook") craneHookMeshes.push(mesh);
         else if (sourceId === "senatintori:square:crane:load") craneLoadMeshes.push(mesh);
         else if (sourceId.startsWith("senatintori:square:crane:cable")) craneCableMeshes.push(mesh);
@@ -514,6 +527,14 @@ try {
     const s = (CRANE_HOOK.cableLen - dy) / CRANE_HOOK.cableLen;
     const p = CRANE_HOOK.cableTopY * dy / CRANE_HOOK.cableLen;
     for (const m of craneCableMeshes) { m.scaling.y = s; m.position.y = p; }
+  }
+  // Kelkka, vaijerit, koukku ja kuorma siirtyvät yhtenä kokonaisuutena
+  // puomin paikallisella X-akselilla; craneTop kiertää ne yhdessä puomin kanssa.
+  function applyCraneTrolley(offsetM) {
+    for (const m of craneTrolleyMeshes) m.position.x = offsetM;
+    for (const m of craneCableMeshes) m.position.x = offsetM;
+    for (const m of craneHookMeshes) m.position.x = offsetM;
+    for (const m of craneLoadMeshes) m.position.x = offsetM;
   }
 
   // Karuselli herää henkiin (kehityskierros 1, Mika 2026-12-23
@@ -1363,6 +1384,7 @@ try {
   // koukunappuloiden pito-ohjaus (-1..1) + viimeisin syöte
   // (diag + ohjainsauvojen kallistus).
   let craneHookY = CRANE_HOOK.hookY0;
+  let craneTrolleyOffsetM = CRANE_TROLLEY.initialOffsetM;
   let craneHookButtons = 0;
   let craneHookInput = 0;
   let craneSlewInput = 0;
@@ -1695,6 +1717,8 @@ try {
     const hookDownBtn = document.querySelector("#wizardHookDownBtn");
     if (hookUpBtn) hookUpBtn.style.display = wiz.mode === "cab" ? "" : "none";
     if (hookDownBtn) hookDownBtn.style.display = wiz.mode === "cab" ? "" : "none";
+    const trolleyControl = document.querySelector("#craneTrolleyControl");
+    if (trolleyControl) trolleyControl.style.display = wiz.mode === "cab" ? "flex" : "none";
     if (alightBtn) {
       const tram = wiz.mode === "ride" ? trams.find((t) => t.key === wiz.tramKey) : null;
       alightBtn.style.display = tram && tram.run.phase === "dwell" ? "" : "none";
@@ -2677,6 +2701,7 @@ try {
       craneHookInput = Math.max(-1, Math.min(1, hook));
       craneSlewInput = Math.max(-1, Math.min(1, slew));
       craneHookY = hookStep(craneHookY, craneHookInput, dt);
+      applyCraneTrolley(craneTrolleyOffsetM);
       applyCraneHook(craneHookY - CRANE_HOOK.hookY0);
       const tilts = cabStickTilts(craneSlewInput, craneHookInput);
       if (craneStickLeft) craneStickLeft.rotation.x = tilts.left;
@@ -2691,7 +2716,7 @@ try {
     // alkaessa, vain 3.0); ohjaamossa koukku/kuorma keräävät
     // korkeita kristalleja (hook/load-maailmanpaikat).
     const hookWorld = wiz.mode === "cab"
-      ? craneTopPointAt([CRANE_HOOK.trolleyX, craneHookY, CRANE_HOOK.trolleyZ], craneSlew) : null;
+      ? craneTopPointAt([CRANE_HOOK.trolleyX + craneTrolleyOffsetM, craneHookY, CRANE_HOOK.trolleyZ], craneSlew) : null;
     const loadWorld = hookWorld ? [hookWorld[0], hookLoadY(craneHookY), hookWorld[2]] : null;
     const peliResult = peliStep(peli, {
       wizard: { x: wiz.x, z: wiz.z, y: wiz.mode === "walk" ? (wiz.y ?? groundYAt(wiz.x, wiz.z)) : 0 },
@@ -3101,6 +3126,18 @@ try {
   }
   bindHookButton(document.querySelector("#wizardHookUpBtn"), 1);
   bindHookButton(document.querySelector("#wizardHookDownBtn"), -1);
+  const craneTrolleySlider = document.querySelector("#craneTrolleySlider");
+  const craneTrolleyValue = document.querySelector("#craneTrolleyValue");
+  if (craneTrolleySlider) {
+    const syncCraneTrolley = () => {
+      craneTrolleyOffsetM = craneTrolleyOffset(craneTrolleySlider.value);
+      if (craneTrolleyValue) craneTrolleyValue.textContent =
+        `${(CRANE_HOOK.trolleyX - CRANE_PIVOT.x + craneTrolleyOffsetM).toFixed(1)} m`;
+    };
+    craneTrolleySlider.addEventListener("input", syncCraneTrolley);
+    craneTrolleySlider.addEventListener("change", syncCraneTrolley);
+    syncCraneTrolley();
+  }
   const alightBtn = document.querySelector("#wizardAlightBtn");
   if (alightBtn) alightBtn.addEventListener("click", () => { alightTram(); });
   const stopBtn = document.querySelector("#wizardStopBtn");
@@ -3996,7 +4033,8 @@ try {
         craneTopMeshes: craneTopMeshes.length,
         hookMinY: CRANE_HOOK.hookMinY,
         hookMaxY: CRANE_HOOK.hookMaxY,
-        hookWorld: craneTopPointAt([CRANE_HOOK.trolleyX, craneHookY, CRANE_HOOK.trolleyZ], craneSlew).map((v) => Math.round(v * 100) / 100),
+        hookWorld: craneTopPointAt([CRANE_HOOK.trolleyX + craneTrolleyOffsetM, craneHookY, CRANE_HOOK.trolleyZ], craneSlew).map((v) => Math.round(v * 100) / 100),
+        trolleyOffsetM: craneTrolleyOffsetM,
         stickLeftDeg: Math.round(craneSlewInput * CAB_STICK_MAX_TILT_RAD * 180 / Math.PI),
         stickRightDeg: Math.round(craneHookInput * CAB_STICK_MAX_TILT_RAD * 180 / Math.PI),
         // Korjauskierros 6, kohta 1: 3.0:n meshit/näkyvyys/sijainti

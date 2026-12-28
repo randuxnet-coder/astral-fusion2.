@@ -609,6 +609,9 @@ test("karttapohja-demo: taikuri — koukun nosto/lasku + ohjainsauvat ohjaamosta
   assert.match(source, /hookY: Math\.round\(craneHookY \* 100\) \/ 100,/, "diag näyttää koukun korkeuden");
   assert.match(source, /loadY: Math\.round\(hookLoadY\(craneHookY\) \* 100\) \/ 100,/, "diag näyttää kuorman korkeuden");
   assert.match(source, /hookWorld: craneTopPointAt\(/, "diag näyttää koukun maailmanpaikan");
+  assert.match(source, /function applyCraneTrolley\(offsetM\)/, "kelkka siirtää koukun ja kuorman puomin paikallisella akselilla");
+  assert.match(source, /positions\[i\] = 148\.06 \+ \(worldX - 148\.06\) \* scale - CRANE_PIVOT\.x;/, "työpuomi pidennetään ilman tornin korkeuden muutosta");
+  assert.match(source, /trolleyControl\.style\.display = wiz\.mode === "cab" \? "flex" : "none";/, "liukusäädin näkyy vain ohjaamossa");
   assert.match(source, /stickLeftDeg: Math\.round\(craneSlewInput \* CAB_STICK_MAX_TILT_RAD \* 180 \/ Math\.PI\),/, "diag näyttää vasemman tikun kallistuksen");
   assert.match(source, /stickRightDeg: Math\.round\(craneHookInput \* CAB_STICK_MAX_TILT_RAD \* 180 \/ Math\.PI\),/, "diag näyttää oikean tikun kallistuksen");
   // Poistumissääntö säilyy: ulos vain kohdallaan olevasta ohjaamosta.
@@ -616,6 +619,7 @@ test("karttapohja-demo: taikuri — koukun nosto/lasku + ohjainsauvat ohjaamosta
   const html = readFileSync(resolve(root, "experiments/astral-graphics-chase01/karttapohja.html"), "utf8");
   assert.ok(html.includes('id="wizardHookUpBtn"'), "HTML:ssä on #wizardHookUpBtn");
   assert.ok(html.includes('id="wizardHookDownBtn"'), "HTML:ssä on #wizardHookDownBtn");
+  assert.ok(html.includes('id="craneTrolleySlider"'), "HTML:ssä on puomikelkan liukusäädin joystickin vieressä");
   assert.doesNotMatch(html, /nostaa\/laskee koukkua/, "vanha nosturiohje ei ole ajotilan ohjeessa");
 });
 
@@ -997,7 +1001,7 @@ test("karttapohja-demo: pelin kehityskierros 1 — jäädytys, koukku, karuselli
   assert.match(source, /dangerGlowEl\.style\.opacity = peli\.warning \? "1" : "0";/, "vaaran reunahehku");
   assert.ok(html.includes('id="dangerGlow"'), "HTML:ssä on #dangerGlow");
   // 3. Koukku: ohjaamossa koukun/kuorman maailmanpaikat peliaskeleeseen.
-  assert.match(source, /craneTopPointAt\(\[CRANE_HOOK\.trolleyX, craneHookY, CRANE_HOOK\.trolleyZ\], craneSlew\)/, "koukun maailmanpaikka");
+  assert.match(source, /craneTopPointAt\(\[CRANE_HOOK\.trolleyX \+ craneTrolleyOffsetM, craneHookY, CRANE_HOOK\.trolleyZ\], craneSlew\)/, "koukun maailmanpaikka seuraa kelkan sijaintia");
   assert.match(source, /hookLoadY\(craneHookY\)/, "kuorman korkeus koukusta");
   assert.match(source, /hook: hookWorld \? \{ x: hookWorld\[0\], y: hookWorld\[1\], z: hookWorld\[2\] \} : null,/, "koukku syötetään peliin");
   assert.match(source, /ev\.type === "hookCollected"/, "koukulla kerätty tapahtuma käsitellään");

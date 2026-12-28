@@ -445,6 +445,15 @@ export const CRANE_HOOK = Object.freeze({
   hookY0: 34.9, loadY0: 31.9, loadDropM: 3.0,
   hookMinY: 4.0, hookMaxY: 42.0,
 });
+export const CRANE_TROLLEY = Object.freeze({ minOffsetM: -12, maxOffsetM: 31, initialOffsetM: 0 });
+
+/** Puomikelkan liukusäätimen arvo (metriä nykyisestä sijainnista), rajattuna kiskon päihin. */
+export function craneTrolleyOffset(value) {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return CRANE_TROLLEY.initialOffsetM;
+  return Math.max(CRANE_TROLLEY.minOffsetM, Math.min(CRANE_TROLLEY.maxOffsetM, n));
+}
+
 export const CRANE_HOOK_SPEED_M_S = 1.0;
 
 /** Koukkuaskel: input -1..1 (positiivinen = ylös), dt s; rajat pitävät. */

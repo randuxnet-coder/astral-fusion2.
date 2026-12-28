@@ -4,6 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
+import { CRANE_TROLLEY, craneTrolleyOffset } from './taikuri-logic01.mjs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import {
@@ -876,4 +877,13 @@ test('tallennus (F): V1:n tallennus/lataus toimii 3.0:n tapaan, väärä hahmo h
   assert.equal(loadTaikuri(storage), null, '3.0:n tallenne ei lataudu V1:nä');
   assert.equal(saveTaikuri(null, { x: 1, z: 2 }), false, 'ilman tallennusta false');
   assert.equal(loadTaikuri(null), null);
+});
+
+
+test('nosturin puomikelkan liukusäädin pysyy puomin käyttöalueella', () => {
+  assert.equal(craneTrolleyOffset(CRANE_TROLLEY.initialOffsetM), 0);
+  assert.equal(craneTrolleyOffset(-99), CRANE_TROLLEY.minOffsetM);
+  assert.equal(craneTrolleyOffset(99), CRANE_TROLLEY.maxOffsetM);
+  assert.equal(craneTrolleyOffset('12.5'), 12.5);
+  assert.equal(craneTrolleyOffset('ei numero'), CRANE_TROLLEY.initialOffsetM);
 });
