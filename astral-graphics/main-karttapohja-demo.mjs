@@ -1149,6 +1149,14 @@ try {
     groundYAt,
     stairsAt: kirkkoPortaatAlueella,
   });
+  // Auton oma reititys: sama A*-verkko, mutta auton vaatima
+  // leveämpi turvaväli; auto ei käytä kirkon portaita.
+  const vehicleReitti = createSenatintoriReitti({
+    colliders: wizardObstacles,
+    groundYAt,
+    stairsAt: () => false,
+    collisionRadius: 1.9,
+  });
   // Kameran ja taikurin väliin jäävät pylväät (korjauskierros 3,
   // kohta b): lampun pylväät + ratikkapysäkkien tolpat —
   // katukalusteita, eivät törmääjiä, mutta ne peittivät
@@ -1344,6 +1352,11 @@ try {
   // noususta, kiipeämisestä, ohjaamoon menosta ja
   // "Pysäkille"-napista. Toimii molemmilla hahmoilla.
   let walkTarget = null;
+  // Auton määränpää ja reitin välipisteet ovat erillään kävelystä.
+  // Pitkä painallus apuikkunassa ohjaa ajoneuvoa sen omalla A*-reitillä.
+  let vehicleTarget = null;
+  let vehicleWaypoints = null;
+  let vehicleWaypointIndex = 0;
   // Kävely nosturille (2026-12-23 korjauskierros, kohta J):
   // kaksivaiheinen — ensin kadun suulle (65,69), sitten katua
   // pitkin tikkaiden luo (152,66.5). Suora linja torilta
@@ -1362,7 +1375,35 @@ try {
   // välipisteeseen, ei suoraan kohteeseen.
   let walkWaypoints = null;
   let walkWaypointIndex = 0;
+  function setVehicleTarget(target) {
+    vehicleTarget = target && Number.isFinite(target.x) && Number.isFinite(target.z)
+      ? { x: target.x, z: target.z } : null;
+    vehicleWaypoints = null;
+    vehicleWaypointIndex = 0;
+    if (vehicleTarget) {
+      if (roadsterOnCarrier) {
+        vehicleTarget = null;
+        showPeliToast("Auto ei voi aloittaa reittiajoa nostolavalta.");
+        return null;
+      }
+      const route = vehicleReitti?.route(roadsterState.x, roadsterState.z, vehicleTarget.x, vehicleTarget.z);
+      if (!route) {
+        vehicleTarget = null;
+        showPeliToast("Autolle ei löydy vapaata ajoreittiä tähän kohteeseen.");
+        try { mapWindow?.setWalking?.(false); } catch { /* apuikkuna on vapaaehtoinen */ }
+        return null;
+      }
+      vehicleWaypoints = route;
+      try { mapWindow?.setBearingTarget?.(vehicleTarget); } catch { /* suuntima on vapaaehtoinen */ }
+    }
+    try { mapWindow?.setWalking?.(!!vehicleTarget); } catch { /* apuikkuna on vapaaehtoinen */ }
+    return vehicleTarget;
+  }
   function setWalkTarget(target) {
+    // Kävely ja ajoreitti eivät saa olla aktiivisia yhtä aikaa.
+    vehicleTarget = null;
+    vehicleWaypoints = null;
+    vehicleWaypointIndex = 0;
     walkTarget = target && Number.isFinite(target.x) && Number.isFinite(target.z)
       ? { x: target.x, z: target.z } : null;
     walkBlockedFrames = 0;
@@ -2465,6 +2506,7 @@ try {
   }
   function toggleRoadster() {
     if (wiz.mode === "drive") {
+      setVehicleTarget(null);
       vehicleExitRequested = true;
       updateWizardButtons();
       return;
@@ -2498,12 +2540,45 @@ try {
     const nowSec = now / 1000;
     if (wiz.mode === "drive") {
       const axes = wizardWalkControl.readAxes();
+      const manualDriving = Math.abs(axes.x || 0) > 0.08 || Math.abs(axes.y || 0) > 0.08;
+      if (vehicleTarget && manualDriving) setVehicleTarget(null);
+      let driveAxes;
+      if (vehicleExitRequested) {
+        driveAxes = { x: 0, y: 0, brake: true };
+      } else if (vehicleTarget) {
+        let steer = vehicleTarget;
+        if (vehicleWaypoints && vehicleWaypointIndex < vehicleWaypoints.length) {
+          steer = vehicleWaypoints[vehicleWaypointIndex];
+          const dCur = Math.hypot(steer.x - roadsterState.x, steer.z - roadsterState.z);
+          const next = vehicleWaypoints[vehicleWaypointIndex + 1];
+          const dNext = next ? Math.hypot(next.x - roadsterState.x, next.z - roadsterState.z) : Infinity;
+          if (dCur < 3.2 || dNext < dCur) {
+            vehicleWaypointIndex++;
+            if (vehicleWaypointIndex < vehicleWaypoints.length) steer = vehicleWaypoints[vehicleWaypointIndex];
+          }
+        }
+        const dx = steer.x - roadsterState.x, dz = steer.z - roadsterState.z;
+        const distance = Math.hypot(vehicleTarget.x - roadsterState.x, vehicleTarget.z - roadsterState.z);
+        if (distance < 2.4) {
+          setVehicleTarget(null);
+          driveAxes = { x: 0, y: 0, brake: true };
+        } else {
+          const desiredYaw = Math.atan2(dx, dz);
+          const headingError = wrapAngle(desiredYaw - roadsterState.yaw);
+          const steering = Math.max(-1, Math.min(1, headingError / 0.62));
+          const throttle = Math.abs(headingError) > 1.0 ? 0.24 : (distance < 9 ? 0.30 : 0.62);
+          // stepRoadsterState kääntää positiivisella x:llä yaw:ta;
+          // manuaaliohjaimen x-akseli on tässä käännetty vastakkaiseksi.
+          driveAxes = { x: -steering, y: throttle };
+        }
+      } else {
+        driveAxes = { ...axes, x: -axes.x };
+      }
       const pose = carrierPose();
       const grounded = carrierIsGrounded(craneHookY, CRANE_HOOK.hookMinY);
       if (roadsterOnCarrier) syncCarrierOccupants();
       // Pelin oikea ohjaussuunta: joystickin oikea veto kääntää auton oikealle.
       // Roadsterin positiivinen yaw kiertää tässä maailmakoordinaatistossa vasemmalle.
-      const driveAxes = vehicleExitRequested ? { x: 0, y: 0, brake: true } : { ...axes, x: -axes.x };
       roadsterState = stepRoadsterState(roadsterState, driveAxes, dt, (x, z) => {
         if (collidesAt(x, z, wizardObstacles, 1.9, 0)) return true;
         const candidate = { ...roadsterState, x, z };
@@ -3963,10 +4038,14 @@ try {
     getWizard: () => hideWizardsForGhostTest ? false : ({ x: wiz.x, z: wiz.z }),
     // Seikka-peli (2026-12-23): kristallit + ihmiset 2D-kartalle.
     getGame: () => peliMarkers(peli),
-    // 2D-navigointi (2026-12-23): pitkä painallus = kävely
-    // kohteeseen (vain kävellessä; kyydissä/tikkailla/ohjaamossa
-    // kohde hylätään), veto = kameran kohteen siirto kartalla.
-    onWalkTarget: (target) => setWalkTarget(wiz.mode === "walk" ? target : null),
+    // 2D-navigointi: pitkä painallus käynnistää kävelyn tai
+    // auton reittiajon sen mukaan, missä tilassa taikuri on.
+    // Ratikassa/tikkailla/ohjaamossa määränpää hylätään.
+    onWalkTarget: (target) => {
+      if (wiz.mode === "walk") return setWalkTarget(target);
+      if (wiz.mode === "drive") return setVehicleTarget(target);
+      return null;
+    },
     onMapPanTo: (x, z) => panCameraTo(x, z),
     // Vaihto lennosta: 2D-puoli vaihtuu apuikkunassa, 3D-puoli
     // tässä (canvas mini-ikkunaan / takaisin koko ruudulle).
