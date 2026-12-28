@@ -1190,7 +1190,7 @@ test("karttapohja-demo: korjauskierros 5 — selaintarkistuksen 2026-12-24 09:50
   assert.match(source, /const snapped = karttapohjaSnapWalkTarget\(walkTarget, peli\?\.crystals\);/, "kävelykohde magneetoituu kristalliin");
   assert.match(source, /mapWindow\?\.setBearingTarget\?\.?\(walkTarget\);/, "suuntima seuraa magneettia");
   assert.match(source, /function resetWizardToStart\(\) \{/, "aloituspalautus on");
-  assert.match(source, /roadsterState = \{ \.\.\.ROADSTER_START, speed: 0 \};[\s\S]{0,250}?wiz\.mode = "walk";/, "aloitus palauttaa enkelin auton viereen jalan");
+  assert.match(source, /roadsterState = \{ \.\.\.ROADSTER_START, y: 0, speed: 0 \};[\s\S]{0,250}?wiz\.mode = "walk";/, "aloitus palauttaa enkelin auton viereen jalan");
   assert.match(source, /peli = resetPeli\(\);\n        resetWizardToStart\(\);/, "peli ohi palauttaa sijainnin");
   // 5. Ylätunniste kartan yläpuolella: #hud z 132 > apuikkunan
   // 130, alle vetolaatikon taustan 135 — otsikko klikattavissa
