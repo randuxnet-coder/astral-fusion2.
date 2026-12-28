@@ -1169,7 +1169,7 @@ test("karttapohja-demo: korjauskierros 3 — selaintarkistuksen 2026-12-23 23:07
   // (l) Joystickin vastekäyrä kaikissa kulutuspisteissä.
   assert.doesNotMatch(source, /wizardJoyCurved/, "vastekäyrä ei ole enää erillisessä ohjauspolussa");
   assert.match(source, /const sampledAxes = wizardWalkControl\.readAxes\(\);\s*const up = sampledAxes\.y;/, "kiipeäminen käyttää yhteistä pystyakselia");
-  assert.match(source, /const sampledAxes = wizardWalkControl\.readAxes\(\);\s*let slew = sampledAxes\.x \+ craneSlewButtons;/, "nosturin kääntö käyttää yhteistä vaaka-akselia");
+  assert.match(source, /const sampledAxes = wizardWalkControl\.readAxes\(\);\s*let slew = 0;[\s\S]*?slew = sampledAxes\.x \+ craneSlewButtons;/, "nosturin kääntö käyttää yhteistä vaaka-akselia");
   assert.match(source, /const sampledWalk = wizardWalkControl\.read\(/, "kävely lukee syötteen uudesta puhtaasta ohjaimesta");
   assert.match(source, /runtime\.camera\.getDirection\(new Babylon\.Vector3\(1, 0, 0\)\)/, "oikea suunta luetaan kameran omasta maailmakoordinaatistosta");
   assert.match(source, /const manualMove = sampledWalk\.active && !carrierCraneControl;/, "manuaalinen ohjaus keskeyttää kohdekävelyn, paitsi nostolavan nosturiohjauksessa");
