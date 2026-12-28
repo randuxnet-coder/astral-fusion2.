@@ -916,7 +916,7 @@ test("karttapohja-demo: selaintarkistuksen 2026-12-23 löydökset — diag, veto
   assert.match(source, /diagToggle\.addEventListener\("click", \(\) => \{ diagCollapsed = !diagCollapsed;/, "diag-toggle vaihtaa tilaa");
   assert.match(source, /pre\.style\.display = diagCollapsed \? "none" : "";/, "diag piiloutuu tiivistettynä");
   // 4. Joystick peruuttaa kävelyn: manuaalinen liike sisältää sen.
-  assert.match(source, /const manualMove = sampledWalk\.active;/, "yhteinen ohjain ilmoittaa manuaalisen liikkeen");
+  assert.match(source, /const manualMove = sampledWalk\.active && !carrierCraneControl;/, "manuaalinen ohjaus keskeyttää kävelyn, mutta nostolavalla joystick kuuluu nosturille");
   assert.match(source, /if \(manualMove && walkTarget\) setWalkTarget\(null\);/, "manuaalinen liike peruuttaa kävelyn");
   // 5. Veto katkaisee seurannan: johdotus + panCameraTo.
   assert.match(source, /onMapPanTo: \(x, z\) => panCameraTo\(x, z\),/, "veto johdettu panCameraToon");
@@ -1156,7 +1156,7 @@ test("karttapohja-demo: korjauskierros 3 — selaintarkistuksen 2026-12-23 23:07
   assert.match(source, /const sampledAxes = wizardWalkControl\.readAxes\(\);\s*let slew = sampledAxes\.x \+ craneSlewButtons;/, "nosturin kääntö käyttää yhteistä vaaka-akselia");
   assert.match(source, /const sampledWalk = wizardWalkControl\.read\(/, "kävely lukee syötteen uudesta puhtaasta ohjaimesta");
   assert.match(source, /runtime\.camera\.getDirection\(new Babylon\.Vector3\(1, 0, 0\)\)/, "oikea suunta luetaan kameran omasta maailmakoordinaatistosta");
-  assert.match(source, /const manualMove = sampledWalk\.active;/, "manuaalinen ohjaus keskeyttää kohdekävelyn");
+  assert.match(source, /const manualMove = sampledWalk\.active && !carrierCraneControl;/, "manuaalinen ohjaus keskeyttää kohdekävelyn, paitsi nostolavan nosturiohjauksessa");
   assert.match(source, /const run = sampledWalk\.run;/, "kävely ja juoksu käyttävät samaa syötenäytettä");
   assert.match(source, /wizardWalkControl\.readAxes\(\)/, "kiipeäminen ja nosturi käyttävät ohjaimen yhteistä akselilukijaa");
   // (c) Majakka: pystyrengas + leijuva oktaedri (pylväs 10 m / 1,2 m).
