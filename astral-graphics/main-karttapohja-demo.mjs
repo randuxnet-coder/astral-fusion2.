@@ -1584,6 +1584,7 @@ try {
     // ohjaamon istuimelle. Hahmomalli käyttää tämän ajan kiipeämis-
     // asentoa ja siirtyy vasta animaation lopussa ohjaustilaan.
     wiz.mode = "cab-enter";
+    wiz.onCarrier = false; wiz.carrierLocal = null;
     wiz.inCab = false;
     wiz.cabEntryT = 0;
     wiz.cabEntryFrom = {
@@ -1607,6 +1608,7 @@ try {
     if (!isCraneAligned(craneSlew)) return;
     wiz.mode = "walk";
     wiz.inCab = false;
+    wiz.onCarrier = false; wiz.carrierLocal = null;
     wiz.x = CRANE_CAB.exitX;
     wiz.z = CRANE_CAB.exitZ;
     wiz.yaw = CRANE_CAB.exitYaw;
@@ -1787,13 +1789,14 @@ try {
     // Nosturin kääntö vain ohjaamossa (istuimelta ohjataan).
     const slewLeftBtn = document.querySelector("#wizardSlewLeftBtn");
     const slewRightBtn = document.querySelector("#wizardSlewRightBtn");
-    if (slewLeftBtn) slewLeftBtn.style.display = wiz.mode === "cab" ? "" : "none";
-    if (slewRightBtn) slewRightBtn.style.display = wiz.mode === "cab" ? "" : "none";
-    // Koukun nosto/lasku vain ohjaamossa (samat pito-napit).
+    const carrierControls = (wiz.mode === "drive" && roadsterOnCarrier) || (wiz.mode === "walk" && wiz.onCarrier);
+    const craneControlsVisible = wiz.mode === "cab" || carrierControls;
+    if (slewLeftBtn) slewLeftBtn.style.display = craneControlsVisible ? "" : "none";
+    if (slewRightBtn) slewRightBtn.style.display = craneControlsVisible ? "" : "none";
     const hookUpBtn = document.querySelector("#wizardHookUpBtn");
     const hookDownBtn = document.querySelector("#wizardHookDownBtn");
-    if (hookUpBtn) hookUpBtn.style.display = wiz.mode === "cab" ? "" : "none";
-    if (hookDownBtn) hookDownBtn.style.display = wiz.mode === "cab" ? "" : "none";
+    if (hookUpBtn) hookUpBtn.style.display = craneControlsVisible ? "" : "none";
+    if (hookDownBtn) hookDownBtn.style.display = craneControlsVisible ? "" : "none";
     const trolleyControl = document.querySelector("#craneTrolleyControl");
     if (trolleyControl) trolleyControl.style.display = wiz.mode === "cab" ? "flex" : "none";
     if (alightBtn) {
@@ -1963,10 +1966,12 @@ try {
     // sisään — clearBearingTarget kutsuu onWalkTarget(null):ia,
     // joka kutsuisi setWalkTarget(null):ia takaisin (silmukka).
     try { mapWindow?.clearBearingTarget?.(); } catch { /* suuntima on vapaaehtoinen */ }
-    roadsterState = { ...ROADSTER_START, speed: 0 };
+    roadsterState = { ...ROADSTER_START, y: 0, speed: 0 };
+    roadsterOnCarrier = false; roadsterCarrierLocal = null; roadsterCarrierRelativeYaw = 0;
     roadster.setPose(roadsterState);
     vehicleExitRequested = false;
     wiz.mode = "walk";
+    wiz.onCarrier = false; wiz.carrierLocal = null;
     const spawn = roadster.exitPosition();
     wiz.x = spawn.x; wiz.z = spawn.z; wiz.y = groundYAt(wiz.x, wiz.z); wiz.yaw = roadsterState.yaw;
     flightVerticalInput = 0;
@@ -2440,6 +2445,11 @@ try {
     if (!roadsterCanEnter(roadsterState, wiz)) return;
     vehicleExitRequested = false;
     setWalkTarget(null);
+    const pose = carrierPose();
+    roadsterOnCarrier = carrierIsGrounded(craneHookY, CRANE_HOOK.hookMinY) && carrierVehicleFits(roadsterState, pose);
+    roadsterCarrierLocal = roadsterOnCarrier ? carrierWorldToLocal(roadsterState.x, roadsterState.z, pose) : null;
+    roadsterCarrierRelativeYaw = roadsterOnCarrier ? wrapAngle(roadsterState.yaw - pose.yaw) : 0;
+    wiz.onCarrier = false; wiz.carrierLocal = null;
     wiz.mode = "drive";
     const seat = roadster.seatPosition();
     wiz.x = seat.x; wiz.z = seat.z; wiz.y = seat.y; wiz.yaw = roadsterState.yaw;
