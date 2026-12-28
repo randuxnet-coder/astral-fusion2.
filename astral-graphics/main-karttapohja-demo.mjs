@@ -4154,6 +4154,7 @@ try {
         boardable: boardableTram()?.tram.tramId ?? null,
         climbable: climbableLadder(),
         cabEnterable: cabEnterable(),
+        yaw: Math.round(wiz.yaw * 100) / 100,
         onCarrier: !!wiz.onCarrier,
         carrier: {
           hookY: Math.round(craneHookY * 100) / 100,
@@ -4162,8 +4163,6 @@ try {
           vehicleOnboard: roadsterOnCarrier,
           vehicleFits: carrierVehicleFits(roadsterState, carrierPose()),
         },
-
-        yaw: Math.round(wiz.yaw * 100) / 100,
         rootEnabled: wizardRenderer?.root?.isEnabled?.() ?? null,
         rootVisible: wizardRenderer?.root?.isVisible ?? null,
         rootParent: wizardRenderer?.root?.parent?.name ?? null,
