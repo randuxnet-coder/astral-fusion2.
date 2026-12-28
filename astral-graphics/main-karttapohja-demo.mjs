@@ -1713,7 +1713,9 @@ try {
         ? " · nousee nosturin ohjaamoon"
         : wiz.mode === "cab"
           ? ` · ohjaamossa (40 m, koukku ${craneHookY.toFixed(1)} m)`
-          : wiz.onPlatform
+          : wiz.onCarrier
+            ? " · nostolaatikossa (" + carrierPose().floorY.toFixed(1) + " m)"
+            : wiz.onPlatform
             ? " · nosturin tasanteella (40 m)"
             : wiz.mode === "fly"
               ? ` · enkeli lentää (${wiz.y.toFixed(1)} m)`
@@ -4149,6 +4151,14 @@ try {
         boardable: boardableTram()?.tram.tramId ?? null,
         climbable: climbableLadder(),
         cabEnterable: cabEnterable(),
+        onCarrier: !!wiz.onCarrier,
+        carrier: {
+          hookY: Math.round(craneHookY * 100) / 100,
+          floorY: Math.round(carrierPose().floorY * 100) / 100,
+          grounded: carrierIsGrounded(craneHookY, CRANE_HOOK.hookMinY),
+          vehicleOnboard: roadsterOnCarrier,
+          vehicleFits: carrierVehicleFits(roadsterState, carrierPose()),
+        },
 
         yaw: Math.round(wiz.yaw * 100) / 100,
         rootEnabled: wizardRenderer?.root?.isEnabled?.() ?? null,
