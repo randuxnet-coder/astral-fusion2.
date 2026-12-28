@@ -70,7 +70,10 @@ function walkRoute(reitti, fromX, fromZ, toX, toZ, maxSteps = 6000) {
       if (++guard > 3000) return { ok: false, reason: 'waypoint-timeout', at: [+x.toFixed(1), +z.toFixed(1)], wp };
     }
   }
-  const d = Math.hypot(x - toX, z - toZ);
+  // Esteeseen/saavuttamattomaan napautukseen reititin palauttaa
+  // lähimmän hyväksytyn loppupisteen; testataan perillemeno siihen.
+  const destination = wps.at(-1);
+  const d = Math.hypot(x - destination.x, z - destination.z);
   return { ok: d < 0.5, reason: d < 0.5 ? 'arrived' : 'off-target', at: [+x.toFixed(1), +z.toFixed(1)], dist: +d.toFixed(2), steps, waypoints: wps.length };
 }
 
@@ -176,12 +179,16 @@ test('reitti: rakennuksen katolle osunut napautus siirtyy lähimpään saavutett
   assert.ok(Math.hypot(carNearest.x - cx, carNearest.z - cz) < 45, 'auton loppupiste on rakennuksen lähellä');
 });
 
-test('reitti: patsasjalusta estää (taikuri ei kävele patsaan läpi)', () => {
+test('reitti: patsasjalustaan osunut napautus siirtyy lähimpään saavutettavaan pisteeseen', () => {
   const r = makeReitti();
-  // Jalusta EI ole "building"/"fill-block"-törmääjä (collidesAt
-  // ohittaa sen) — esto tulee reunasta: 0,5 m nousu > 0,35 m
-  // askelraja, joten jalustalle ei pääse aukiolta lainkaan.
-  assert.equal(r.route(20, 46, 3, 5), null, 'patsasjalustalle (3,5) ei reittiä — 0,5 m nousu estää');
+  // Jalustalle ei voi nousta suoraan 0,5 m askelrajan vuoksi.
+  // Komento kuitenkin päättyy lähimpään saavutettavaan kohtaan,
+  // eikä taikuri yritä kävellä jalustan läpi.
+  const route = r.route(20, 46, 3, 5);
+  assert.ok(route?.length, 'patsasjalustaan osunut komento saa hyväksytyn loppupisteen');
+  const end = route.at(-1);
+  assert.equal(r.isBlocked(end.x, end.z), false, 'hyväksytty loppupiste ei ole esteessä');
+  assert.ok(Math.hypot(end.x - 3, end.z - 5) < 6, 'loppupiste on jalustan vieressä');
   assert.equal(r.route(20, 46, 3, 11)?.length >= 1, true, 'kristalli 1 (3,11) jalustan eteläpuolella saavutettavissa');
 });
 
