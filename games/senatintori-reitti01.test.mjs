@@ -84,6 +84,22 @@ test('reitti: (17,22) ei ole tasku — alue vapaa, suora viiva toimii', () => {
   assert.ok(direct && direct.length === 1, 'suora viiva (17,22):een on oikotie');
 });
 
+test('reitti: auton leveämpi turvaväli rajaa reitin ilman kävelyportaita', () => {
+  const car = createSenatintoriReitti({
+    colliders: obstacles,
+    groundYAt: demoGroundYAt,
+    stairsAt: () => false,
+    collisionRadius: 1.9,
+  });
+  assert.equal(car.isBlocked(20, 46), false, 'auton lähtöpaikka on vapaa');
+  const route = car.route(20, 46, 20, 20);
+  assert.ok(route && route.length > 0, 'autolle löytyy reitti aukiolta pohjoiseen');
+  for (const point of route) {
+    assert.equal(car.isBlocked(point.x, point.z), false,
+      `auton reittipiste (${point.x.toFixed(1)},${point.z.toFixed(1)}) on vapaa`);
+  }
+});
+
 test('reitti: jokaiselle 13 kristallille lähtöpaikasta (20,46)', () => {
   const r = makeReitti();
   for (const c of SENATINTORI_PELI_KRISTALLIT) {
