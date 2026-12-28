@@ -1401,7 +1401,7 @@ try {
     try { mapWindow?.setWalking?.(!!vehicleTarget); } catch { /* apuikkuna on vapaaehtoinen */ }
     return vehicleTarget;
   }
-  function setWalkTarget(target) {
+  function setWalkTarget(target, { snapCrystals = true } = {}) {
     // Kävely ja ajoreitti eivät saa olla aktiivisia yhtä aikaa.
     vehicleTarget = null;
     vehicleWaypoints = null;
@@ -1417,7 +1417,7 @@ try {
       // (4 m) vetää kävelykohteen kristallin luo, jotta 2,5 m
       // keräyssäde laukeaa. Suuntima siirretään samaan pisteeseen,
       // jotta "0 m" tarkoittaa kristallia, ei napautuskohtaa.
-      const snapped = karttapohjaSnapWalkTarget(walkTarget, peli?.crystals);
+      const snapped = snapCrystals ? karttapohjaSnapWalkTarget(walkTarget, peli?.crystals) : walkTarget;
       // Korjauskierros 6, kohta 4: suuntima asetetaan AINA, ei
       // vain magneettihaarassa — (65,69) ei ole kristallin
       // luona, joten vanha suuntima (NW 145 m) jäi voimaan.
@@ -1839,6 +1839,8 @@ try {
     if (walkToCraneBtn) {
       walkToCraneBtn.style.display = "";
     }
+    const walkToCarBtn = document.querySelector("#wizardWalkToCarBtn");
+    if (walkToCarBtn) walkToCarBtn.style.display = wiz.mode === "walk" && !roadsterOnCarrier ? "" : "none";
     if (cabBtn) {
       const show = cabEnterable() || wiz.mode === "cab";
       cabBtn.style.display = show ? "" : "none";
@@ -3388,6 +3390,14 @@ try {
     if (wiz.mode !== "walk") return;
     craneWalkStage = 1;
     setWalkTarget({ x: 65, z: 69 });
+  });
+  const walkToCarBtn = document.querySelector("#wizardWalkToCarBtn");
+  if (walkToCarBtn) walkToCarBtn.addEventListener("click", () => {
+    if (wiz.mode !== "walk") return;
+    if (roadsterOnCarrier) { showPeliToast("Auto on nostolavalla — siihen ei voi kävellä."); return; }
+    const exit = roadster.exitPosition();
+    if (setWalkTarget({ x: exit.x, z: exit.z }, { snapCrystals: false })) showPeliToast("Kävelen auton luo.");
+    else showPeliToast("Autolle ei löydy vapaata kävelyreittiä.");
   });
   const cabBtn = document.querySelector("#wizardCabBtn");
   if (cabBtn) cabBtn.addEventListener("click", () => { if (wiz.mode === "cab") exitCab(); else enterCab(); });
