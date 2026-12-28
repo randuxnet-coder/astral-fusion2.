@@ -231,48 +231,27 @@ export function createSenatintoriReitti({ colliders = [], groundYAt = null, stai
     return null;
   }
 
-  /** Reitti (fromX, fromZ) -> (toX, toZ): waypointsit
-   *  [{x, z}] (ilman lähtöä, kohde mukana) tai null, jos
-   *  kohde on esteen sisällä / reittiä ei ole. Suora viiva
-   *  on oikotie (ei A*:ia), kun se on vapaa. */
+  /** Reitti (fromX, fromZ) -> (toX, toZ): waypointsit.
+   *  Jos painettu kohde on esteessä tai muuten saavuttamaton,
+   *  valitaan lähin reitillä saavutettava vapaa piste. */
   function route(fromX, fromZ, toX, toZ) {
     if (![fromX, fromZ, toX, toZ].every(Number.isFinite)) return null;
-    if (Math.hypot(toX - fromX, toZ - fromZ) < 0.5) return [{ x: toX, z: toZ }];
+    if (Math.hypot(toX - fromX, toZ - fromZ) < 0.5 && lineFree(fromX, fromZ, toX, toZ)) {
+      return [{ x: toX, z: toZ }];
+    }
     if (lineFree(fromX, fromZ, toX, toZ)) return [{ x: toX, z: toZ }];
     buildGrid();
     const start = cellOf(fromX, fromZ);
     const goal = cellOf(toX, toZ);
     if (!start || !goal) return null;
-    // Kohde esteen sisällä (esim. nosturin tikkaille 152,66.5:
-    // kohdesolu 152,66 on fill-blockin sisällä, mutta itse piste
-    // on 0,5 m sen reunasta vapaa): reititetään lähimpään vapaaseen
-    // soluun, josta kohdepisteeseen on suora vapaa viiva, ja
-    // lisätään kohde viimeiseksi waypointiksi. Vain jos mikään
-    // lähisolu ei näe kohdetta, reittiä ei ole.
-    let goalIdx = goal.idx;
-    if (grid[goalIdx] === 1) {
-      let best = -1, bestD = Infinity;
-      for (let dz = -5; dz <= 5; dz++) {
-        for (let dx = -5; dx <= 5; dx++) {
-          const ix = goal.ix + dx, iz = goal.iz + dz;
-          if (ix < 0 || iz < 0 || ix >= cols || iz >= rows) continue;
-          const idx = iz * cols + ix;
-          if (grid[idx] === 1) continue;
-          const [cx, cz] = cellCenter(ix, iz);
-          if (!lineFree(cx, cz, toX, toZ)) continue;
-          const d = dx * dx + dz * dz;
-          if (d < bestD) { bestD = d; best = idx; }
-        }
-      }
-      if (best === -1) return null;
-      goalIdx = best;
-    }
-    // Lähtö esteen sisällä (tallennettu paikka): lähin vapaa solu.
+
+    // Lähtö esteen sisällä (esim. tallennettu vanha sijainti):
+    // siirretään reitityksen lähtö lähimpään vapaaseen soluun.
     let startIdx = start.idx;
     if (grid[startIdx] === 1) {
       let best = -1, bestD = Infinity;
-      for (let dz = -2; dz <= 2; dz++) {
-        for (let dx = -2; dx <= 2; dx++) {
+      for (let dz = -3; dz <= 3; dz++) {
+        for (let dx = -3; dx <= 3; dx++) {
           const ix = start.ix + dx, iz = start.iz + dz;
           if (ix < 0 || iz < 0 || ix >= cols || iz >= rows) continue;
           const idx = iz * cols + ix;
@@ -284,14 +263,51 @@ export function createSenatintoriReitti({ colliders = [], groundYAt = null, stai
       if (best === -1) return null;
       startIdx = best;
     }
-    const cells = astar(startIdx, goalIdx);
+
+    // Ensisijaisesti reititetään täsmälleen painettuun pisteeseen.
+    // Jos piste on rakennuksen katolla/sisällä tai muuten
+    // saavuttamaton, etsitään lähimmät vapaat solut ja valitaan
+    // niistä ensimmäinen, johon A*-reitti lähtöpaikasta todella löytyy.
+    let goalIdx = goal.idx;
+    let cells = grid[goalIdx] === 1 ? null : astar(startIdx, goalIdx);
+    let finalPoint = { x: toX, z: toZ };
+    if (!cells) {
+      const candidates = [];
+      const maxRadius = 20; // 40 m: myös suuren rakennuksen reuna löytyy
+      for (let dz = -maxRadius; dz <= maxRadius; dz++) {
+        for (let dx = -maxRadius; dx <= maxRadius; dx++) {
+          const ix = goal.ix + dx, iz = goal.iz + dz;
+          if (ix < 0 || iz < 0 || ix >= cols || iz >= rows) continue;
+          const idx = iz * cols + ix;
+          if (grid[idx] === 1 || idx === startIdx) continue;
+          const [x, z] = cellCenter(ix, iz);
+          const d2 = (x - toX) ** 2 + (z - toZ) ** 2;
+          candidates.push({ idx, x, z, d2 });
+        }
+      }
+      candidates.sort((a, b) => a.d2 - b.d2);
+      for (const candidate of candidates) {
+        const path = astar(startIdx, candidate.idx);
+        if (!path) continue;
+        cells = path;
+        goalIdx = candidate.idx;
+        finalPoint = { x: candidate.x, z: candidate.z };
+        break;
+      }
+    }
     if (!cells) return null;
-    // Solut -> pisteet (solun keskus), kohde tarkasti loppuun.
+
+    // Solut -> pisteet; vapaa tarkka kohde säilytetään, mutta
+    // esteeseen osunut komento päättyy lähimpään hyväksyttyyn soluun.
     const pts = cells.slice(1).map((idx) => {
       const [x, z] = cellCenter(idx % cols, Math.floor(idx / cols));
       return { x, z };
     });
-    pts.push({ x: toX, z: toZ });
+    if (Math.hypot(pts[pts.length - 1]?.x - finalPoint.x, pts[pts.length - 1]?.z - finalPoint.z) > 0.01) {
+      pts.push(finalPoint);
+    } else if (pts.length === 0) {
+      pts.push(finalPoint);
+    }
     // Oikaisu: kauimmainen piste, johon suora viiva on vapaa.
     const out = [{ x: fromX, z: fromZ }];
     let i = 0;
