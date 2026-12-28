@@ -725,8 +725,18 @@ test("karttapohja-demo: 2D-navigointi — pitkä painallus kävelee, veto siirt�
   // rakennusten ympäri (A*) — suora linja pysähtyi seinään
   // (tasku 17,22), joten askel ohjaa reitin välipisteeseen.
   const source = stripComments(readFileSync(demoPath, "utf8"));
-  assert.match(source, /onWalkTarget: \(target\) => setWalkTarget\(wiz\.mode === "walk" \? target : null\)/,
-    "pitkä painallus välitetään kävelykohteeksi vain kävellessä");
+  assert.match(source, /if \(wiz\.mode === "walk"\) return setWalkTarget\(target\)/,
+    "pitkä painallus välitetään kävelykohteeksi kävellessä");
+  assert.match(source, /if \(wiz\.mode === "drive"\) return setVehicleTarget\(target\)/,
+    "pitkä painallus käynnistää auton reittiajon ajotilassa");
+  assert.match(source, /const vehicleReitti = createSenatintoriReitti\([\s\S]*?collisionRadius: 1\.9/,
+    "autolla on leveämpi oma reittiturva");
+  assert.match(source, /function setVehicleTarget\(target\)/,
+    "auton määränpää asetetaan erikseen kävelystä");
+  assert.match(source, /const headingError = wrapAngle\(desiredYaw - roadsterState\.yaw\)/,
+    "auto ohjautuu reittipisteen suuntaan");
+  assert.match(source, /if \(vehicleTarget && manualDriving\) setVehicleTarget\(null\)/,
+    "manuaalinen ajo peruuttaa automaattisen reittiajon");
   assert.match(source, /onMapPanTo: \(x, z\) => panCameraTo\(x, z\)/,
     "veto välitetään kameran siirroksi");
   assert.match(source, /function setWalkTarget\(target\)/, "kävelykohteen asettaja on");
