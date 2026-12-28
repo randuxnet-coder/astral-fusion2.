@@ -60,6 +60,16 @@ export function carrierClampPoint(x, z, pose, margin = 0.38) {
   };
 }
 
+export function carrierVehicleWithinWidth(vehicle, pose, margin = CRANE_CARRIER.edgeMargin) {
+  if (!vehicle || !pose) return false;
+  const p = carrierWorldToLocal(vehicle.x, vehicle.z, pose);
+  const relativeYaw = finite(vehicle.yaw) - finite(pose.yaw);
+  const c = Math.abs(Math.cos(relativeYaw));
+  const s = Math.abs(Math.sin(relativeYaw));
+  const halfX = (CRANE_CARRIER.vehicleWidth * c + CRANE_CARRIER.vehicleLength * s) / 2;
+  return Math.abs(p.x) + halfX <= CRANE_CARRIER.width / 2 - Math.max(0, finite(margin));
+}
+
 export function carrierVehicleFits(vehicle, pose, margin = CRANE_CARRIER.edgeMargin) {
   if (!vehicle || !pose) return false;
   const p = carrierWorldToLocal(vehicle.x, vehicle.z, pose);
