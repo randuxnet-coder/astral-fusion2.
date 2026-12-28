@@ -1600,3 +1600,13 @@ test("karttapohja-demo: auto ja Taikuri liittyvät nostolaatikon liikkuvaan alus
   assert.match(roadsterSource, /root\.position\.set\(state\.x,Number\(state\.y\)\|\|0,state\.z\)/);
   assert.match(roadsterSource, /y:\(Number\(state\.y\)\|\|0\)\+local\.y/);
 });
+
+
+test("karttapohja-demo: nostolavan joystick ohjaa nosturin kääntöä ja koukun korkeutta; kelkkasäädin näkyy nostolavalla ja ohjaamossa", () => {
+  const source = stripComments(readFileSync(demoPath, "utf8"));
+  assert.match(source, /const carrierAxes = wiz\.mode === "walk" \? wizardWalkControl\.readAxes\(\) : \{ x: 0, y: 0 \}/);
+  assert.match(source, /const slew = carrierAxes\.x \+ craneSlewButtons/);
+  assert.match(source, /carrierAxes\.y \+ craneHookButtons/);
+  assert.match(source, /trolleyControl\.style\.display = craneControlsVisible \? "flex" : "none"/);
+  assert.match(source, /controls\.dataset\.craneControls = "true"/);
+});
