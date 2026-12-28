@@ -737,8 +737,8 @@ test("karttapohja-demo: 2D-navigointi — pitkä painallus kävelee, veto siirt�
     "auto ohjautuu reittipisteen suuntaan");
   assert.match(source, /driveAxes = \{ x: steering, y: throttle \}/,
     "automaattiohjaus käyttää roadsterin yaw-suunnan merkkiä");
-  assert.match(source, /if \(vehicleTarget && manualDriving\) setVehicleTarget\(null\)/,
-    "manuaalinen ajo peruuttaa automaattisen reittiajon");
+  assert.match(source, /if \(vehicleTarget && manualDriving\) \{\s*setVehicleTarget\(null\);\s*vehicleDestinationStop = false;\s*\}/,
+    "manuaalinen ajo peruuttaa automaattisen reittiajon ja vapauttaa jarrutilan");
   assert.match(source, /onMapPanTo: \(x, z\) => panCameraTo\(x, z\)/,
     "veto välitetään kameran siirroksi");
   assert.match(source, /function setWalkTarget\(target\)/, "kävelykohteen asettaja on");
@@ -1617,7 +1617,7 @@ test("karttapohja-demo: auto ja Taikuri liittyvät nostolaatikon liikkuvaan alus
   assert.match(source, /craneCarrierRoot\.parent = craneTop/);
   assert.match(source, /for \(const m of craneLoadMeshes\) m\.setEnabled\(false\)/);
   assert.match(source, /roadsterState\.y = pose\.floorY/);
-  assert.match(source, /const driveAxes = vehicleExitRequested \? \{ x: 0, y: 0, brake: true \} : \{ \.\.\.axes, x: -axes\.x \}/, "oikealle ohjaaminen kääntää auton oikealle");
+  assert.match(source, /driveAxes = \{ \.\.\.axes, x: -axes\.x \}/, "manuaalinen oikealle ohjaaminen kääntää auton oikealle");
   assert.match(source, /carrierVehicleFits\(roadsterState, pose, 0\.05\)/, "auton lavalle kiinnitys sallii pienen reunamarginaalin");
   assert.match(source, /const currentInside = carrierContainsPoint\(roadsterState\.x, roadsterState\.z, pose, 0\)/, "lavan alle jäänyt auto saa ajaa ulos nousevan lavan alta");
   assert.match(source, /roadster\.setPose\(roadsterState, dt, driveAxes\.x\)/, "ohjauspyörän animaatio seuraa korjattua ohjaussuuntaa");
