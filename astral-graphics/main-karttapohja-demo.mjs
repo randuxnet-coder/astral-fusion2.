@@ -2523,6 +2523,7 @@ try {
       reaperPassengerRenderer.root.setEnabled(false);
     }
     if (wiz.mode === "walk") {
+      if (wiz.onCarrier) syncCarrierOccupants();
       const walkFromX = wiz.x, walkFromZ = wiz.z;
       // Kameran suuntainen liike (eteen = kamerasta poispäin).
       const camDir = runtime.camera.target.subtract(runtime.camera.position);
@@ -2692,6 +2693,29 @@ try {
         wiz.y = groundYAt(wiz.x, wiz.z);
       }
       if (now - lastSaveV1 > 5000) { saveProgressV1(); lastSaveV1 = now; }
+      }
+      // Kuljetusalustan matkustaja pysyy mukana nostossa ja käännössä.
+      if (wiz.onCarrier) {
+        const pose = carrierPose();
+        if (carrierIsGrounded(craneHookY, CRANE_HOOK.hookMinY)) {
+          if (!carrierContainsPoint(wiz.x, wiz.z, pose, 0.2)) {
+            wiz.onCarrier = false; wiz.carrierLocal = null;
+          } else {
+            wiz.y = pose.floorY;
+            wiz.carrierLocal = carrierWorldToLocal(wiz.x, wiz.z, pose);
+          }
+        } else {
+          const bounded = carrierClampPoint(wiz.x, wiz.z, pose, 0.42);
+          wiz.x = bounded.x; wiz.z = bounded.z; wiz.y = pose.floorY;
+          wiz.carrierLocal = carrierWorldToLocal(wiz.x, wiz.z, pose);
+        }
+      } else {
+        const pose = carrierPose();
+        if (carrierIsGrounded(craneHookY, CRANE_HOOK.hookMinY) && carrierContainsPoint(wiz.x, wiz.z, pose, 0.42)) {
+          wiz.onCarrier = true;
+          wiz.y = pose.floorY;
+          wiz.carrierLocal = carrierWorldToLocal(wiz.x, wiz.z, pose);
+        }
       }
       // Seinään jumittunut kävely kohteeseen (2026-12-23, kohta A):
       // jos taikuri ei etene lainkaan 10 kehykseen (eikä ole
