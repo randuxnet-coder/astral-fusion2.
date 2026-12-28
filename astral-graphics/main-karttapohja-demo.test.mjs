@@ -6,6 +6,7 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
 import path from "node:path";
+import { CRANE_CARRIER, carrierFloorY, carrierIsGrounded, carrierContainsPoint, carrierClampPoint, carrierVehicleFits, carrierWorldToLocal, carrierLocalToWorld } from "./CraneCarrier01.mjs";
 import { createWizardRenderer } from "./taikuri-render01.mjs";
 import { buildTaikuri30 } from "./taikuri-3-0-logic01.mjs";
 import { cloneParts, idlePose } from "./taikuri-logic01.mjs";
@@ -1555,4 +1556,36 @@ test("karttapohja-demo: toimintovalikko näkyy normaalitilassa ja piiloutuu vain
   assert.doesNotMatch(html, /#menuBtn,#muteBtn,#actions,#drawerBackdrop,\.ctrl-box\{display:none!important\}/);
   assert.match(source, /const controls = document\.querySelector\("#controls"\);[\s\S]*?controls\.dataset\.driving = "true"/);
   assert.match(source, /else delete controls\.dataset\.driving/);
+});
+
+test("CraneCarrier01: floor, ground lock, rotated coordinates and vehicle fit", () => {
+  assert.equal(carrierFloorY(1), CRANE_CARRIER.floorThickness);
+  assert.equal(carrierIsGrounded(4), true);
+  assert.equal(carrierIsGrounded(4.3), false);
+  const pose = { x: 10, z: 20, yaw: Math.PI / 2, floorY: 0.18 };
+  const world = carrierLocalToWorld(0, 2, pose);
+  assert.ok(Math.abs(world.x - 12) < 1e-9);
+  assert.ok(Math.abs(world.z - 20) < 1e-9);
+  const local = carrierWorldToLocal(world.x, world.z, pose);
+  assert.ok(Math.abs(local.x) < 1e-9);
+  assert.ok(Math.abs(local.z - 2) < 1e-9);
+  assert.equal(carrierContainsPoint(world.x, world.z, pose, 0.2), true);
+  const clamped = carrierClampPoint(100, 100, pose, 0.4);
+  assert.equal(carrierContainsPoint(clamped.x, clamped.z, pose, 0.4), true);
+  assert.equal(carrierVehicleFits({ x: 10, z: 20, yaw: Math.PI / 2 }, pose), true);
+  assert.equal(carrierVehicleFits({ x: 13, z: 20, yaw: Math.PI / 2 }, pose), false);
+});
+
+test("karttapohja-demo: auto ja Taikuri liittyvät nostolaatikon liikkuvaan alustaan", () => {
+  const source = stripComments(readFileSync(demoPath, "utf8"));
+  assert.match(source, /const craneCarrierRoot = new Babylon\.TransformNode\("crane-vehicle-carrier", scene\)/);
+  assert.match(source, /craneCarrierRoot\.parent = craneTop/);
+  assert.match(source, /for \(const m of craneLoadMeshes\) m\.setEnabled\(false\)/);
+  assert.match(source, /roadsterState\.y = pose\.floorY/);
+  assert.match(source, /wiz\.onCarrier = roadsterOnCarrier/);
+  assert.match(source, /carrierClampPoint\(wiz\.x, wiz\.z, pose, 0\.42\)/);
+  assert.match(source, /else if \(\(wiz\.mode === "drive" && roadsterOnCarrier\) \|\| \(wiz\.mode === "walk" && wiz\.onCarrier\)\)/);
+  const roadsterSource = readFileSync(resolve(root, "astral-graphics/TaikuriRoadster01.mjs"), "utf8");
+  assert.match(roadsterSource, /root\.position\.set\(state\.x,Number\(state\.y\)\|\|0,state\.z\)/);
+  assert.match(roadsterSource, /y:\(Number\(state\.y\)\|\|0\)\+local\.y/);
 });
