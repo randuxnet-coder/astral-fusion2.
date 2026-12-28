@@ -1551,7 +1551,7 @@ test("karttapohja-demo: angel follows the tram seat and remains visible in the c
   assert.match(source, /const wp = tramLocalToWorld\(pose, \[wiz\.seat\.x, TRAM_FLOOR_Y, wiz\.seat\.z\]\);/);
   assert.match(source, /reaperRenderer\.root\.position\.set\(wp\[0\], wp\[1\], wp\[2\]\);/);
   assert.match(source, /reaperRenderer\.update\(\{\s*moving: !!wiz\.moving,[\s\S]*?mode: wiz\.mode/);
-  assert.match(source, /setPovMode\(false\);\s*updateWizardButtons\(\);\s*\}\s*function exitCab/);
+  assert.match(source, /setPovMode\(false\);\s*updateWizardButtons\(\);\s*\}\s*function completeCabExit[\s\S]*?function exitCab/);
 });
 
 
