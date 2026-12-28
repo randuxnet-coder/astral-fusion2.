@@ -103,10 +103,10 @@ export function createTaikuriRoadster(B, scene, start=ROADSTER_START) {
   const state={x:start.x,z:start.z,yaw:start.yaw,speed:0};
   function worldPoint(local){
     const c=Math.cos(state.yaw),s=Math.sin(state.yaw);
-    return {x:state.x+local.x*c+local.z*s,y:local.y,z:state.z-local.x*s+local.z*c};
+    return {x:state.x+local.x*c+local.z*s,y:(Number(state.y)||0)+local.y,z:state.z-local.x*s+local.z*c};
   }
   function setPose(next,dt=1/60,steer=0){
-    Object.assign(state,next);root.position.set(state.x,0,state.z);root.rotation.y=state.yaw;
+    Object.assign(state,next);root.position.set(state.x,Number(state.y)||0,state.z);root.rotation.y=state.yaw;
     for(const w of wheels){w.wheel.rotation.x+=state.speed*dt/0.36;w.rim.rotation.x=w.wheel.rotation.x;if(w.front)w.wheel.rotation.y=steer*0.32;}
     steeringWheel.rotation.z = steer * 0.55;
   }
