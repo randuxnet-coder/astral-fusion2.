@@ -23,7 +23,7 @@ export function stepRoadsterState(state, axes, dt, blocked=()=>false) {
   const nz=state.z+Math.cos(yaw)*speed*d;
   const hit=blocked(nx,nz);
   if(hit) speed=0;
-  return {x:hit?state.x:nx,z:hit?state.z:nz,yaw,speed};
+  return {x:hit?state.x:nx,z:hit?state.z:nz,yaw,y:Number(state.y)||0,speed};
 }
 export function roadsterCanEnter(state, character, radius=3) {
   return character?.mode==="walk" && Math.hypot(character.x-state.x,character.z-state.z)<=radius && Math.abs(state.speed)<0.12;
