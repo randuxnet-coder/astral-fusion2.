@@ -17,7 +17,8 @@ export function stepRoadsterState(state, axes, dt, blocked=()=>false) {
     const rate=Math.abs(target)>Math.abs(speed)?4.8:8.5;
     speed += clamp(target-speed,-rate*d,rate*d);
   } else speed += -Math.sign(speed)*Math.min(Math.abs(speed),1.9*d);
-  const steerFactor=0.12+0.9*Math.min(1,Math.abs(speed)/11);
+  // Tiukempi, silti nopeuden mukaan kasvava kääntö: noin 7 m säde huippunopeudella.
+  const steerFactor=0.16+1.4*Math.min(1,Math.abs(speed)/11);
   const yaw=state.yaw+x*steerFactor*Math.sign(speed||1)*d;
   const nx=state.x+Math.sin(yaw)*speed*d;
   const nz=state.z+Math.cos(yaw)*speed*d;
