@@ -570,6 +570,8 @@ try {
     const s = (CRANE_HOOK.cableLen - dy) / CRANE_HOOK.cableLen;
     const p = CRANE_HOOK.cableTopY * dy / CRANE_HOOK.cableLen;
     for (const m of craneCableMeshes) { m.scaling.y = s; m.position.y = p; }
+    updateCraneCarrierPose();
+    syncCarrierOccupants();
   }
   // Kelkka, vaijerit, koukku ja kuorma siirtyvät yhtenä kokonaisuutena
   // puomin paikallisella X-akselilla; craneTop kiertää ne yhdessä puomin kanssa.
@@ -578,6 +580,8 @@ try {
     for (const m of craneCableMeshes) m.position.x = offsetM;
     for (const m of craneHookMeshes) m.position.x = offsetM;
     for (const m of craneLoadMeshes) m.position.x = offsetM;
+    craneCarrierRoot.position.x = CRANE_HOOK.trolleyX - CRANE_PIVOT.x + offsetM;
+    syncCarrierOccupants();
   }
 
   // Karuselli herää henkiin (kehityskierros 1, Mika 2026-12-23
