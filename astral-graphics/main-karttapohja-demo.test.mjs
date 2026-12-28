@@ -11,6 +11,7 @@ import { createWizardRenderer } from "./taikuri-render01.mjs";
 import { buildTaikuri30 } from "./taikuri-3-0-logic01.mjs";
 import { cloneParts, idlePose, craneReturnStep, isCraneAligned } from "./taikuri-logic01.mjs";
 import { createPeli, peliStep, resetPeli } from "../games/senatintori-peli01.mjs";
+import { stepRoadsterState } from "./TaikuriRoadster01.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const demoPath = resolve(root, "astral-graphics/main-karttapohja-demo.mjs");
@@ -718,6 +719,13 @@ test("karttapohja-demo: vaihto lennosta — 3D-mini, X-näppäin, engine.resize,
   assert.match(source, /⇄ Vaihda näkymät/, "3D-minissä on iso vaihtopainike");
 });
 
+test("TaikuriRoadster: tiukempi kääntösäde huippunopeudella", () => {
+  const next = stepRoadsterState({ x: 0, z: 0, yaw: 0, speed: 11 }, { x: 1, y: 0 }, 0.01);
+  const yawRate = Math.abs(next.yaw) / 0.01;
+  const radius = Math.abs(next.speed) / yawRate;
+  assert.ok(radius > 6.5 && radius < 7.6, `kääntösäde ${radius.toFixed(2)} m`);
+});
+
 test("karttapohja-demo: 2D-navigointi — pitkä painallus kävelee, veto siirtää kameraa (2026-12-23)", () => {
   // Vaihe 2a (Mika, mobiili ensin): 2D-kartan pitkä painallus
   // lähettää taikurin kävelemään kohteeseen, veto siirtää
@@ -741,7 +749,8 @@ test("karttapohja-demo: 2D-navigointi — pitkä painallus kävelee, veto siirt�
     "manuaalinen ajo peruuttaa automaattisen reittiajon ja vapauttaa jarrutilan");
   assert.match(source, /onMapPanTo: \(x, z\) => panCameraTo\(x, z\)/,
     "veto välitetään kameran siirroksi");
-  assert.match(source, /function setWalkTarget\(target\)/, "kävelykohteen asettaja on");
+  assert.match(source, /function setWalkTarget\(target, \{ snapCrystals = true \} = \{\}\)/, "kävelykohteen asettaja sallii kohteen ilman kristallimagneettia");
+  assert.match(source, /setWalkTarget\(\{ x: exit\.x, z: exit\.z \}, \{ snapCrystals: false \}\)/, "autolle kävellessä kohde ei siirry kristalliin");
   assert.match(source, /wizardReitti\?\.route\(wiz\.x, wiz\.z, walkTarget\.x, walkTarget\.z\)/,
     "kävelykohde reititetään (A*, ei suoraa viivaa)");
   assert.match(source, /karttapohjaWalkDirection\(wiz\.x, wiz\.z, steer\.x, steer\.z\)/,
@@ -977,6 +986,8 @@ test("karttapohja-demo: yksi komentopainike ✦ Toimi + tilannekohtainen valikko
   const source = readFileSync(demoPath, "utf8");
   // Valikko tulee puhtaasta valikot-moduulista (sama lähde kuin laatikot).
   assert.match(source, /karttapohjaActionMenuItems.*from\s*"..\/games\/senatintori-valikot01\.mjs"/);
+  assert.match(source, /"wizardWalkToCarBtn"/, "Kävele autolle kuuluu toimintovalikon järjestykseen");
+  assert.match(source, /walkToCarBtn\.style\.display = wiz\.mode === "walk" && !roadsterOnCarrier \? "" : "none"/, "Kävele autolle näkyy kävelytilassa");
   // Komentopainike: kapealla "✦ Toimi" (kiinni) / "✕ Sulje" (auki), leveällä "☰ Valikko".
   assert.match(source, /menuBtn\.textContent = !narrowLayout \? "☰ Valikko" : \(drawerOpen \? "✕ Sulje" : "✦ Toimi"\);/);
   // Valinta sulkee laatikon — paitsi ohjaamon pitonapit (kääntö/koukku).
@@ -987,6 +998,7 @@ test("karttapohja-demo: yksi komentopainike ✦ Toimi + tilannekohtainen valikko
   const html = readFileSync(resolve(root, "experiments/astral-graphics-chase01/karttapohja.html"), "utf8");
   // Vetolaatikko on ALAREUNAN laatikko (kiinteä, täysleveys, max 55vh),
   // z-index 140 apuikkunan (130) yläpuolella; tausta 135 himmentää.
+  assert.ok(html.includes('id="wizardWalkToCarBtn"'), "HTML:ssä on Kävele autolle -painike");
   assert.match(html, /#actions\{[^}]*position:fixed;left:0;right:0;bottom:calc\(max\(12px, env\(safe-area-inset-bottom\)\) \+ 124px\);z-index:140;max-height:55vh/);
   assert.match(html, /#drawerBackdrop\{[^}]*z-index:135\}/);
   // Kapealla laatikot litistyvät yhteen ruudukkoon (display:contents).
@@ -1215,7 +1227,7 @@ test("karttapohja-demo: korjauskierros 5 — selaintarkistuksen 2026-12-24 09:50
   assert.match(source, /karttapohjaInvulnerabilityScale\(\{ invulnerable: inv, nowSec \}\)/, "skaalapulssi vilkkumisen tilalla");
   // 4. Ydinsilmukka: napautuskohteen magneetti kristalliin +
   // suuntima samaan pisteeseen; uudelleenkäynnistys aloitukseen.
-  assert.match(source, /const snapped = karttapohjaSnapWalkTarget\(walkTarget, peli\?\.crystals\);/, "kävelykohde magneetoituu kristalliin");
+  assert.match(source, /const snapped = snapCrystals \? karttapohjaSnapWalkTarget\(walkTarget, peli\?\.crystals\) : walkTarget;/, "tavallinen kävely magneetoituu kristalliin, autolle kävely ei");
   assert.match(source, /mapWindow\?\.setBearingTarget\?\.?\(walkTarget\);/, "suuntima seuraa magneettia");
   assert.match(source, /function resetWizardToStart\(\) \{/, "aloituspalautus on");
   assert.match(source, /roadsterState = \{ \.\.\.ROADSTER_START, y: 0, speed: 0 \};[\s\S]{0,250}?wiz\.mode = "walk";/, "aloitus palauttaa enkelin auton viereen jalan");
