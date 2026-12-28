@@ -1981,6 +1981,10 @@ try {
     wiz.onPlatform = false; wiz.inCab = false; wiz.moving = false;
     wizardSnapTarget = true;
     runtime.camera.radius = 14; cameraFollowTargetRadius = 14;
+    // Aseta ajon aloituskulma kerran. Sen jälkeen käyttäjä saa
+    // kääntää kameraa vapaasti samalla vedolla kuin kävelytilassa.
+    runtime.camera.alpha = roadsterState.yaw - Math.PI / 2;
+    runtime.camera.beta = 1.12;
     updateWizardButtons();
     setWalkTarget(null);
   }
@@ -3084,8 +3088,9 @@ try {
   
     }
     if (wiz.mode === "drive") {
-      runtime.camera.alpha = roadsterState.yaw - Math.PI / 2;
-      runtime.camera.beta = 1.12;
+      // Älä lukitse alpha/beta-arvoja joka ruudulla auton suuntaan:
+      // ArcRotateCamera saa säilyttää käyttäjän kosketusvedolla säätämän
+      // katselukulman. Vain seurannan zoom-alue pidetään ajotilalle sopivana.
       runtime.camera.radius = Math.max(12, Math.min(16, runtime.camera.radius || 14));
       cameraFollowTargetRadius = 14;
     }
