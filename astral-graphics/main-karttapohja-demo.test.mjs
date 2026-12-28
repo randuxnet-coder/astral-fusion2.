@@ -1610,3 +1610,12 @@ test("karttapohja-demo: nostolavan joystick ohjaa nosturin kääntöä ja koukun
   assert.match(source, /trolleyControl\.style\.display = craneControlsVisible \? "flex" : "none"/);
   assert.match(source, /controls\.dataset\.craneControls = "true"/);
 });
+
+
+test("karttapohja-demo: nostolavan joystick ei samalla kävelytä taikuria", () => {
+  const source = stripComments(readFileSync(demoPath, "utf8"));
+  assert.match(source, /const carrierCraneControl = wiz\.onCarrier/);
+  assert.match(source, /const manualMove = sampledWalk\.active && !carrierCraneControl/);
+  assert.match(source, /let input = carrierCraneControl \? \{ x: 0, z: 0 \} : sampledWalk\.move/);
+  assert.match(source, /const craneButtonFallback = wiz\.mode === "drive" && roadsterOnCarrier/);
+});
