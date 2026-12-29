@@ -74,23 +74,30 @@ try {
   function attachJoystick(id, onMove, knobTravel=34, deploySupports=true) {
     const pad=document.querySelector("#"+id);
     const knob=pad.querySelector(".joystick-knob");
-    let activePointer=null, previous={x:0,y:0};
+    let activePointer=null, axis={x:0,y:0}, frameId=null, lastFrame=0;
     const update=(event)=>{
       const rect=pad.getBoundingClientRect();
       const radius=Math.min(rect.width,rect.height)*.34;
       const x=Math.max(-1,Math.min(1,(event.clientX-(rect.left+rect.width/2))/radius));
       const y=Math.max(-1,Math.min(1,(event.clientY-(rect.top+rect.height/2))/radius));
+      axis={x,y};
       knob.style.transform="translate("+((x*knobTravel))+"px,"+((y*knobTravel))+"px)";
-      const dx=x-previous.x, dy=y-previous.y;
-      if(dx||dy)onMove(dx,dy);
-      previous={x,y};
+    };
+    const tick=(time)=>{
+      if(activePointer===null)return;
+      const dt=lastFrame?Math.min((time-lastFrame)/1000,.05):0;
+      lastFrame=time;
+      if(dt>0)onMove(axis.x,axis.y,dt);
+      frameId=requestAnimationFrame(tick);
     };
     pad.addEventListener("pointerdown",event=>{
       event.preventDefault();event.stopPropagation();
       if(activePointer!==null)return;
       activePointer=event.pointerId;pad.setPointerCapture(activePointer);
       if(deploySupports)vehicle.setRearSupports(true);
-      previous={x:0,y:0};update(event);
+      update(event);lastFrame=0;
+      if(frameId!==null)cancelAnimationFrame(frameId);
+      frameId=requestAnimationFrame(tick);
     });
     pad.addEventListener("pointermove",event=>{
       event.stopPropagation();if(event.pointerId===activePointer)update(event);
@@ -98,20 +105,22 @@ try {
     const release=event=>{
       event.stopPropagation();
       if(event.pointerId!==activePointer)return;
-      activePointer=null;previous={x:0,y:0};knob.style.transform="translate(0,0)";
+      activePointer=null;axis={x:0,y:0};lastFrame=0;
+      if(frameId!==null)cancelAnimationFrame(frameId);
+      frameId=null;knob.style.transform="translate(0,0)";
     };
     pad.addEventListener("pointerup",release);
     pad.addEventListener("pointercancel",release);
     pad.addEventListener("lostpointercapture",release);
   }
   // Three independent rear excavator controls: two full-size joysticks and a smaller central rototilt joystick.
-  attachJoystick("diggerLeftStick",(dx,dy)=>{
-    vehicle.rotateDigger(dx*1.5);
-    vehicle.moveDiggerArm(-dy*1.25);
+  attachJoystick("diggerLeftStick",(x,y,dt)=>{
+    vehicle.rotateDigger(x*1.5*dt);
+    vehicle.moveDiggerArm(-y*1.25*dt);
   });
-  attachJoystick("diggerRightStick",(dx,dy)=>{
-    vehicle.moveDiggerBucket(dx*1.5);
-    vehicle.moveDiggerBoom(-dy*1.15);
+  attachJoystick("diggerRightStick",(x,y,dt)=>{
+    vehicle.moveDiggerBucket(x*1.5*dt);
+    vehicle.moveDiggerBoom(-y*1.15*dt);
   });
   // The small central joystick is dual-purpose: Shift selects driving or rototilt.
   const centerModeButton=document.querySelector("#centerModeButton");
@@ -120,12 +129,12 @@ try {
     centerModeButton.textContent=driving?"VAIHDA ROTOTILTTIIN":"VAIHDA AJOON";
     centerModeButton.setAttribute("aria-label",driving?"Vaihda keskimmäinen joystick rototiltin ohjaukseen":"Vaihda keskimmäinen joystick ajamiseen");
   }
-  attachJoystick("diggerRototiltStick",(dx,dy)=>{
+  attachJoystick("diggerRototiltStick",(x,y,dt)=>{
     if(vehicle.state.centerMode==="drive"){
-      vehicle.driveControl(-dy*5,dx*5);
+      vehicle.driveControl(-y,x,dt);
     } else {
-      vehicle.rotateDiggerRototilt(dx*1.5);
-      vehicle.tiltDiggerRototilt(dy*1.2);
+      vehicle.rotateDiggerRototilt(x*1.5*dt);
+      vehicle.tiltDiggerRototilt(y*1.2*dt);
     }
   },22,false);
   centerModeButton.addEventListener("click",()=>{
