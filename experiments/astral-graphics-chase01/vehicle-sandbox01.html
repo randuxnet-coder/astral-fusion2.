@@ -39,6 +39,10 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#aeb8b7}
 #diggerRototiltStick .joystick-knob{width:30px;height:30px}
 /* Front station: one small central joystick combines cab slew and bucket tilt. */
 body.front-station #diggerRototiltStick{bottom:max(18px,env(safe-area-inset-bottom))}
+#attachmentControl{position:fixed;left:50%;bottom:max(166px,calc(env(safe-area-inset-bottom) + 166px));transform:translateX(-50%);z-index:10;width:164px;height:30px;display:flex;align-items:center;padding:0 10px;border:1px solid #ffffff80;border-radius:9px;background:#182321e8;box-sizing:border-box;touch-action:none;user-select:none}
+#attachmentControl[hidden]{display:none}
+#attachmentSlider{width:100%;height:20px;margin:0;accent-color:#d9a83d;touch-action:none}
+body.front-station #attachmentControl{bottom:max(112px,calc(env(safe-area-inset-bottom) + 112px))}
 #dozerHeightControl{position:fixed;left:50%;bottom:max(38px,calc(env(safe-area-inset-bottom) + 38px));transform:translateX(-50%);z-index:9;width:148px;display:flex;align-items:center;gap:7px;padding:5px 8px;border:1px solid #ffffff80;border-radius:9px;background:#182321e8;color:#fff;font:700 9px/1 system-ui,sans-serif;box-sizing:border-box;touch-action:none;user-select:none}
 #dozerHeightControl[hidden]{display:none}
 #dozerHeightSlider{width:100%;min-width:0;height:18px;margin:0;accent-color:#d9a83d;touch-action:none}
@@ -84,6 +88,7 @@ body.front-station #diggerRototiltStick{bottom:max(18px,env(safe-area-inset-bott
     <span class="joystick-label">PUOMI / TELESKOOPPI</span><span class="joystick-knob"></span>
   </div>
 </div>
+<div id="attachmentControl" hidden><input id="attachmentSlider" type="range" min="0" max="100" value="18" aria-label="Työkalun säätö"></div>
 <div id="dozerHeightControl" aria-label="Puskulevyn korkeuden säätö">
   <span>LEVY</span><input id="dozerHeightSlider" type="range" min="0" max="100" value="25" aria-label="Puskulevy ylös ja alas"><span id="dozerHeightValue">KESKELLÄ</span>
 </div>
