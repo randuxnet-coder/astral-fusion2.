@@ -218,7 +218,19 @@ try {
   const rearControls=document.querySelector("#rearControls");
   const frontControls=document.querySelector("#frontControls");
   const centerStick=document.querySelector("#diggerRototiltStick");
-  const stationNotice=document.querySelector("#stationNotice");
+  const toolCycleButton=document.querySelector("#toolCycleButton");
+  const toolNames={bucket:"KAUHA",grapple:"KOURA",forks:"TRUKKIPIIKIT"};
+  function refreshToolButton(message){
+    const info=vehicle.getWorkToolInfo(selectedStation);
+    toolCycleButton.textContent=message||("TYÖLAITE: "+toolNames[info.tool]);
+    toolCycleButton.disabled=!!info.switching;
+  }
+  toolCycleButton.addEventListener("click",async()=>{
+    toolCycleButton.disabled=true;
+    const result=await vehicle.cycleWorkTool(selectedStation);
+    if(result?.ok){refreshToolButton();}
+    else {refreshToolButton(result?.reason==="platform-raised"?"LASKE LAVA":result?.reason==="platform-not-home"?"KESKITÄ LAVA":"ODOTA");}
+  });
   function selectStation(station){
     selectedStation=station;
     vehicle.setDriveTarget(station);
@@ -228,7 +240,6 @@ try {
     }
     rearControls.hidden=!rearSelected;
     frontControls.hidden=rearSelected;
-    stationNotice.hidden=rearSelected;
     centerStick.hidden=false;
     dozerHeightSlider.parentElement.hidden=!rearSelected;
     centerModeButton.hidden=!rearSelected;
@@ -240,12 +251,12 @@ try {
     if(rearSelected)vehicle.setCenterMode("rototilt");
     else vehicle.setCenterMode("drive");
     refreshCenterMode();
+    refreshToolButton();
     return station;
   }
   for(const button of stationButtons){
     button.addEventListener("click",()=>selectStation(button.dataset.station));
   }
-  stationNotice.textContent="Etupään omat ajon, teleskooppipuomin ja kauhan ohjaimet ovat käytössä.";
   selectStation("rear");
 
   attachAstralBrowserLifecycle(core);
