@@ -39,6 +39,29 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
     const m = B.MeshBuilder.CreateCylinder(name, { diameter, height, tessellation:20 }, scene);
     m.parent = parent; m.position.set(x,y,z); m.material = material; return m;
   };
+  // Rounded industrial bodywork: a compact core, edge tubes and spherical corners.
+  // Structural chassis members remain square for a readable mechanical silhouette.
+  const roundedBox = (name,parent,w,h,d,x,y,z,material,radius) => {
+    const r = Math.max(.035, Math.min(radius ?? Math.min(w,h,d)*.2, w*.24, h*.24, d*.24));
+    const group = node(name+"-rounded",parent,x,y,z);
+    box(name+"-core",group,Math.max(.02,w-2*r),Math.max(.02,h-2*r),Math.max(.02,d-2*r),0,0,0,material);
+    const xs=[-1,1], ys=[-1,1], zs=[-1,1];
+    for(const sx of xs) for(const sy of ys) for(const sz of zs){
+      const corner=B.MeshBuilder.CreateSphere(name+"-corner",{diameter:2*r,segments:12},scene);
+      corner.parent=group; corner.position.set(sx*(w/2-r),sy*(h/2-r),sz*(d/2-r)); corner.material=material;
+    }
+    for(const sy of ys) for(const sz of zs){
+      const edge=cyl(name+"-edge-x",group,2*r,w-2*r,0,sy*(h/2-r),sz*(d/2-r),material);
+      edge.rotation.z=Math.PI/2;
+    }
+    for(const sx of xs) for(const sz of zs)
+      cyl(name+"-edge-y",group,2*r,h-2*r,sx*(w/2-r),0,sz*(d/2-r),material);
+    for(const sx of xs) for(const sy of ys){
+      const edge=cyl(name+"-edge-z",group,2*r,d-2*r,sx*(w/2-r),sy*(h/2-r),0,material);
+      edge.rotation.x=Math.PI/2;
+    }
+    return group;
+  };
   const node = (name, parent, x=0, y=0, z=0) => {
     const n = new B.TransformNode(name, scene); n.parent = parent; n.position.set(x,y,z); return n;
   };
@@ -51,8 +74,8 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
   const rear = node("rear-independent-4x4", root, 0, 0, -2.65);
   box("front-chassis",front,2.55,.62,4.8,0,1.02,0,dark);
   box("rear-chassis",rear,2.55,.62,4.8,0,1.02,0,dark);
-  box("front-hood",front,2.25,.78,1.7,0,1.62,1.28,paint);
-  box("rear-deck",rear,2.35,.24,2.9,0,1.42,-.15,paint);
+  roundedBox("front-hood",front,2.25,.78,1.7,0,1.62,1.28,paint,.18);
+  roundedBox("rear-deck",rear,2.35,.24,2.9,0,1.42,-.15,paint,.09);
 
   const wheelNodes = [];
   for (const [module, offset] of [[front,2.65],[rear,-2.65]]) {
@@ -68,7 +91,7 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
   // Rotating operator cab, independent from the front loader boom.
   const cab = node("rotating-operator-cab",front,0,1.9,-.35);
   box("cab-floor",cab,1.55,.16,1.65,0,0,0,dark);
-  box("cab-body",cab,1.48,1.15,1.55,0,.62,0,paint);
+  roundedBox("cab-body",cab,1.48,1.15,1.55,0,.62,0,paint,.2);
   box("cab-windscreen",cab,1.28,.74,.05,0,.68,.79,glass);
   box("cab-roof",cab,1.62,.16,1.72,0,1.25,0,dark);
   box("cab-side-window-left",cab,.05,.68,1.12,-.75,.68,0,glass);
@@ -78,8 +101,8 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
   const loader = node("front-loader-boom",front,0,1.42,2.15);
   bar("loader-main-arm",loader,2.9,.28,0,.65,1.05,-.36,paint);
   const loaderTip = node("loader-tip",loader,0,1.9,2.2);
-  box("loader-bucket-back",loaderTip,1.35,.72,.24,0,-.22,.12,steel);
-  box("loader-bucket-floor",loaderTip,1.48,.13,.95,0,-.58,.48,steel);
+  roundedBox("loader-bucket-back",loaderTip,1.35,.72,.24,0,-.22,.12,steel,.055);
+  roundedBox("loader-bucket-floor",loaderTip,1.48,.13,.95,0,-.58,.48,steel,.045);
   box("loader-bucket-left",loaderTip,.13,.45,.82,-.68,-.38,.48,steel);
   box("loader-bucket-right",loaderTip,.13,.45,.82,.68,-.38,.48,steel);
   box("loader-cutting-edge",loaderTip,1.5,.12,.12,0,-.66,.94,yellow);
@@ -115,7 +138,7 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
   const platformTurn = node("rotating-platform-turntable",liftBase,0,.12,0);
   cyl("platform-bearing",platformTurn,1.6,.24,0,0,0,steel);
   const platform = node("scissor-platform",platformTurn,0,.2,0);
-  box("platform-deck",platform,2.8,.18,2.45,0,0,0,paint);
+  roundedBox("platform-deck",platform,2.8,.18,2.45,0,0,0,paint,.065);
   for(const x of [-1.32,1.32]) for(const z of [-1.1,1.1]){
     box("platform-guard-post",platform,.08,1.05,.08,x,.58,z,yellow);
   }
@@ -127,13 +150,13 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
   // Independent rear excavator, mounted behind the platform.
   const excavator = node("rear-rotating-excavator",rear,0,1.75,-2.05);
   cyl("excavator-turntable",excavator,1.35,.34,0,0,0,steel);
-  box("excavator-counterweight",excavator,1.45,.8,1.1,0,.52,-.55,paint);
+  roundedBox("excavator-counterweight",excavator,1.45,.8,1.1,0,.52,-.55,paint,.17);
   const digBoom = node("excavator-boom-pivot",excavator,0,.72,.18);
   bar("excavator-main-boom",digBoom,2.55,.3,0,.95,.8,-.52,paint);
   const dipper = node("excavator-dipper-pivot",digBoom,0,1.8,1.55);
   bar("excavator-dipper",dipper,1.9,.22,0,-.72,.82,.35,paint);
   const bucket = node("excavator-bucket-pivot",dipper,0,-1.62,1.45);
-  box("excavator-bucket",bucket,.85,.58,.72,0,-.18,.18,steel);
+  roundedBox("excavator-bucket",bucket,.85,.58,.72,0,-.18,.18,steel,.12);
   box("excavator-bucket-lip",bucket,.9,.09,.18,0,-.48,.52,yellow);
 
   // Coupling visible between independently movable modules.
