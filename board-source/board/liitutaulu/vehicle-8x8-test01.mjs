@@ -164,6 +164,8 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
   cyl("excavator-rototilt-fixed-collar",rototiltBase,.78,.2,0,0,0,dark);
   cyl("excavator-rototilt-bearing",rototiltBase,.64,.16,0,-.14,0,yellow);
   const rototiltRotor = node("excavator-rototilt-rotor",rototiltBase,0,-.23,0);
+  // Default working orientation: rotate the rototilt head by 180 degrees.
+  rototiltRotor.rotation.y=Math.PI;
   cyl("excavator-rototilt-rotary-housing",rototiltRotor,.7,.24,0,0,0,steel);
   const rototiltTilt = node("excavator-rototilt-tilt-pivot",rototiltRotor,0,-.13,0);
   // Cross-pin and twin yoke cheeks make the tilt axis visible.
@@ -210,7 +212,7 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
   const cargo = [];
   const cargoRoot = node("platform-test-cargo",platform,0,.18,0);
 
-  const state={connected:true,driveTarget:"combination",centerMode:"rototilt",supports:false,lift:0,platformYaw:0,cabYaw:0,loaderAngle:-.25,bucketAngle:0,diggerYaw:0,diggerBoom:-.5,diggerArm:.35,diggerBucket:0,rototiltRotation:0,rototiltTilt:0,articulationYaw:0,articulationPitch:0,articulationRoll:0,loaded:0,cargoCount:0,frontPos:{x:0,z:0},rearPos:{x:0,z:0}};
+  const state={connected:true,driveTarget:"combination",centerMode:"rototilt",supports:false,lift:0,platformYaw:0,cabYaw:0,loaderAngle:-.25,bucketAngle:0,diggerYaw:0,diggerBoom:-.5,diggerArm:.35,diggerBucket:0,rototiltRotation:Math.PI,rototiltTilt:0,articulationYaw:0,articulationPitch:0,articulationRoll:0,loaded:0,cargoCount:0,frontPos:{x:0,z:0},rearPos:{x:0,z:0}};
   function updateLift(){
     const total=.1+state.lift;
     const step=total/stageCount;
@@ -265,10 +267,14 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
     const distance=elapsed===null?t*.16:t*elapsed*2.0;
     const angle=elapsed===null?s*.055:s*elapsed*1.1;
     if(state.connected){
+      // Articulated steering turns the front chassis as well as the excavator/rear
+      // chassis. Split the steering rotation around the central ball joint so the
+      // combination changes heading instead of only swinging the rear module.
+      root.rotation.y+=angle*.5;
+      articulateJoint(angle*.5,0,0);
       const a=root.rotation.y;
       root.position.x+=Math.sin(a)*distance;
       root.position.z+=Math.cos(a)*distance;
-      articulateJoint(angle,0,0);
       state.driveTarget="combination";
       return true;
     }
