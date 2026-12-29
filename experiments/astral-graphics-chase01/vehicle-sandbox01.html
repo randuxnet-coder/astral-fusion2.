@@ -16,14 +16,11 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#aeb8b7}
 #stationNotice{position:fixed;left:50%;top:74px;transform:translateX(-50%);z-index:8;max-width:min(86vw,360px);padding:9px 13px;border:1px solid #ffffff70;border-radius:10px;background:#182321d9;color:#fff;text-align:center;font:12px/1.4 system-ui,sans-serif;pointer-events:none}
 #stationNotice[hidden],#rearControls[hidden]{display:none}
 #rearControls{display:contents}
-#liftControlWrap{position:fixed;right:max(14px,env(safe-area-inset-right));top:max(18px,env(safe-area-inset-top));z-index:5;width:54px;height:190px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;padding:8px 5px;border:1px solid #ffffff80;border-radius:14px;background:#182321b8;backdrop-filter:blur(8px);color:#fff;font:11px/1 system-ui,sans-serif;touch-action:none;user-select:none}
-#liftControl{appearance:slider-vertical;-webkit-appearance:slider-vertical;writing-mode:vertical-lr;direction:rtl;width:28px;height:142px;margin:0;accent-color:#f2c14e;cursor:ns-resize;touch-action:none}
-#liftControlWrap span{pointer-events:none;letter-spacing:.04em}
-#liftControlWrap .lift-arrows{font-size:10px;opacity:.85}
-#platformControls{position:fixed;right:max(12px,env(safe-area-inset-right));top:max(226px,calc(env(safe-area-inset-top) + 226px));z-index:5;width:126px;padding:9px 10px;border:1px solid #ffffff80;border-radius:12px;background:#182321d9;color:#fff;font:700 10px/1.2 system-ui,sans-serif;backdrop-filter:blur(8px);display:flex;flex-direction:column;gap:10px;touch-action:pan-y;user-select:none}
-.platform-control{display:flex;flex-direction:column;gap:5px}
-.platform-control input{width:100%;margin:0;accent-color:#f2c14e;touch-action:pan-y}
-.platform-control span{letter-spacing:.04em}
+#scissorControl{position:fixed;right:max(14px,env(safe-area-inset-right));top:max(18px,env(safe-area-inset-top));z-index:8;display:flex;flex-direction:column;align-items:center;gap:12px;color:#fff;font:700 10px/1 system-ui,sans-serif;user-select:none}
+#scissorStick{position:relative;width:104px;height:104px;bottom:auto;border:1px solid #ffffff90;background:radial-gradient(circle,#53615ee8 0%,#182321e8 72%)}
+#scissorStick .joystick-knob{width:38px;height:38px}
+#scissorModeButton{border:1px solid #ffffff80;border-radius:9px;padding:9px 10px;background:#182321e8;color:#fff;font:700 10px/1 system-ui,sans-serif;white-space:nowrap}
+#scissorModeLabel{padding:5px 8px;border-radius:7px;background:#182321d9;color:#fff;white-space:nowrap}
 
 #driveStateLabel{position:fixed;left:50%;top:max(45px,calc(env(safe-area-inset-top) + 45px));transform:translateX(-50%);z-index:8;padding:6px 10px;border-radius:8px;background:#182321d9;color:#fff;font:700 10px/1 system-ui,sans-serif;white-space:nowrap;pointer-events:none}
 #couplingButton{position:fixed;left:50%;top:max(172px,calc(env(safe-area-inset-top) + 172px));transform:translateX(-50%);z-index:8;border:1px solid #ffffff80;border-radius:9px;padding:9px 12px;background:#d9a83d;color:#182321;font:700 10px/1 system-ui,sans-serif;letter-spacing:.03em}
@@ -54,14 +51,12 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#aeb8b7}
 <button id="couplingButton" type="button">IRROTA MODUULIT</button>
  <div id="stationNotice" role="status" hidden>Etupään ohjauspaikka valittu. Keskimmäinen joystick ohjaa ajamista.</div>
 <div id="rearControls">
-<div id="liftControlWrap" aria-label="Saksilavan ohjaus">
-  <span>YLÖS</span>
-  <input id="liftControl" type="range" min="0" max="12" step="0.1" value="0" aria-label="Saksilava ylös ja alas" aria-valuetext="0 metri">
-  <span>ALAS</span>
-</div>
-<div id="platformControls" aria-label="Saksilavan pyöritys ja kippi">
-  <label class="platform-control"><span>PYÖRITYS</span><input id="platformTurnControl" type="range" min="-180" max="180" step="1" value="0" aria-label="Saksilavan pyöritys"></label>
-  <label class="platform-control"><span>KIPPI</span><input id="platformTipControl" type="range" min="0" max="47" step="1" value="0" aria-label="Saksilavan kippi"></label>
+<div id="scissorControl" aria-label="Saksilavan joystick-ohjaus">
+  <span id="scissorModeLabel">NOSTO + PYÖRITYS</span>
+  <div id="scissorStick" class="joystick" role="application" aria-label="Saksilavan joystick: pystyliike ja pyöritys">
+    <span class="joystick-knob"></span>
+  </div>
+  <button id="scissorModeButton" type="button">VAIHDA KIPPIIN</button>
 </div>
 <div id="diggerLeftStick" class="joystick" role="application" aria-label="Kaivinkoneen vasen joystick: kääntö ja varsi">
   <span class="joystick-label">KÄÄNTÖ / VARSI</span><span class="joystick-knob"></span>
