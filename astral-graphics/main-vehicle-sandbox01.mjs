@@ -57,7 +57,7 @@ try {
   });
 
   // Two touch joysticks for the rear excavator. First input deploys rear stabilizers.
-  function attachJoystick(id, onMove, knobTravel=34, deploySupports=true) {
+  function attachJoystick(id, onMove, knobTravel=34, deploySupports=false) {
     const pad=document.querySelector("#"+id);
     const knob=pad.querySelector(".joystick-knob");
     let activePointer=null, axis={x:0,y:0}, frameId=null, lastFrame=0;
@@ -80,7 +80,8 @@ try {
       event.preventDefault();event.stopPropagation();
       if(activePointer!==null)return;
       activePointer=event.pointerId;pad.setPointerCapture(activePointer);
-      if(deploySupports)vehicle.setRearSupports(true);
+      if(deploySupports==="front")vehicle.setFrontSupports(true);
+      else if(deploySupports==="rear"||deploySupports===true)vehicle.setRearSupports(true);
       update(event);lastFrame=0;
       if(frameId!==null)cancelAnimationFrame(frameId);
       frameId=requestAnimationFrame(tick);
@@ -99,8 +100,7 @@ try {
     pad.addEventListener("pointercancel",release);
     pad.addEventListener("lostpointercapture",release);
   }
-  // One two-axis joystick handles lift, turntable rotation and tipping.
-  // Horizontal always rotates the deck; vertical switches between lift and tip.
+  // Rear scissor lift has two explicit modes; no duplicated legacy handlers.
   const scissorModeButton=document.querySelector("#scissorModeButton");
   const scissorModeLabel=document.querySelector("#scissorModeLabel");
   let scissorMode="lift";
@@ -126,24 +126,16 @@ try {
     }
   },30,false);
   refreshScissorMode();
-  });
-  attachJoystick("scissorStick",(x,y,dt)=>{
-    vehicle.rotatePlatform(x*1.25*dt);
-    if(scissorMode==="lift") vehicle.lift(-y*1.6*dt);
-    else if(scissorMode==="tip") vehicle.tiltPlatform(-y*.9*dt);
-    else vehicle.extendPlatform(-y*.9*dt);
-  },30,false);
-  refreshScissorMode();
 
   // Three independent rear excavator controls: two full-size joysticks and a smaller central rototilt joystick.
   attachJoystick("diggerLeftStick",(x,y,dt)=>{
     vehicle.rotateDigger(x*1.5*dt);
     vehicle.moveDiggerArm(-y*1.25*dt);
-  });
+  },34,"rear");
   attachJoystick("diggerRightStick",(x,y,dt)=>{
     vehicle.moveDiggerBucket(x*1.5*dt);
     vehicle.moveDiggerBoom(-y*1.15*dt);
-  });
+  },34,"rear");
   // The small central joystick is dual-purpose: Shift selects driving or rototilt.
   const centerModeButton=document.querySelector("#centerModeButton");
   function refreshCenterMode(){
@@ -180,11 +172,26 @@ try {
   });
   refreshDriveState();
 
+  // Front operator station: dedicated drive, telescopic boom and bucket joysticks.
+  attachJoystick("frontDriveStick",(x,y,dt)=>{
+    if(Math.abs(x)>.08||Math.abs(y)>.08)vehicle.setFrontSupports(false);
+    vehicle.driveControl(-y,x,dt);
+  },34,false);
+  attachJoystick("frontWorkStick",(x,y,dt)=>{
+    vehicle.moveLoader(-y*1.0*dt);
+    vehicle.extendLoader(x*1.15*dt);
+  },30,"front");
+  attachJoystick("frontBucketStick",(x,y,dt)=>{
+    vehicle.tiltLoaderBucket(y*1.25*dt);
+  },30,"front");
+
   // Operator-station selector: the vehicle remains one connected combination vehicle.
   // This first step only selects which station's controls are shown; it does not
   // change drivetrain, articulation, module connection, or vehicle physics.
   const stationButtons=[...document.querySelectorAll("[data-station]")];
   const rearControls=document.querySelector("#rearControls");
+  const frontControls=document.querySelector("#frontControls");
+  const centerStick=document.querySelector("#diggerRototiltStick");
   const stationNotice=document.querySelector("#stationNotice");
   function selectStation(station){
     selectedStation=station;
@@ -194,7 +201,9 @@ try {
       button.setAttribute("aria-pressed",String(button.dataset.station===station));
     }
     rearControls.hidden=!rearSelected;
+    frontControls.hidden=rearSelected;
     stationNotice.hidden=rearSelected;
+    centerStick.hidden=!rearSelected;
     centerModeButton.hidden=!rearSelected;
     if(rearSelected)vehicle.setCenterMode("rototilt");
     else vehicle.setCenterMode("drive");
@@ -204,6 +213,7 @@ try {
   for(const button of stationButtons){
     button.addEventListener("click",()=>selectStation(button.dataset.station));
   }
+  stationNotice.textContent="Etupään omat ajon, teleskooppipuomin ja kauhan ohjaimet ovat käytössä.";
   selectStation("rear");
 
   attachAstralBrowserLifecycle(core);
