@@ -23,6 +23,13 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#aeb8b7}
 #scissorModeLabel{padding:5px 8px;border-radius:7px;background:#182321d9;color:#fff;white-space:nowrap}
 
 
+#frontControls{display:contents}
+#frontControls[hidden]{display:none}
+#frontDriveStick{left:max(16px,env(safe-area-inset-left))}
+#frontWorkStick{right:max(16px,env(safe-area-inset-right))}
+#frontBucketStick{left:50%;bottom:max(28px,calc(env(safe-area-inset-bottom) + 22px));transform:translateX(-50%);width:88px;height:88px;background:radial-gradient(circle,#53615ece 0%,#182321e8 72%)}
+#frontBucketStick .joystick-knob{width:32px;height:32px}
+#diggerRototiltStick[hidden]{display:none}
 #centerModeButton{position:fixed;left:50%;bottom:max(4px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9;border:1px solid #ffffff80;border-radius:9px;padding:8px 11px;background:#182321e8;color:#fff;font:700 10px/1 system-ui,sans-serif;letter-spacing:.03em;white-space:nowrap}
 #centerModeButton[hidden]{display:none}
 .joystick{position:fixed;bottom:max(18px,env(safe-area-inset-bottom));z-index:7;width:116px;height:116px;border:1px solid #ffffff80;border-radius:50%;background:radial-gradient(circle,#40504dce 0%,#182321c9 72%);box-shadow:0 4px 18px #0005;touch-action:none;user-select:none;display:flex;align-items:center;justify-content:center;color:#fff;font:10px/1 system-ui,sans-serif;letter-spacing:.06em}
@@ -62,6 +69,17 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#aeb8b7}
 <div id="diggerRightStick" class="joystick" role="application" aria-label="Kaivinkoneen oikea joystick: puomi ja kauha">
   <span class="joystick-label">PUOMI / KAUHA</span><span class="joystick-knob"></span>
 </div>
+</div>
+<div id="frontControls" hidden aria-label="Etupään ohjaimet">
+  <div id="frontDriveStick" class="joystick" role="application" aria-label="Etupään ajo: pystyliike eteen ja taakse, vaakaliike ohjaus">
+    <span class="joystick-label">AJO / OHJAUS</span><span class="joystick-knob"></span>
+  </div>
+  <div id="frontWorkStick" class="joystick" role="application" aria-label="Kurottajan puomi: pystyliike nosto ja lasku, vaakaliike teleskooppi">
+    <span class="joystick-label">PUOMI / TELESKOOPPI</span><span class="joystick-knob"></span>
+  </div>
+  <div id="frontBucketStick" class="joystick" role="application" aria-label="Etukauhan kallistus">
+    <span class="joystick-label">KAUHA</span><span class="joystick-knob"></span>
+  </div>
 </div>
 <div id="diggerRototiltStick" class="joystick" role="application" aria-label="Keskimmäinen joystick: ajaminen tai rototiltin ohjaus">
   <span class="joystick-label">AJO / ROTOTILTTI</span><span class="joystick-knob"></span>
