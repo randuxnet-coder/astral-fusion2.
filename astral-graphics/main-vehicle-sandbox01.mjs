@@ -219,12 +219,22 @@ try {
   const frontControls=document.querySelector("#frontControls");
   const centerStick=document.querySelector("#diggerRototiltStick");
   const toolCycleButton=document.querySelector("#toolCycleButton");
+  const attachmentControl=document.querySelector("#attachmentControl");
+  const attachmentSlider=document.querySelector("#attachmentSlider");
   const toolNames={frontBucket:"ETUKAUHA",rearBucket:"KAIVURIKAUHA",grapple:"KOURA",forks:"TRUKKIPIIKIT",none:"EI TYÖLAITETTA"};
   function refreshToolButton(message){
     const info=vehicle.getWorkToolInfo(selectedStation);
     toolCycleButton.textContent=message||("TYÖLAITE: "+toolNames[info.tool]);
     toolCycleButton.disabled=!!info.switching;
+    const adjustable=info.tool==="grapple"||info.tool==="forks";
+    attachmentControl.hidden=!adjustable;
+    if(adjustable)attachmentSlider.value=String(Math.round((info.adjustment??(info.tool==="grapple"?.18:.5))*100));
   }
+  attachmentSlider.addEventListener("input",()=>{
+    vehicle.setWorkToolAdjustment(selectedStation,Number(attachmentSlider.value)/100);
+  });
+  attachmentSlider.addEventListener("pointerdown",event=>event.stopPropagation());
+  attachmentSlider.addEventListener("touchstart",event=>event.stopPropagation(),{passive:true});
   toolCycleButton.addEventListener("click",async()=>{
     const stationAtStart=selectedStation;
     let message=null;
