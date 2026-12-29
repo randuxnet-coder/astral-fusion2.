@@ -405,6 +405,8 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
     if(Math.abs(state.platformTilt)>.06||Math.abs(state.platformYaw)>.08||state.platformExtension>.08)return {ok:false,reason:"platform-not-home"};
     const current=state.activeTools[station]||defaultBucket[station];
     const target=nextToolType(current,station);
+    const targetOwner=state.toolOwners[target];
+    if(!state.connected&&(station==="front"||(targetOwner&&targetOwner!==station)))return {ok:false,reason:"modules-separated"};
     state.toolSwitching=true;
     try{
       const previous=await parkCurrentTool(station);
