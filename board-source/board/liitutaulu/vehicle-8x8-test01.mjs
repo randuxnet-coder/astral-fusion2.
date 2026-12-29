@@ -153,25 +153,78 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
   supportSet(rear,[[-1.22,-1.72],[1.22,-1.72],[-1.22,1.72],[1.22,1.72]],"rear");
   for(const s of supports)s.jack.position.y=.05;
 
-  // Rear scissor lift: eight X stages, rotating deck, 12 m nominal travel.
+  // Rear scissor lift: eight mechanically linked X stages, rotating base,
+  // fixed upper carriage and an independently hinged tipping deck.
   const liftBase = node("scissor-lift-base",rear,0,1.55,.8);
   box("scissor-base-frame",liftBase,2.45,.22,2.65,0,0,0,dark);
-  // The bearing sits between the fixed lift base and the complete rotating
-  // scissor assembly, so the crossed arms and the deck turn together.
   cyl("platform-bearing",liftBase,1.6,.24,0,.12,0,steel);
   const platformTurn = node("rotating-platform-turntable",liftBase,0,.24,0);
-  const stages = [];
-  const stageCount = 8, beamLength = 2.8;
-  for(let i=0;i<stageCount;i++){
-    const pair = [
-      bar("scissor-stage-"+i+"-a",platformTurn,beamLength,.12,0,0,0,.2,steel),
-      bar("scissor-stage-"+i+"-b",platformTurn,beamLength,.12,0,0,0,-.2,steel)
-    ];
-    stages.push(pair);
-  }
-  // The deck sits on a separate tipping hinge, above the rotating scissor stack.
-  const platformTip = node("scissor-platform-tipping-hinge",platformTurn,0,.2,0);
+  const stageCount = 8, beamLength = 2.8, scissorBaseY = .18;
+  const stages = [], scissorEndPins = [], scissorCrossPins = [];
+  const scissorSideOffsets = [-.78,.78];
+  const liftTopFrame = node("scissor-lift-top-frame",platformTurn,0,.3,0);
+  // The upper carriage is attached to the top scissor pivots. The tipping
+  // deck hinges on this carriage, so tipping never disconnects the lift arms.
+  const platformTip = node("scissor-platform-tipping-hinge",liftTopFrame,0,0,0);
   const platform = node("scissor-platform",platformTip,0,0,0);
+  for(let i=0;i<stageCount;i++){
+    const members=[];
+    for(const z of scissorSideOffsets){
+      members.push({
+        mesh:bar("scissor-stage-"+i+"-a-"+(z<0?"left":"right"),platformTurn,beamLength,.14,0,0,z,0,steel),
+        z,diagonal:"a"
+      });
+      members.push({
+        mesh:bar("scissor-stage-"+i+"-b-"+(z<0?"left":"right"),platformTurn,beamLength,.14,0,0,z,0,steel),
+        z,diagonal:"b"
+      });
+      const crossPin=cyl("scissor-stage-"+i+"-cross-pin-"+(z<0?"left":"right"),platformTurn,.2,.3,0,0,z,yellow);
+      crossPin.rotation.x=Math.PI/2;
+      scissorCrossPins.push({mesh:crossPin,index:i});
+    }
+    stages.push(members);
+  }
+  // Shared end pins join each stage to the next. The top pair belongs to the
+  // upper carriage; the bottom and intermediate pins belong to the turntable.
+  for(let level=0;level<=stageCount;level++){
+    for(const side of [-1,1]){
+      const parent=level===stageCount?liftTopFrame:platformTurn;
+      const pin=cyl("scissor-end-pin-"+level+"-"+(side<0?"left":"right"),parent,.2,2.0,0,0,0,yellow);
+      pin.rotation.x=Math.PI/2;
+      scissorEndPins.push({mesh:pin,level,side,top:level===stageCount});
+    }
+  }
+  // The tipping hinge is a real cross-shaft between the upper carriage and
+  // deck, with twin hydraulic rams whose rod ends follow deck pitch.
+  const tipHingePin=cyl("scissor-platform-tip-hinge-pin",liftTopFrame,.22,2.95,0,0,0,yellow);
+  tipHingePin.rotation.z=Math.PI/2;
+  for(const side of [-1,1]){
+    box("scissor-tip-hinge-cheek",liftTopFrame,.16,.42,.34,side*1.18,0,0,dark);
+  }
+  const platformActuators=[];
+  for(const side of [-1,1]){
+    const sleeve=cyl("scissor-tip-hydraulic-sleeve-"+(side<0?"left":"right"),liftTopFrame,.22,1,side*.9,-.08,-.9,dark);
+    const rod=cyl("scissor-tip-hydraulic-rod-"+(side<0?"left":"right"),liftTopFrame,.105,1,side*.9,-.08,.9,steel);
+    platformActuators.push({side,sleeve,rod});
+  }
+  function alignCylinderBetween(mesh,start,end){
+    const dx=end.x-start.x,dy=end.y-start.y,dz=end.z-start.z;
+    const length=Math.max(.001,Math.hypot(dx,dy,dz));
+    mesh.position.set((start.x+end.x)/2,(start.y+end.y)/2,(start.z+end.z)/2);
+    mesh.scaling.y=length;
+    mesh.rotation.x=Math.atan2(dz,dy);
+    mesh.rotation.z=-Math.atan2(dx,Math.hypot(dy,dz));
+  }
+  function updatePlatformActuators(){
+    const pitch=platformTip.rotation.x, c=Math.cos(pitch), s=Math.sin(pitch);
+    for(const actuator of platformActuators){
+      const start=new V(actuator.side*.9,-.08,-.9);
+      const end=new V(actuator.side*.9,-.08*c-.9*s,-.08*s+.9*c);
+      const split=V.Lerp(start,end,.68);
+      alignCylinderBetween(actuator.sleeve,start,split);
+      alignCylinderBetween(actuator.rod,split,end);
+    }
+  }
   roundedBox("platform-deck",platform,2.8,.18,2.45,0,0,0,paint,.065);
   // Two sliding side wings widen the work deck independently of the tipping hinge.
   const platformWingLeft=node("platform-extension-left",platform,-1.15,-.005,0);
@@ -421,11 +474,12 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
         updateLift();
         platformTurn.rotation.y=state.platformYaw;
         platformTip.rotation.x=state.platformTilt;
+        updatePlatformActuators();
         platformWingLeft.position.x=-1.15-state.platformExtension;
         platformWingRight.position.x=1.15+state.platformExtension;
         if(t>=1){
           state.lift=0;state.platformYaw=0;state.platformTilt=0;state.platformExtension=0;
-          updateLift();platformTurn.rotation.y=0;platformTip.rotation.x=0;
+          updateLift();platformTurn.rotation.y=0;platformTip.rotation.x=0;updatePlatformActuators();
           platformWingLeft.position.x=-1.15;platformWingRight.position.x=1.15;
           scene.onBeforeRenderObservable.remove(observer);
           resolve(true);
@@ -479,15 +533,25 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
   function updateLift(){
     const total=.1+state.lift;
     const step=total/stageCount;
-    const angle=Math.asin(Math.max(.04,Math.min(.86,step/beamLength)));
+    const ratio=Math.max(.001,Math.min(.86,step/beamLength));
+    const angle=Math.asin(ratio);
+    const halfSpan=beamLength*Math.cos(angle)/2;
     for(let i=0;i<stageCount;i++){
-      const y=.18+(i+.5)*step;
-      stages[i][0].position.set(-beamLength*Math.cos(angle)/2,y,0);
-      stages[i][0].rotation.z=-angle;
-      stages[i][1].position.set(beamLength*Math.cos(angle)/2,y,0);
-      stages[i][1].rotation.z=angle;
+      const y=scissorBaseY+(i+.5)*step;
+      for(const member of stages[i]){
+        member.mesh.position.set(0,y,member.z);
+        member.mesh.rotation.z=member.diagonal==="a"?-(Math.PI/2-angle):(Math.PI/2-angle);
+      }
     }
-    platform.position.y=total+.15;
+    for(const pin of scissorCrossPins){
+      pin.mesh.position.set(0,scissorBaseY+(pin.index+.5)*step,pin.mesh.position.z);
+    }
+    for(const pin of scissorEndPins){
+      const y=pin.top?-.02:scissorBaseY+pin.level*step;
+      pin.mesh.position.set(pin.side*halfSpan,y,0);
+    }
+    liftTopFrame.position.y=total+.2;
+    updatePlatformActuators();
   }
   // Connected mode moves and turns the common root, preserving the fixed
   // articulation geometry. Only a physically detached rear module can drive alone.
@@ -684,7 +748,7 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
   // Blade height is an absolute actuator position, independent of the joysticks.
   function setDozerHeight(height){state.dozerHeight=Math.max(.58,Math.min(1.55,height));dozer.position.y=state.dozerHeight;return state.dozerHeight;}
   function rotatePlatform(delta){state.platformYaw+=delta;platformTurn.rotation.y=state.platformYaw;return state.platformYaw;}
-  function tiltPlatform(delta){state.platformTilt=Math.max(-.12,Math.min(.82,state.platformTilt+delta));platformTip.rotation.x=state.platformTilt;return state.platformTilt;}
+  function tiltPlatform(delta){state.platformTilt=Math.max(-.12,Math.min(.82,state.platformTilt+delta));platformTip.rotation.x=state.platformTilt;updatePlatformActuators();return state.platformTilt;}
   function extendPlatform(delta){
     state.platformExtension=Math.max(0,Math.min(.9,state.platformExtension+delta));
     platformWingLeft.position.x=-1.15-state.platformExtension;
