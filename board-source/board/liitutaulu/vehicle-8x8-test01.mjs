@@ -108,6 +108,12 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
 
   // Five-section telescopic handler boom: one fixed outer shell and four nested extensions.
   const loader = node("front-telescopic-boom-pivot",frontTurret,0,1.42,-.75);
+  const loaderPivotPin=cyl("front-loader-boom-pivot-pin",frontTurret,.26,1.18,0,1.42,-.75,yellow);
+  loaderPivotPin.rotation.z=Math.PI/2;
+  for(const side of [-1,1]){
+    const bushing=cyl("front-loader-boom-pivot-bushing",frontTurret,.38,.16,side*.54,1.42,-.75,dark);
+    bushing.rotation.z=Math.PI/2;
+  }
   const loaderOuter = node("front-telescopic-boom-outer",loader,0,0,0);
   box("front-boom-outer-shell",loaderOuter,.72,.58,3.25,0,0,1.48,paint);
   box("front-boom-wear-plate-left",loaderOuter,.08,.62,2.9,-.39,0,1.48,dark);
@@ -127,6 +133,8 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
     telescopicParent=stage;
   }
   const loaderTip = node("front-loader-bucket-pivot",telescopicParent,0,0,2.35);
+  const frontBucketHingePin=cyl("front-loader-bucket-hinge-pin",loaderTip,.2,1.22,0,0,0,yellow);
+  frontBucketHingePin.rotation.z=Math.PI/2;
   // Wider front loading bucket with a broad cutting edge and matching side cheeks.
   const frontBucketTool=node("front-loader-bucket-tool",loaderTip,0,0,0);
   box("front-bucket-quick-coupler-plate",frontBucketTool,1.05,.28,.16,0,.22,-.16,dark);
@@ -263,6 +271,8 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
   cyl("excavator-turntable",excavator,1.35,.34,0,0,0,steel);
   roundedBox("excavator-counterweight",excavator,1.45,.8,1.1,0,.52,-.55,paint,.17);
   const digBoom = node("excavator-boom-pivot",excavator,0,.72,.18);
+  const excavatorBoomHingePin=cyl("excavator-boom-hinge-pin",excavator,.3,1.08,0,.72,.18,yellow);
+  excavatorBoomHingePin.rotation.z=Math.PI/2;
   bar("excavator-main-boom",digBoom,2.1,.3,0,.9,1.55,-.52,paint);
   const dipper = node("excavator-dipper-pivot",digBoom,0,1.8,1.55);
   cyl("excavator-boom-dipper-pin",digBoom,.3,.92,0,1.8,1.55,yellow).rotation.z=Math.PI/2;
@@ -282,6 +292,8 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
   box("excavator-rototilt-yoke-left",rototiltTilt,.13,.42,.3,-.48,-.02,0,dark);
   box("excavator-rototilt-yoke-right",rototiltTilt,.13,.42,.3,.48,-.02,0,dark);
   const bucket = node("excavator-bucket-pivot",rototiltTilt,0,0,0);
+  const excavatorBucketHingePin=cyl("excavator-bucket-hinge-pin",rototiltTilt,.2,1.0,0,0,0,yellow);
+  excavatorBucketHingePin.rotation.z=Math.PI/2;
   // A real open excavator bucket: back, floor, cheeks and a narrow toothed edge.
   const rearBucketTool=node("rear-excavator-bucket-tool",bucket,0,0,0);
   box("rear-bucket-quick-coupler-plate",rearBucketTool,.78,.26,.16,0,.2,-.16,dark);
