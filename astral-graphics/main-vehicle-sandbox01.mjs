@@ -170,7 +170,14 @@ try {
     couplingButton.setAttribute("aria-label",vehicle.state.connected?"Irrota etu- ja takamoduuli":"Yhdistä etu- ja takamoduuli");
   }
   couplingButton.addEventListener("click",()=>{
-    vehicle.toggleDisconnect();
+    const wasConnected=vehicle.state.connected;
+    const result=vehicle.toggleDisconnect();
+    if(!wasConnected&&!result&&vehicle.state.lastCouplingResult==="too-far"){
+      // Reuse the existing coupling button for feedback; no extra control is added.
+      couplingButton.textContent="ALLE 1 M";
+      couplingButton.setAttribute("aria-label","Liitoskohdat ovat yli metrin päässä toisistaan");
+      return;
+    }
     vehicle.setDriveTarget(vehicle.state.connected?"combination":selectedStation);
     refreshDriveState();
   });
