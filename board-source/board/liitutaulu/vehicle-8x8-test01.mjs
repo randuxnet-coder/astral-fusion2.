@@ -110,7 +110,7 @@ export function createVehicle8x8Test01(B, scene) {
     ];
     stages.push(pair);
   }
-  const platformTurn = node("rotating-platform-turntable",liftBase,0,1.1,0);
+  const platformTurn = node("rotating-platform-turntable",liftBase,0,.12,0);
   cyl("platform-bearing",platformTurn,1.6,.24,0,0,0,steel);
   const platform = node("scissor-platform",platformTurn,0,.2,0);
   box("platform-deck",platform,2.8,.18,2.45,0,0,0,paint);
@@ -156,7 +156,7 @@ export function createVehicle8x8Test01(B, scene) {
 
   const state={connected:true,supports:false,lift:0,platformYaw:0,cabYaw:0,loaderAngle:-.25,bucketAngle:0,diggerYaw:0,diggerBoom:-.5,diggerArm:.35,loaded:0,cargoCount:0,frontPos:{x:0,z:0},rearPos:{x:0,z:0}};
   function updateLift(){
-    const total=.9+state.lift;
+    const total=.1+state.lift;
     const step=total/stageCount;
     const angle=Math.asin(Math.max(.04,Math.min(.86,step/beamLength)));
     for(let i=0;i<stageCount;i++){
@@ -172,6 +172,8 @@ export function createVehicle8x8Test01(B, scene) {
     front.position.x+=dx;front.position.z+=dz;
     if(state.connected){rear.position.x+=dx;rear.position.z+=dz;}
   }
+  function driveRear(dx,dz){if(state.connected)return false;rear.position.x+=dx;rear.position.z+=dz;return true;}
+  function turnRear(a){if(state.connected)return false;rear.rotation.y+=a;return true;}
   function turn(a){
     front.rotation.y+=a;
     if(state.connected)rear.rotation.y+=a;
@@ -204,6 +206,7 @@ export function createVehicle8x8Test01(B, scene) {
     earth.scaling.y=Math.max(.2,earth.scaling.y-.025);
     return amount;
   }
+  function excavateEarth(){return scoopEarth();}
   function dumpToPlatform(){
     if(state.loaded<=0)return false;
     const item=B.MeshBuilder.CreateSphere("cargo-earth-"+(++state.cargoCount),{diameter:.8+state.loaded*.2,segments:12},scene);
@@ -224,7 +227,7 @@ export function createVehicle8x8Test01(B, scene) {
   }
   updateLift();
   return Object.freeze({
-    root,front,rear,state,spec:VEHICLE_8X8_TEST01_SPEC,drive,turn,toggleDisconnect,setSupports,lift,rotatePlatform,rotateCab,moveLoader,tiltLoaderBucket,rotateDigger,moveDiggerBoom,moveDiggerArm,scoopEarth,dumpToPlatform,loadStone,resetMaterials,
+    root,front,rear,state,spec:VEHICLE_8X8_TEST01_SPEC,drive,driveRear,turn,turnRear,toggleDisconnect,setSupports,lift,rotatePlatform,rotateCab,moveLoader,tiltLoaderBucket,rotateDigger,moveDiggerBoom,moveDiggerArm,scoopEarth,excavateEarth,dumpToPlatform,loadStone,resetMaterials,
     dispose(){root.dispose();dirtHeap.dispose();stonePile.dispose();pallet.dispose();},
   });
 }
