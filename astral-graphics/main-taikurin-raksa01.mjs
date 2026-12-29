@@ -36,19 +36,27 @@ scene.activeCamera=view.camera;
 view.camera.target=new Babylon.Vector3(-3,5,1);
 view.camera.radius=76;view.camera.lowerRadiusLimit=8;view.camera.upperRadiusLimit=230;
 scene.fogStart=260;scene.fogEnd=650;
+status.textContent="Ladataan Senaatintorin rakennuksia…";
+await new Promise(resolve=>requestAnimationFrame(resolve));
 const world=createSenatintori({variant:"day"});
 
 // Siirretään koko nosturi yhtenä kokonaisuutena torin luoteiskulmaan.
 // Alkuperäinen maston sijainti (152, 69.5) -> työmaasijainti (-30, -25).
 const craneDx=-182, craneDz=-94.5;
 const isCrane=(id)=>String(id||"").replace(/^senatintori:/,"").startsWith("square:crane:");
+status.textContent="Valmistellaan kartan osia…";
+await new Promise(resolve=>requestAnimationFrame(resolve));
 const objects=world.objects().map(o=>{
   if(!isCrane(o.sourceId))return o;
   return {...o,bounds:{min:[o.bounds.min[0]+craneDx,o.bounds.min[1],o.bounds.min[2]+craneDz],max:[o.bounds.max[0]+craneDx,o.bounds.max[1],o.bounds.max[2]+craneDz]}};
 });
 const partBounds=new Map(objects.map(o=>[o.sourceId,o]));
 const faces=world.faces().map(f=>isCrane(f.sourceId)?{...f,v:f.v.map(p=>[p[0]+craneDx,p[1],p[2]+craneDz])}:f);
+status.textContent="Muodostetaan kartan 3D-pintoja…";
+await new Promise(resolve=>requestAnimationFrame(resolve));
 const batched=batchLibraryFaces(faces,{partBounds});
+status.textContent="Siirretään kartan pintoja näytönohjaimelle…";
+await new Promise(resolve=>requestAnimationFrame(resolve));
 let batchIndex=0;
 for(const bucket of batched.buckets){
   const mesh=new Babylon.Mesh("raksa-map-"+batchIndex++,scene);
