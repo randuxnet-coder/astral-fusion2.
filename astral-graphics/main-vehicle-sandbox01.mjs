@@ -226,11 +226,23 @@ try {
     toolCycleButton.disabled=!!info.switching;
   }
   toolCycleButton.addEventListener("click",async()=>{
+    const stationAtStart=selectedStation;
+    let message=null;
     toolCycleButton.disabled=true;
     toolCycleButton.textContent="VAIHTO…";
-    const result=await vehicle.cycleWorkTool(selectedStation);
-    if(result?.ok){refreshToolButton();}
-    else {refreshToolButton(result?.reason==="platform-raised"?"LASKE LAVA":result?.reason==="platform-not-home"?"KESKITÄ LAVA":"ODOTA");}
+    stationButtons.forEach(button=>button.disabled=true);
+    couplingButton.disabled=true;
+    try{
+      const result=await vehicle.cycleWorkTool(stationAtStart);
+      if(!result?.ok)message=result?.reason==="platform-raised"?"LASKE LAVA":result?.reason==="platform-not-home"?"KESKITÄ LAVA":"ODOTA";
+    }catch(error){
+      console.error("Automatic tool exchange failed:",error);
+      message="VAIHTO VIRHE";
+    }finally{
+      stationButtons.forEach(button=>button.disabled=false);
+      couplingButton.disabled=false;
+      refreshToolButton(message);
+    }
   });
   function selectStation(station){
     selectedStation=station;
