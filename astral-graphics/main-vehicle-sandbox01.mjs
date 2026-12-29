@@ -27,6 +27,8 @@ try {
   camera.lowerRadiusLimit=14;
   camera.upperRadiusLimit=30;
   camera.wheelPrecision=45;
+  camera.panningSensibility=0;
+  camera.attachControl(canvas,true);
   scene.activeCamera=camera;
 
   const skyLight=new Babylon.HemisphericLight(
