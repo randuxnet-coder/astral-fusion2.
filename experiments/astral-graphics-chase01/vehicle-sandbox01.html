@@ -23,8 +23,8 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#aeb8b7}
 
 #driveStateLabel{position:fixed;left:50%;top:max(45px,calc(env(safe-area-inset-top) + 45px));transform:translateX(-50%);z-index:8;padding:6px 10px;border-radius:8px;background:#182321d9;color:#fff;font:700 10px/1 system-ui,sans-serif;white-space:nowrap;pointer-events:none}
 #couplingButton{position:fixed;left:50%;top:max(172px,calc(env(safe-area-inset-top) + 172px));transform:translateX(-50%);z-index:8;border:1px solid #ffffff80;border-radius:9px;padding:9px 12px;background:#d9a83d;color:#182321;font:700 10px/1 system-ui,sans-serif;letter-spacing:.03em}
-#driveStick{left:50%;top:max(76px,calc(env(safe-area-inset-top) + 76px));transform:translateX(-50%);width:92px;height:92px}
-#driveStick .joystick-knob{width:36px;height:36px}
+#centerModeButton{position:fixed;left:50%;bottom:max(132px,calc(env(safe-area-inset-bottom) + 132px));transform:translateX(-50%);z-index:9;border:1px solid #ffffff80;border-radius:9px;padding:8px 11px;background:#182321e8;color:#fff;font:700 10px/1 system-ui,sans-serif;letter-spacing:.03em;white-space:nowrap}
+#centerModeButton[hidden]{display:none}
 .joystick{position:fixed;bottom:max(18px,env(safe-area-inset-bottom));z-index:7;width:116px;height:116px;border:1px solid #ffffff80;border-radius:50%;background:radial-gradient(circle,#40504dce 0%,#182321c9 72%);box-shadow:0 4px 18px #0005;touch-action:none;user-select:none;display:flex;align-items:center;justify-content:center;color:#fff;font:10px/1 system-ui,sans-serif;letter-spacing:.06em}
 #diggerLeftStick{left:max(16px,env(safe-area-inset-left))}
 #diggerRightStick{right:max(16px,env(safe-area-inset-right))}
@@ -48,10 +48,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#aeb8b7}
 </nav>
 <div id="driveStateLabel" role="status">AJO: KOKO YHDISTELMÄ</div>
 <button id="couplingButton" type="button">IRROTA MODUULIT</button>
-<div id="driveStick" class="joystick" role="application" aria-label="Ajoneuvon ajojoystick: eteen, taakse ja ohjaus">
-  <span class="joystick-label">AJO / OHJAUS</span><span class="joystick-knob"></span>
-</div>
-<div id="stationNotice" role="status" hidden>Etupään ohjauspaikka valittu. Ajoneuvon ajo-ohjaimet lisätään seuraavassa vaiheessa.</div>
+ <div id="stationNotice" role="status" hidden>Etupään ohjauspaikka valittu. Keskimmäinen joystick ohjaa ajamista.</div>
 <div id="rearControls">
 <div id="liftControlWrap" aria-label="Saksilavan ohjaus">
   <span>YLÖS</span>
@@ -64,10 +61,11 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#aeb8b7}
 <div id="diggerRightStick" class="joystick" role="application" aria-label="Kaivinkoneen oikea joystick: puomi ja kauha">
   <span class="joystick-label">PUOMI / KAUHA</span><span class="joystick-knob"></span>
 </div>
-<div id="diggerRototiltStick" class="joystick" role="application" aria-label="Rototiltin joystick: pyöritys ja sivukallistus">
-  <span class="joystick-label">ROTOTILTTI</span><span class="joystick-knob"></span>
 </div>
+<div id="diggerRototiltStick" class="joystick" role="application" aria-label="Keskimmäinen joystick: ajaminen tai rototiltin ohjaus">
+  <span class="joystick-label">AJO / ROTOTILTTI</span><span class="joystick-knob"></span>
 </div>
+<button id="centerModeButton" type="button">VAIHDA AJOON</button>
 <script type="module" src="./vehicle-sandbox01.mjs"></script>
 </body>
 </html>
