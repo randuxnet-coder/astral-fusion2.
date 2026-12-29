@@ -373,7 +373,7 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
   }
   function isBucketTool(type){return type==="frontBucket"||type==="rearBucket";}
   function nextToolType(current,station){
-    const order=station==="front"?["frontBucket","rearBucket","grapple","forks"]:["rearBucket","frontBucket","grapple","forks"];
+    const order=station==="front"?["frontBucket","grapple","forks","rearBucket"]:["rearBucket","grapple","forks","frontBucket"];
     const available=order.filter(type=>state.connected||!state.toolOwners[type]||state.toolOwners[type]===station);
     const index=available.indexOf(current);
     return available.length?available[(Math.max(0,index)+1)%available.length]:current;
