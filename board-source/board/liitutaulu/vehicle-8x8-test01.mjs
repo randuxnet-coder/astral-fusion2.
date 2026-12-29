@@ -100,9 +100,14 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
   box("cab-side-window-right",cab,.05,.68,1.12,.75,.68,0,glass);
 
   // Front loader: boom and bucket have separate pivots.
-  const loader = node("front-loader-boom",front,0,1.42,2.15);
-  bar("loader-main-arm",loader,2.9,.28,0,.65,1.05,-.36,paint);
-  const loaderTip = node("loader-tip",loader,0,1.9,2.2);
+  const loader = node("front-telescopic-boom-pivot",front,0,1.42,2.15);
+  const loaderOuter = node("front-telescopic-boom-outer",loader,0,0,0);
+  box("front-boom-outer-shell",loaderOuter,.62,.48,2.8,0,0,1.25,paint);
+  box("front-boom-wear-plate-left",loaderOuter,.08,.52,2.45,-.34,0,1.25,dark);
+  box("front-boom-wear-plate-right",loaderOuter,.08,.52,2.45,.34,0,1.25,dark);
+  const loaderInner = node("front-telescopic-boom-inner",loaderOuter,0,0,1.2);
+  box("front-boom-inner-section",loaderInner,.39,.32,2.15,0,0,1.02,steel);
+  const loaderTip = node("front-loader-bucket-pivot",loaderInner,0,0,2.12);
   roundedBox("loader-bucket-back",loaderTip,1.35,.72,.24,0,-.22,.12,steel,.055);
   roundedBox("loader-bucket-floor",loaderTip,1.48,.13,.95,0,-.58,.48,steel,.045);
   box("loader-bucket-left",loaderTip,.13,.45,.82,-.68,-.38,.48,steel);
@@ -121,7 +126,7 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
       supports.push({leg,jack,baseX:x,group:prefix,arm:leg.getChildMeshes().find(m=>m.name===prefix+"-arm")});
     }
   }
-  supportSet(front,[[-1.22,-1.7],[1.22,-1.7]],"front");
+  supportSet(front,[[-1.22,1.9],[1.22,1.9]],"front");
   supportSet(rear,[[-1.22,-1.72],[1.22,-1.72],[-1.22,1.72],[1.22,1.72]],"rear");
   for(const s of supports)s.jack.position.y=.05;
 
@@ -225,7 +230,7 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
   const cargo = [];
   const cargoRoot = node("platform-test-cargo",platform,0,.18,0);
 
-  const state={connected:true,driveTarget:"combination",centerMode:"rototilt",supports:false,lift:0,platformYaw:0,platformTilt:0,platformExtension:0,cabYaw:0,loaderAngle:-.25,bucketAngle:0,diggerYaw:0,diggerBoom:-.5,diggerArm:.35,diggerBucket:0,rototiltRotation:Math.PI,rototiltTilt:0,articulationYaw:0,articulationPitch:0,articulationRoll:0,loaded:0,cargoCount:0,frontPos:{x:0,z:0},rearPos:{x:0,z:0}};
+  const state={connected:true,driveTarget:"combination",centerMode:"rototilt",supports:false,frontSupports:false,rearSupports:false,lift:0,platformYaw:0,platformTilt:0,platformExtension:0,cabYaw:0,loaderAngle:-.25,loaderExtension:0,bucketAngle:0,diggerYaw:0,diggerBoom:-.5,diggerArm:.35,diggerBucket:0,rototiltRotation:Math.PI,rototiltTilt:0,articulationYaw:0,articulationPitch:0,articulationRoll:0,loaded:0,cargoCount:0,frontPos:{x:0,z:0},rearPos:{x:0,z:0}};
   function updateLift(){
     const total=.1+state.lift;
     const step=total/stageCount;
@@ -330,25 +335,27 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
     coupling.setEnabled(state.connected);
     return state.connected;
   }
-  function setSupports(on){
-    state.supports=!!on;
-    for(const s of supports){
+  function applySupportSet(group,on){
+    for(const s of supports){if(s.group!==group)continue;
       const side=Math.sign(s.baseX);
       s.leg.position.x=on?s.baseX*1.34:s.baseX;
       s.jack.position.y=on?-.45:.05;
       if(s.arm)s.arm.position.x=on?side*.62:side*.16;
     }
+  }
+  function setSupports(on){
+    state.frontSupports=!!on;state.rearSupports=!!on;
+    state.supports=state.frontSupports||state.rearSupports;
+    applySupportSet("front",state.frontSupports);applySupportSet("rear",state.rearSupports);
     return state.supports;
   }
+  function setFrontSupports(on){
+    state.frontSupports=!!on;state.supports=state.frontSupports||state.rearSupports;
+    applySupportSet("front",state.frontSupports);return state.frontSupports;
+  }
   function setRearSupports(on){
-    state.supports=!!on;
-    for(const s of supports){if(s.group!=="rear")continue;
-      const side=Math.sign(s.baseX);
-      s.leg.position.x=on?s.baseX*1.34:s.baseX;
-      s.jack.position.y=on?-.45:.05;
-      if(s.arm)s.arm.position.x=on?side*.62:side*.16;
-    }
-    return state.supports;
+    state.rearSupports=!!on;state.supports=state.frontSupports||state.rearSupports;
+    applySupportSet("rear",state.rearSupports);return state.rearSupports;
   }
   function lift(delta){state.lift=Math.max(0,Math.min(12,state.lift+delta));updateLift();return state.lift;}
   function rotatePlatform(delta){state.platformYaw+=delta;platformTurn.rotation.y=state.platformYaw;return state.platformYaw;}
@@ -361,13 +368,14 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
   }
   function rotateCab(delta){state.cabYaw+=delta;cab.rotation.y=state.cabYaw;return state.cabYaw;}
   function moveLoader(delta){state.loaderAngle=Math.max(-.75,Math.min(.85,state.loaderAngle+delta));loader.rotation.x=state.loaderAngle;return state.loaderAngle;}
+  function extendLoader(delta){state.loaderExtension=Math.max(0,Math.min(2.0,state.loaderExtension+delta));loaderInner.position.z=1.2+state.loaderExtension;return state.loaderExtension;}
   function tiltLoaderBucket(delta){state.bucketAngle=Math.max(-.8,Math.min(.8,state.bucketAngle+delta));loaderTip.rotation.x=state.bucketAngle;return state.bucketAngle;}
-  function rotateDigger(delta){if(!state.supports)return false;state.diggerYaw+=delta;excavator.rotation.y=state.diggerYaw;return state.diggerYaw;}
-  function moveDiggerBoom(delta){if(!state.supports)return false;state.diggerBoom=Math.max(-1.35,Math.min(1.05,state.diggerBoom+delta));digBoom.rotation.x=state.diggerBoom;return state.diggerBoom;}
-  function moveDiggerArm(delta){if(!state.supports)return false;state.diggerArm=Math.max(-1.25,Math.min(1.25,state.diggerArm+delta));dipper.rotation.x=state.diggerArm;return state.diggerArm;}
-  function moveDiggerBucket(delta){if(!state.supports)return false;state.diggerBucket=Math.max(-1.65,Math.min(1.65,state.diggerBucket+delta));bucket.rotation.x=state.diggerBucket;return state.diggerBucket;}
-  function rotateDiggerRototilt(delta){if(!state.supports)return false;state.rototiltRotation+=delta;rototiltRotor.rotation.y=state.rototiltRotation;return state.rototiltRotation;}
-  function tiltDiggerRototilt(delta){if(!state.supports)return false;state.rototiltTilt=Math.max(-.78,Math.min(.78,state.rototiltTilt+delta));rototiltTilt.rotation.z=state.rototiltTilt;return state.rototiltTilt;}
+  function rotateDigger(delta){if(!state.rearSupports)return false;state.diggerYaw+=delta;excavator.rotation.y=state.diggerYaw;return state.diggerYaw;}
+  function moveDiggerBoom(delta){if(!state.rearSupports)return false;state.diggerBoom=Math.max(-1.35,Math.min(1.05,state.diggerBoom+delta));digBoom.rotation.x=state.diggerBoom;return state.diggerBoom;}
+  function moveDiggerArm(delta){if(!state.rearSupports)return false;state.diggerArm=Math.max(-1.25,Math.min(1.25,state.diggerArm+delta));dipper.rotation.x=state.diggerArm;return state.diggerArm;}
+  function moveDiggerBucket(delta){if(!state.rearSupports)return false;state.diggerBucket=Math.max(-1.65,Math.min(1.65,state.diggerBucket+delta));bucket.rotation.x=state.diggerBucket;return state.diggerBucket;}
+  function rotateDiggerRototilt(delta){if(!state.rearSupports)return false;state.rototiltRotation+=delta;rototiltRotor.rotation.y=state.rototiltRotation;return state.rototiltRotation;}
+  function tiltDiggerRototilt(delta){if(!state.rearSupports)return false;state.rototiltTilt=Math.max(-.78,Math.min(.78,state.rototiltTilt+delta));rototiltTilt.rotation.z=state.rototiltTilt;return state.rototiltTilt;}
   function scoopEarth(){
     if(!earth||!state.supports||state.loaded>=3.5)return false;
     const amount=Math.min(.65,3.5-state.loaded);
@@ -397,7 +405,7 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
   }
   updateLift();
   return Object.freeze({
-    root,front,rear,articulation,state,spec:VEHICLE_8X8_TEST01_SPEC,drive,driveRear,turn,turnRear,driveControl,setDriveTarget,setCenterMode,articulateJoint,toggleDisconnect,setSupports,setRearSupports,lift,rotatePlatform,tiltPlatform,extendPlatform,rotateCab,moveLoader,tiltLoaderBucket,rotateDigger,moveDiggerBoom,moveDiggerArm,moveDiggerBucket,rotateDiggerRototilt,tiltDiggerRototilt,scoopEarth,excavateEarth,dumpToPlatform,loadStone,resetMaterials,
+    root,front,rear,articulation,state,spec:VEHICLE_8X8_TEST01_SPEC,drive,driveRear,turn,turnRear,driveControl,setDriveTarget,setCenterMode,articulateJoint,toggleDisconnect,setSupports,setRearSupports,lift,rotatePlatform,tiltPlatform,extendPlatform,rotateCab,moveLoader,extendLoader,tiltLoaderBucket,rotateDigger,moveDiggerBoom,moveDiggerArm,moveDiggerBucket,rotateDiggerRototilt,tiltDiggerRototilt,scoopEarth,excavateEarth,dumpToPlatform,loadStone,resetMaterials,
     dispose(){root.dispose();dirtHeap?.dispose();stonePile?.dispose();pallet?.dispose();},
   });
 }
