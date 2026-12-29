@@ -1,0 +1,96 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import * as Babylon from "@babylonjs/core";
+import { createVehicle8x8Test01 } from "./vehicle-8x8-test01.mjs";
+
+function makeVehicle(){
+  const engine=new Babylon.NullEngine({renderWidth:320,renderHeight:240});
+  const scene=new Babylon.Scene(engine);
+  const vehicle=createVehicle8x8Test01(Babylon,scene,{includeWorksiteProps:false});
+  return {engine,scene,vehicle};
+}
+
+test("scissor stages share real end pivots and stay attached to the upper carriage",()=>{
+  const {engine,scene,vehicle}=makeVehicle();
+  try{
+    const turn=scene.getTransformNodeByName("rotating-platform-turntable");
+    const top=scene.getTransformNodeByName("scissor-lift-top-frame");
+    const tip=scene.getTransformNodeByName("scissor-platform-tipping-hinge");
+    const deck=scene.getTransformNodeByName("scissor-platform");
+    assert.equal(top.parent,turn);
+    assert.equal(tip.parent,top);
+    assert.equal(deck.parent,tip);
+
+    for(let i=0;i<8;i++){
+      const leftA=scene.getMeshByName("scissor-stage-"+i+"-a-left");
+      const leftB=scene.getMeshByName("scissor-stage-"+i+"-b-left");
+      const rightA=scene.getMeshByName("scissor-stage-"+i+"-a-right");
+      const rightB=scene.getMeshByName("scissor-stage-"+i+"-b-right");
+      for(const member of [leftA,leftB,rightA,rightB]){
+        assert.ok(member,"every scissor arm exists");
+        assert.equal(member.parent,turn);
+      }
+      assert.ok(Math.abs(leftA.position.x-leftB.position.x)<1e-9);
+      assert.ok(Math.abs(leftA.position.y-leftB.position.y)<1e-9);
+      assert.ok(leftA.rotation.z*leftB.rotation.z<0,"crossed arms rotate in opposite directions");
+      assert.ok(Math.abs(rightA.position.y-rightB.position.y)<1e-9);
+    }
+    assert.equal(scene.getMeshByName("scissor-end-pin-0-left").parent,turn);
+    assert.equal(scene.getMeshByName("scissor-end-pin-8-right").parent,top);
+    assert.equal(scene.getMeshByName("scissor-stage-3-cross-pin-left").parent,turn);
+
+    const initialTopY=top.position.y;
+    const initialAngle=scene.getMeshByName("scissor-stage-0-a-left").rotation.z;
+    vehicle.lift(3);
+    assert.ok(top.position.y>initialTopY,"upper carriage rises with the scissor stack");
+    assert.notEqual(scene.getMeshByName("scissor-stage-0-a-left").rotation.z,initialAngle);
+  }finally{
+    vehicle.dispose();
+    scene.dispose();
+    engine.dispose();
+  }
+});
+
+test("scissor deck tips around its own hinge while the lift carriage remains attached",()=>{
+  const {engine,scene,vehicle}=makeVehicle();
+  try{
+    const top=scene.getTransformNodeByName("scissor-lift-top-frame");
+    const tip=scene.getTransformNodeByName("scissor-platform-tipping-hinge");
+    const sleeve=scene.getMeshByName("scissor-tip-hydraulic-sleeve-left");
+    const rod=scene.getMeshByName("scissor-tip-hydraulic-rod-left");
+    const topY=top.position.y;
+    const initialSleeveLength=sleeve.scaling.y;
+    const initialRodLength=rod.scaling.y;
+
+    vehicle.tiltPlatform(.35);
+    assert.ok(Math.abs(tip.rotation.x-.35)<1e-9);
+    assert.equal(top.rotation.x,0,"the scissor carriage does not rotate with the deck");
+    assert.equal(tip.parent,top,"deck hinge remains attached to upper carriage");
+    assert.notEqual(sleeve.scaling.y,initialSleeveLength,"hydraulic sleeve geometry follows the hinge stroke");
+    assert.notEqual(rod.scaling.y,initialRodLength,"hydraulic rod geometry follows the hinge stroke");
+    assert.equal(top.position.y,topY,"tipping does not detach or move the scissor carriage");
+  }finally{
+    vehicle.dispose();
+    scene.dispose();
+    engine.dispose();
+  }
+});
+
+test("loader and excavator moving members form continuous parented joint chains",()=>{
+  const {engine,scene,vehicle}=makeVehicle();
+  try{
+    const parentOf=(name)=>scene.getTransformNodeByName(name)?.parent;
+    assert.equal(parentOf("front-telescopic-boom-outer"),scene.getTransformNodeByName("front-telescopic-boom-pivot"));
+    assert.equal(parentOf("front-loader-bucket-pivot"),scene.getTransformNodeByName("front-boom-section-fifth"));
+    assert.equal(parentOf("front-loader-bucket-tool"),scene.getTransformNodeByName("front-loader-bucket-pivot"));
+    assert.equal(parentOf("excavator-dipper-pivot"),scene.getTransformNodeByName("excavator-boom-pivot"));
+    assert.equal(parentOf("excavator-rototilt-base"),scene.getTransformNodeByName("excavator-dipper-pivot"));
+    assert.equal(parentOf("excavator-rototilt-rotor"),scene.getTransformNodeByName("excavator-rototilt-base"));
+    assert.equal(parentOf("excavator-rototilt-tilt-pivot"),scene.getTransformNodeByName("excavator-rototilt-rotor"));
+    assert.equal(parentOf("excavator-bucket-pivot"),scene.getTransformNodeByName("excavator-rototilt-tilt-pivot"));
+  }finally{
+    vehicle.dispose();
+    scene.dispose();
+    engine.dispose();
+  }
+});
