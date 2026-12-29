@@ -71,7 +71,9 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
 
   const root = node("8x8-vehicle-root", null, options.position?.x ?? -11, 0, options.position?.z ?? -5);
   const front = node("front-independent-4x4", root, 0, 0, 2.65);
-  const rear = node("rear-independent-4x4", root, 0, 0, -2.65);
+  // Rear module hangs from a central 3-axis articulation pivot.
+  const articulation = node("central-ball-joint-articulation",root,0,0,0);
+  const rear = node("rear-independent-4x4", articulation, 0, 0, -2.65);
   box("front-chassis",front,2.55,.62,4.8,0,1.02,0,dark);
   box("rear-chassis",rear,2.55,.62,4.8,0,1.02,0,dark);
   roundedBox("front-hood",front,2.25,.78,1.7,0,1.62,1.28,paint,.18);
@@ -181,9 +183,13 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
   }
   cyl("excavator-bucket-joint-pin",bucket,.22,.98,0,.03,-.02,yellow).rotation.z=Math.PI/2;
 
-  // Coupling visible between independently movable modules.
-  const coupling = node("disconnectable-central-coupling",root,0,1.0,0);
-  cyl("coupling-pin",coupling,.42,.72,0,0,0,yellow);
+  // Spherical centre coupling; rear frame pivots in yaw, pitch and roll.
+  const coupling = node("disconnectable-central-coupling",articulation,0,1.0,0);
+  const jointBall=B.MeshBuilder.CreateSphere("coupling-spherical-joint",{diameter:.82,segments:20},scene);
+  jointBall.parent=coupling;jointBall.material=yellow;
+  const couplingSocket=B.MeshBuilder.CreateTorus("coupling-joint-socket",{diameter:1.04,thickness:.12,tessellation:24},scene);
+  couplingSocket.parent=coupling;couplingSocket.material=dark;couplingSocket.rotation.x=Math.PI/2;
+  cyl("coupling-pin",coupling,.3,.92,0,0,0,yellow);
 
   // Optional worksite props are excluded in the vehicle-only sandbox.
   let dirtHeap=null, earth=null, stonePile=null, pallet=null;
@@ -204,7 +210,7 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
   const cargo = [];
   const cargoRoot = node("platform-test-cargo",platform,0,.18,0);
 
-  const state={connected:true,driveTarget:"combination",supports:false,lift:0,platformYaw:0,cabYaw:0,loaderAngle:-.25,bucketAngle:0,diggerYaw:0,diggerBoom:-.5,diggerArm:.35,diggerBucket:0,rototiltRotation:0,rototiltTilt:0,loaded:0,cargoCount:0,frontPos:{x:0,z:0},rearPos:{x:0,z:0}};
+  const state={connected:true,driveTarget:"combination",centerMode:"rototilt",supports:false,lift:0,platformYaw:0,cabYaw:0,loaderAngle:-.25,bucketAngle:0,diggerYaw:0,diggerBoom:-.5,diggerArm:.35,diggerBucket:0,rototiltRotation:0,rototiltTilt:0,articulationYaw:0,articulationPitch:0,articulationRoll:0,loaded:0,cargoCount:0,frontPos:{x:0,z:0},rearPos:{x:0,z:0}};
   function updateLift(){
     const total=.1+state.lift;
     const step=total/stageCount;
@@ -239,31 +245,50 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
     state.driveTarget=target;
     return state.driveTarget;
   }
+  function setCenterMode(mode){
+    if(mode!=="drive"&&mode!=="rototilt")return false;
+    state.centerMode=mode;
+    return state.centerMode;
+  }
+  function articulateJoint(yaw=0,pitch=0,roll=0){
+    if(!state.connected)return false;
+    state.articulationYaw=Math.max(-.68,Math.min(.68,state.articulationYaw+yaw));
+    state.articulationPitch=Math.max(-.24,Math.min(.24,state.articulationPitch+pitch));
+    state.articulationRoll=Math.max(-.3,Math.min(.3,state.articulationRoll+roll));
+    articulation.rotation.set(state.articulationPitch,state.articulationYaw,state.articulationRoll);
+    return {yaw:state.articulationYaw,pitch:state.articulationPitch,roll:state.articulationRoll};
+  }
   function driveControl(throttle,steering){
     const t=Math.max(-1,Math.min(1,throttle));
     const s=Math.max(-1,Math.min(1,steering));
     const distance=t*.16;
-    const angle=s*.035;
-    if(state.driveTarget==="rear"){
-      if(state.connected)return false;
-      const a=rear.rotation.y;
-      rear.position.x+=Math.sin(a)*distance;
-      rear.position.z+=Math.cos(a)*distance;
-      rear.rotation.y+=angle;
+    const angle=s*.055;
+    if(state.connected){
+      const a=root.rotation.y;
+      root.position.x+=Math.sin(a)*distance;
+      root.position.z+=Math.cos(a)*distance;
+      articulateJoint(angle,0,0);
+      state.driveTarget="combination";
       return true;
     }
-    const a=root.rotation.y;
-    root.position.x+=Math.sin(a)*distance;
-    root.position.z+=Math.cos(a)*distance;
-    root.rotation.y+=angle;
+    const a=rear.rotation.y;
+    rear.position.x+=Math.sin(a)*distance;
+    rear.position.z+=Math.cos(a)*distance;
+    rear.rotation.y+=angle;
+    state.driveTarget="rear";
     return true;
   }
   function toggleDisconnect(){
     state.connected=!state.connected;
     if(!state.connected){
+      rear.setParent(root);
       rear.position.x+=4.5;
+      rear.rotation.set(0,0,0);
       state.driveTarget="rear";
+      state.articulationYaw=state.articulationPitch=state.articulationRoll=0;
+      articulation.rotation.set(0,0,0);
     } else {
+      rear.setParent(articulation);
       rear.position.set(0,0,-2.65);
       rear.rotation.set(0,0,0);
       state.driveTarget="combination";
@@ -331,7 +356,7 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
   }
   updateLift();
   return Object.freeze({
-    root,front,rear,state,spec:VEHICLE_8X8_TEST01_SPEC,drive,driveRear,turn,turnRear,driveControl,setDriveTarget,toggleDisconnect,setSupports,setRearSupports,lift,rotatePlatform,rotateCab,moveLoader,tiltLoaderBucket,rotateDigger,moveDiggerBoom,moveDiggerArm,moveDiggerBucket,rotateDiggerRototilt,tiltDiggerRototilt,scoopEarth,excavateEarth,dumpToPlatform,loadStone,resetMaterials,
+    root,front,rear,articulation,state,spec:VEHICLE_8X8_TEST01_SPEC,drive,driveRear,turn,turnRear,driveControl,setDriveTarget,setCenterMode,articulateJoint,toggleDisconnect,setSupports,setRearSupports,lift,rotatePlatform,rotateCab,moveLoader,tiltLoaderBucket,rotateDigger,moveDiggerBoom,moveDiggerArm,moveDiggerBucket,rotateDiggerRototilt,tiltDiggerRototilt,scoopEarth,excavateEarth,dumpToPlatform,loadStone,resetMaterials,
     dispose(){root.dispose();dirtHeap?.dispose();stonePile?.dispose();pallet?.dispose();},
   });
 }
