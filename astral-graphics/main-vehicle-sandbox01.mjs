@@ -127,7 +127,7 @@ try {
       vehicle.rotateDiggerRototilt(dx*1.5);
       vehicle.tiltDiggerRototilt(dy*1.2);
     }
-  },22);
+  },22,false);
   centerModeButton.addEventListener("click",()=>{
     vehicle.setCenterMode(vehicle.state.centerMode==="drive"?"rototilt":"drive");
     refreshCenterMode();
