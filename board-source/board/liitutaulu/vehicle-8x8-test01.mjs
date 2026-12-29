@@ -239,9 +239,9 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
   function moveLoader(delta){state.loaderAngle=Math.max(-.75,Math.min(.85,state.loaderAngle+delta));loader.rotation.x=state.loaderAngle;return state.loaderAngle;}
   function tiltLoaderBucket(delta){state.bucketAngle=Math.max(-.8,Math.min(.8,state.bucketAngle+delta));loaderTip.rotation.x=state.bucketAngle;return state.bucketAngle;}
   function rotateDigger(delta){if(!state.supports)return false;state.diggerYaw+=delta;excavator.rotation.y=state.diggerYaw;return state.diggerYaw;}
-  function moveDiggerBoom(delta){if(!state.supports)return false;state.diggerBoom=Math.max(-1.1,Math.min(.65,state.diggerBoom+delta));digBoom.rotation.x=state.diggerBoom;return state.diggerBoom;}
-  function moveDiggerArm(delta){if(!state.supports)return false;state.diggerArm=Math.max(-.6,Math.min(1.0,state.diggerArm+delta));dipper.rotation.x=state.diggerArm;return state.diggerArm;}
-  function moveDiggerBucket(delta){if(!state.supports)return false;state.diggerBucket=Math.max(-.9,Math.min(.9,state.diggerBucket+delta));bucket.rotation.x=state.diggerBucket;return state.diggerBucket;}
+  function moveDiggerBoom(delta){if(!state.supports)return false;state.diggerBoom=Math.max(-1.35,Math.min(1.05,state.diggerBoom+delta));digBoom.rotation.x=state.diggerBoom;return state.diggerBoom;}
+  function moveDiggerArm(delta){if(!state.supports)return false;state.diggerArm=Math.max(-1.25,Math.min(1.25,state.diggerArm+delta));dipper.rotation.x=state.diggerArm;return state.diggerArm;}
+  function moveDiggerBucket(delta){if(!state.supports)return false;state.diggerBucket=Math.max(-1.65,Math.min(1.65,state.diggerBucket+delta));bucket.rotation.x=state.diggerBucket;return state.diggerBucket;}
   function scoopEarth(){
     if(!earth||!state.supports||state.loaded>=3.5)return false;
     const amount=Math.min(.65,3.5-state.loaded);
