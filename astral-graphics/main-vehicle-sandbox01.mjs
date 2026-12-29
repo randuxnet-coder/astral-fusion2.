@@ -113,6 +113,26 @@ try {
     vehicle.moveDiggerBoom(-dy*1.15);
   });
 
+  // Operator-station selector: the vehicle remains one connected combination vehicle.
+  // This first step only selects which station's controls are shown; it does not
+  // change drivetrain, articulation, module connection, or vehicle physics.
+  const stationButtons=[...document.querySelectorAll("[data-station]")];
+  const rearControls=document.querySelector("#rearControls");
+  const stationNotice=document.querySelector("#stationNotice");
+  function selectStation(station){
+    const rearSelected=station==="rear";
+    for(const button of stationButtons){
+      button.setAttribute("aria-pressed",String(button.dataset.station===station));
+    }
+    rearControls.hidden=!rearSelected;
+    stationNotice.hidden=rearSelected;
+    return station;
+  }
+  for(const button of stationButtons){
+    button.addEventListener("click",()=>selectStation(button.dataset.station));
+  }
+  selectStation("rear");
+
   attachAstralBrowserLifecycle(core);
   core.start();
 } catch(error) {
