@@ -6,7 +6,7 @@ export const VEHICLE_8X8_TEST01_SPEC = Object.freeze({
   schema: "astral.liitutaulu.vehicle-8x8.test01",
   modules: Object.freeze(["front-4x4-loader", "rear-4x4-scissor-excavator"]),
   wheels: 8,
-  stabilizers: Object.freeze({ front: 2, rear: 4, total: 6 }),
+  stabilizers: Object.freeze({ front: 4, rear: 4, total: 8 }),
   nominal: Object.freeze({ length: 10.8, width: 2.8, wheelDiameter: 1.16, platformFloorMax: 13.6 }),
 });
 
@@ -99,6 +99,8 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
   roundedBox("cab-body",cab,1.48,1.15,1.55,0,.62,0,paint,.2);
   box("cab-windscreen",cab,1.28,.74,.05,0,.68,.79,glass);
   box("cab-roof",cab,1.62,.16,1.72,0,1.25,0,dark);
+  // Counterweight sits behind the cab on the same slewing upper structure.
+  roundedBox("front-cab-counterweight",frontTurret,1.82,.82,.92,0,1.88,-1.72,dark,.16);
   box("cab-side-window-left",cab,.05,.68,1.12,-.75,.68,0,glass);
   box("cab-side-window-right",cab,.05,.68,1.12,.75,.68,0,glass);
 
@@ -130,7 +132,7 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
   box("loader-bucket-right",loaderTip,.15,.48,.86,1.15,-.38,.48,steel);
   box("loader-cutting-edge",loaderTip,2.5,.13,.14,0,-.66,.96,yellow);
 
-  // Six deployable stabilizers: 2 front, 4 rear.
+  // Eight deployable stabilizers: 4 front, 4 rear.
   const supports = [];
   function supportSet(module, positions, prefix) {
     for (const [x,z] of positions) {
@@ -142,7 +144,7 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
       supports.push({leg,jack,baseX:x,group:prefix,arm:leg.getChildMeshes().find(m=>m.name===prefix+"-arm")});
     }
   }
-  supportSet(front,[[-1.22,1.9],[1.22,1.9]],"front");
+  supportSet(front,[[-1.22,-1.72],[1.22,-1.72],[-1.22,1.72],[1.22,1.72]],"front");
   supportSet(rear,[[-1.22,-1.72],[1.22,-1.72],[-1.22,1.72],[1.22,1.72]],"rear");
   for(const s of supports)s.jack.position.y=.05;
 
