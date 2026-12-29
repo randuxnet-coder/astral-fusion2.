@@ -73,8 +73,8 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
   const front = node("front-independent-4x4", root, 0, 0, 2.65);
   // The coupling pivot is moved onto the wheel line at the module junction.
   // Rear module origin remains at its original world location when connected.
-  const articulation = node("rear-axle-line-ball-joint",root,0,0,-1.03);
-  const rear = node("rear-independent-4x4", articulation, 0, 0, -1.62);
+  const articulation = node("rear-axle-line-ball-joint",root,0,0,0);
+  const rear = node("rear-independent-4x4", articulation, 0, 0, -2.65);
   box("front-chassis",front,2.55,.62,4.8,0,1.02,0,dark);
   box("rear-chassis",rear,2.55,.62,4.8,0,1.02,0,dark);
   roundedBox("front-hood",front,2.25,.78,1.7,0,1.62,1.28,paint,.18);
@@ -188,7 +188,7 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
   box("platform-rail-right",platform,.08,.08,2.2,1.32,1.08,0,yellow);
 
   // Independent rear excavator, mounted behind the platform.
-  const excavator = node("rear-rotating-excavator",rear,0,1.75,-2.05);
+  const excavator = node("rear-rotating-excavator",rear,0,1.75,-1.30);
   cyl("excavator-turntable",excavator,1.35,.34,0,0,0,steel);
   roundedBox("excavator-counterweight",excavator,1.45,.8,1.1,0,.52,-.55,paint,.17);
   const digBoom = node("excavator-boom-pivot",excavator,0,.72,.18);
@@ -225,17 +225,41 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
 
   // Spherical centre coupling; rear frame pivots in yaw, pitch and roll.
   // The spherical joint sits above the rear axle-line chassis deck so it stays visible.
+  // True central spherical coupling: the ball is carried by the front module,
+  // while the matching socket travels with the rear module when disconnected.
   const coupling = node("disconnectable-central-coupling",articulation,0,1.65,0);
-  // Twin fixed draw arms bridge the front frame to the ball joint at the rear module axle line.
-  const frontCouplingArms=node("front-coupling-draw-arms",front,0,1.65,-3.04);
+  const frontCouplingArms=node("front-coupling-draw-arms",front,0,1.65,-2.525);
   for(const x of [-.68,.68]){
-    box("front-coupling-draw-arm",frontCouplingArms,.18,.22,1.48,x,0,0,steel);
+    box("front-coupling-draw-arm",frontCouplingArms,.18,.22,.35,x,0,0,steel);
+  }
+  const rearCouplingArms=node("rear-coupling-draw-arms",rear,0,1.65,2.525);
+  for(const x of [-.68,.68]){
+    box("rear-coupling-draw-arm",rearCouplingArms,.18,.22,.35,x,0,0,steel);
   }
   const jointBall=B.MeshBuilder.CreateSphere("coupling-spherical-joint",{diameter:.82,segments:20},scene);
   jointBall.parent=coupling;jointBall.material=yellow;
   const couplingSocket=B.MeshBuilder.CreateTorus("coupling-joint-socket",{diameter:1.04,thickness:.12,tessellation:24},scene);
   couplingSocket.parent=coupling;couplingSocket.material=dark;couplingSocket.rotation.x=Math.PI/2;
   cyl("coupling-pin",coupling,.3,.92,0,0,0,yellow);
+  const rearCouplingSocket=node("rear-coupling-socket",rear,0,1.65,2.65);
+  const rearSocketRing=B.MeshBuilder.CreateTorus("rear-coupling-socket-ring",{diameter:1.12,thickness:.16,tessellation:24},scene);
+  rearSocketRing.parent=rearCouplingSocket;rearSocketRing.material=dark;rearSocketRing.rotation.x=Math.PI/2;
+  cyl("rear-coupling-socket-housing",rearCouplingSocket,1.22,.22,0,0,0,steel);
+
+  // Visible rear dozer blade, mounted behind the rear chassis and clear of
+  // the excavator counterweight. The blade is part of the rear module.
+  const dozer=node("rear-dozer-blade-assembly",rear,0,.82,-2.68);
+  roundedBox("rear-dozer-blade-moldboard",dozer,3.35,.96,.22,0,0,0,steel,.07);
+  box("rear-dozer-cutting-edge",dozer,3.42,.14,.27,0,-.49,-.035,dark);
+  box("rear-dozer-blade-top-lip",dozer,3.28,.12,.25,0,.48,-.025,yellow);
+  for(const side of [-1,1]){
+    const cheek=box("rear-dozer-side-cheek",dozer,.18,.86,.46,side*1.58,0,-.12,steel);
+    cheek.rotation.y=side*.22;
+    const brace=box("rear-dozer-push-arm",rear,.16,.18,1.05,side*.92,.95,-2.12,dark);
+    brace.rotation.y=side*.12;
+    const ram=cyl("rear-dozer-hydraulic-ram",rear,.12,.88,side*1.18,1.0,-2.05,yellow);
+    ram.rotation.x=Math.PI/2;
+  }
 
   // Optional worksite props are excluded in the vehicle-only sandbox.
   let dirtHeap=null, earth=null, stonePile=null, pallet=null;
@@ -256,7 +280,7 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
   const cargo = [];
   const cargoRoot = node("platform-test-cargo",platform,0,.18,0);
 
-  const state={connected:true,driveTarget:"combination",centerMode:"rototilt",supports:false,frontSupports:false,rearSupports:false,lift:0,platformYaw:0,platformTilt:0,platformExtension:0,cabYaw:0,loaderAngle:-.25,loaderExtension:0,bucketAngle:0,diggerYaw:0,diggerBoom:-.5,diggerArm:.35,diggerBucket:0,rototiltRotation:Math.PI,rototiltTilt:0,articulationYaw:0,articulationPitch:0,articulationRoll:0,loaded:0,cargoCount:0,frontPos:{x:0,z:0},rearPos:{x:0,z:0}};
+  const state={connected:true,driveTarget:"combination",centerMode:"rototilt",supports:false,frontSupports:false,rearSupports:false,lift:0,platformYaw:0,platformTilt:0,platformExtension:0,cabYaw:0,loaderAngle:-.25,loaderExtension:0,bucketAngle:0,diggerYaw:0,diggerBoom:-.5,diggerArm:.35,diggerBucket:0,rototiltRotation:Math.PI,rototiltTilt:0,articulationYaw:0,articulationPitch:0,articulationRoll:0,connectorDistance:.5,lastCouplingResult:"initially-connected",loaded:0,cargoCount:0,frontPos:{x:0,z:0},rearPos:{x:0,z:0}};
   function updateLift(){
     const total=.1+state.lift;
     const step=total/stageCount;
@@ -393,26 +417,51 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
     state.driveTarget="rear";
     return true;
   }
+  function connectorWorldPoint(module, localPoint){
+    const world=module.computeWorldMatrix(true);
+    return B.Vector3.TransformCoordinates(localPoint,world);
+  }
   function toggleDisconnect(){
-    state.connected=!state.connected;
-    if(!state.connected){
-      // Detach into world space: moving the front module/root must no longer
-      // drag the rear module along with it. Keep the existing visual side gap.
-      rear.setParent(null);
-      rear.position.x+=4.5;
+    if(state.connected){
+      // Capture the complete world transform before detaching. The module must
+      // remain at precisely the same XYZ position and orientation after release.
+      rear.computeWorldMatrix(true);
+      const world=rear.getWorldMatrix().clone();
+      const worldScale=new V(1,1,1), worldRotation=new B.Quaternion(), worldPosition=new V();
+      world.decompose(worldScale,worldRotation,worldPosition);
+      rear.parent=null;
+      rear.position.copyFrom(worldPosition);
+      rear.scaling.copyFrom(worldScale);
+      rear.rotationQuaternion=worldRotation;
+      state.connected=false;
       state.driveTarget="rear";
       state.articulationYaw=state.articulationPitch=state.articulationRoll=0;
       articulation.rotation.set(0,0,0);
-    } else {
-      // Reconnect to a single deterministic axle-line datum, not the rear's
-      // previous detached coordinates. This prevents accumulated alignment drift.
-      rear.setParent(articulation);
-      rear.position.set(0,0,-1.62);
-      rear.rotation.set(0,0,0);
-      state.driveTarget="combination";
+      state.lastCouplingResult="disconnected-without-moving";
+      return false;
     }
-    coupling.setEnabled(state.connected);
-    return state.connected;
+
+    // Only the two actual connector centres are measured. No connection is
+    // permitted if they are more than one metre apart.
+    const frontConnector=connectorWorldPoint(front,new V(0,1.65,-2.4));
+    const rearConnector=connectorWorldPoint(rear,new V(0,1.65,2.4));
+    const connectorDistance=V.Distance(frontConnector,rearConnector);
+    state.connectorDistance=connectorDistance;
+    if(connectorDistance>1.0){
+      state.lastCouplingResult="too-far";
+      return false;
+    }
+
+    // Within one metre, bring the rear socket onto the central ball datum.
+    // This is the only operation allowed to align/snap the separated modules.
+    rear.parent=articulation;
+    rear.rotationQuaternion=null;
+    rear.position.set(0,0,-2.65);
+    rear.rotation.set(0,0,0);
+    state.connected=true;
+    state.driveTarget="combination";
+    state.lastCouplingResult="connected-and-aligned";
+    return true;
   }
   function applySupportSet(group,on){
     for(const s of supports){if(s.group!==group)continue;
