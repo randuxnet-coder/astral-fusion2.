@@ -55,7 +55,7 @@ export function createVehicle8x8Test01(B, scene) {
 
   const wheelNodes = [];
   for (const [module, offset] of [[front,2.65],[rear,-2.65]]) {
-    for (const z of [-1.62,1.62]) for (const x of [-1.42,1.42]) {
+    for (const z of [-1.62,1.62]) for (const x of [-1.25,1.25]) {
       const axle = node("independent-wheel-hub",module,x,.73,z);
       const wheel = cyl("8x8-tyre",axle,1.16,.36,0,0,0,rubber);
       wheel.rotation.z = Math.PI/2;
@@ -88,15 +88,15 @@ export function createVehicle8x8Test01(B, scene) {
   function supportSet(module, positions, prefix) {
     for (const [x,z] of positions) {
       const leg = node(prefix+"-outrigger",module,x,1.05,z);
-      box(prefix+"-arm",leg,.18,.18,1.45,0,0,0,steel).position.x = x<0 ? -.48 : .48;
+      box(prefix+"-arm",leg,.18,.18,1.45,0,0,0,steel).position.x = x<0 ? -.16 : .16;
       const jack = node(prefix+"-jack",leg,x<0?-.48:.48,-.45,0);
       cyl(prefix+"-hydraulic-cylinder",jack,.25,1.0,0,-.05,0,steel);
       cyl(prefix+"-foot",jack,.76,.14,0,-.56,0,dark);
       supports.push({leg,jack,baseX:x,arm:leg.getChildMeshes().find(m=>m.name===prefix+"-arm")});
     }
   }
-  supportSet(front,[[-1.42,-1.7],[1.42,-1.7]],"front");
-  supportSet(rear,[[-1.42,-1.72],[1.42,-1.72],[-1.42,1.72],[1.42,1.72]],"rear");
+  supportSet(front,[[-1.22,-1.7],[1.22,-1.7]],"front");
+  supportSet(rear,[[-1.22,-1.72],[1.22,-1.72],[-1.22,1.72],[1.22,1.72]],"rear");
   for(const s of supports)s.jack.position.y=.05;
 
   // Rear scissor lift: eight X stages, rotating deck, 12 m nominal travel.
@@ -192,7 +192,7 @@ export function createVehicle8x8Test01(B, scene) {
       const side=Math.sign(s.baseX);
       s.leg.position.x=on?s.baseX*1.34:s.baseX;
       s.jack.position.y=on?-.45:.05;
-      if(s.arm)s.arm.position.x=on?side*.62:side*.28;
+      if(s.arm)s.arm.position.x=on?side*.62:side*.16;
     }
     return state.supports;
   }
