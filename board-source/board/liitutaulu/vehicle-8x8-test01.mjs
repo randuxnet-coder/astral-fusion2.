@@ -124,7 +124,7 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
   for(const s of supports)s.jack.position.y=.05;
 
   // Rear scissor lift: eight X stages, rotating deck, 12 m nominal travel.
-  const liftBase = node("scissor-lift-base",rear,0,1.55,-.25);
+  const liftBase = node("scissor-lift-base",rear,0,1.55,.8);
   box("scissor-base-frame",liftBase,2.45,.22,2.65,0,0,0,dark);
   const stages = [];
   const stageCount = 8, beamLength = 2.8;
@@ -154,10 +154,21 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
   const digBoom = node("excavator-boom-pivot",excavator,0,.72,.18);
   bar("excavator-main-boom",digBoom,2.55,.3,0,.95,.8,-.52,paint);
   const dipper = node("excavator-dipper-pivot",digBoom,0,1.8,1.55);
-  bar("excavator-dipper",dipper,1.9,.22,0,-.72,.82,.35,paint);
+  bar("excavator-dipper",dipper,1.9,.24,0,-.81,1.45,.35,paint);
   const bucket = node("excavator-bucket-pivot",dipper,0,-1.62,1.45);
-  roundedBox("excavator-bucket",bucket,.85,.58,.72,0,-.18,.18,steel,.12);
-  box("excavator-bucket-lip",bucket,.9,.09,.18,0,-.48,.52,yellow);
+  // A real open excavator bucket: curved-looking back, floor and two cheeks.
+  // The mouth faces forward; no solid cube and no broad yellow face plate.
+  box("excavator-bucket-back",bucket,.86,.54,.11,0,-.12,.02,steel);
+  box("excavator-bucket-floor",bucket,.86,.11,.72,0,-.39,.36,steel);
+  box("excavator-bucket-left-cheek",bucket,.11,.48,.68,-.39,-.19,.34,steel);
+  box("excavator-bucket-right-cheek",bucket,.11,.48,.68,.39,-.19,.34,steel);
+  // Narrow steel cutting edge with individual teeth.
+  box("excavator-bucket-cutting-edge",bucket,.9,.09,.13,0,-.43,.73,dark);
+  for(let i=0;i<5;i++){
+    const tooth= B.MeshBuilder.CreateBox("excavator-bucket-tooth-"+i,{width:.105,height:.12,depth:.19},scene);
+    tooth.parent=bucket;tooth.position.set((i-2)*.19,-.49,.82);tooth.material=steel;
+  }
+  cyl("excavator-bucket-joint-pin",bucket,.22,.98,0,.03,-.02,yellow).rotation.z=Math.PI/2;
 
   // Coupling visible between independently movable modules.
   const coupling = node("disconnectable-central-coupling",root,0,1.0,0);
