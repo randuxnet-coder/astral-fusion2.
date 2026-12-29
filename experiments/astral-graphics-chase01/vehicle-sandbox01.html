@@ -21,6 +21,10 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#aeb8b7}
 #liftControlWrap span{pointer-events:none;letter-spacing:.04em}
 #liftControlWrap .lift-arrows{font-size:10px;opacity:.85}
 
+#driveStateLabel{position:fixed;left:50%;top:max(45px,calc(env(safe-area-inset-top) + 45px));transform:translateX(-50%);z-index:8;padding:6px 10px;border-radius:8px;background:#182321d9;color:#fff;font:700 10px/1 system-ui,sans-serif;white-space:nowrap;pointer-events:none}
+#couplingButton{position:fixed;left:50%;top:max(172px,calc(env(safe-area-inset-top) + 172px));transform:translateX(-50%);z-index:8;border:1px solid #ffffff80;border-radius:9px;padding:9px 12px;background:#d9a83d;color:#182321;font:700 10px/1 system-ui,sans-serif;letter-spacing:.03em}
+#driveStick{left:50%;top:max(76px,calc(env(safe-area-inset-top) + 76px));transform:translateX(-50%);width:92px;height:92px}
+#driveStick .joystick-knob{width:36px;height:36px}
 .joystick{position:fixed;bottom:max(18px,env(safe-area-inset-bottom));z-index:7;width:116px;height:116px;border:1px solid #ffffff80;border-radius:50%;background:radial-gradient(circle,#40504dce 0%,#182321c9 72%);box-shadow:0 4px 18px #0005;touch-action:none;user-select:none;display:flex;align-items:center;justify-content:center;color:#fff;font:10px/1 system-ui,sans-serif;letter-spacing:.06em}
 #diggerLeftStick{left:max(16px,env(safe-area-inset-left))}
 #diggerRightStick{right:max(16px,env(safe-area-inset-right))}
@@ -42,6 +46,11 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#aeb8b7}
   <button class="station-button" type="button" data-station="front" aria-pressed="false">ETUPÄÄ</button>
   <button class="station-button" type="button" data-station="rear" aria-pressed="true">TAKAPÄÄ</button>
 </nav>
+<div id="driveStateLabel" role="status">AJO: KOKO YHDISTELMÄ</div>
+<button id="couplingButton" type="button">IRROTA MODUULIT</button>
+<div id="driveStick" class="joystick" role="application" aria-label="Ajoneuvon ajojoystick: eteen, taakse ja ohjaus">
+  <span class="joystick-label">AJO / OHJAUS</span><span class="joystick-knob"></span>
+</div>
 <div id="stationNotice" role="status" hidden>Etupään ohjauspaikka valittu. Ajoneuvon ajo-ohjaimet lisätään seuraavassa vaiheessa.</div>
 <div id="rearControls">
 <div id="liftControlWrap" aria-label="Saksilavan ohjaus">
