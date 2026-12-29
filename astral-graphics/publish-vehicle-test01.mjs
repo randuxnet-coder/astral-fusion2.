@@ -1,0 +1,16 @@
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { cpSync, existsSync, mkdirSync, rmSync } from "node:fs";
+import { resolve } from "node:path";
+const root=process.cwd();
+const build=spawnSync(process.execPath,["astral-graphics/build-vehicle-test01.mjs"],{cwd:root,stdio:"inherit"});
+if(build.error||build.status!==0)throw build.error||new Error("Vehicle test bundle failed: "+build.status);
+const source=resolve(root,"experiments/astral-graphics-chase01");
+const target=resolve(root,"dist/ajoneuvo-testi");
+for(const file of ["vehicle-test01.html","dist/vehicle-test01.mjs"])assert.ok(existsSync(resolve(source,file)),"Missing "+file);
+rmSync(target,{recursive:true,force:true});mkdirSync(target,{recursive:true});
+cpSync(resolve(source,"vehicle-test01.html"),resolve(target,"index.html"));
+cpSync(resolve(source,"dist/vehicle-test01.mjs"),resolve(target,"vehicle-test01.mjs"));
+assert.ok(existsSync(resolve(target,"index.html")));
+assert.ok(existsSync(resolve(target,"vehicle-test01.mjs")));
+console.log("ASTRAL VEHICLE TEST 01 PUBLISH PASS /ajoneuvo-testi/ (preview branch only)");
