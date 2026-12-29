@@ -116,7 +116,7 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
       const jack = node(prefix+"-jack",leg,x<0?-.48:.48,-.45,0);
       cyl(prefix+"-hydraulic-cylinder",jack,.25,1.0,0,-.05,0,steel);
       cyl(prefix+"-foot",jack,.76,.14,0,-.56,0,dark);
-      supports.push({leg,jack,baseX:x,arm:leg.getChildMeshes().find(m=>m.name===prefix+"-arm")});
+      supports.push({leg,jack,baseX:x,group:prefix,arm:leg.getChildMeshes().find(m=>m.name===prefix+"-arm")});
     }
   }
   supportSet(front,[[-1.22,-1.7],[1.22,-1.7]],"front");
@@ -182,7 +182,7 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
   const cargo = [];
   const cargoRoot = node("platform-test-cargo",platform,0,.18,0);
 
-  const state={connected:true,supports:false,lift:0,platformYaw:0,cabYaw:0,loaderAngle:-.25,bucketAngle:0,diggerYaw:0,diggerBoom:-.5,diggerArm:.35,loaded:0,cargoCount:0,frontPos:{x:0,z:0},rearPos:{x:0,z:0}};
+  const state={connected:true,supports:false,lift:0,platformYaw:0,cabYaw:0,loaderAngle:-.25,bucketAngle:0,diggerYaw:0,diggerBoom:-.5,diggerArm:.35,diggerBucket:0,loaded:0,cargoCount:0,frontPos:{x:0,z:0},rearPos:{x:0,z:0}};
   function updateLift(){
     const total=.1+state.lift;
     const step=total/stageCount;
@@ -223,6 +223,16 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
     }
     return state.supports;
   }
+  function setRearSupports(on){
+    state.supports=!!on;
+    for(const s of supports){if(s.group!=="rear")continue;
+      const side=Math.sign(s.baseX);
+      s.leg.position.x=on?s.baseX*1.34:s.baseX;
+      s.jack.position.y=on?-.45:.05;
+      if(s.arm)s.arm.position.x=on?side*.62:side*.16;
+    }
+    return state.supports;
+  }
   function lift(delta){state.lift=Math.max(0,Math.min(12,state.lift+delta));updateLift();return state.lift;}
   function rotatePlatform(delta){state.platformYaw+=delta;platformTurn.rotation.y=state.platformYaw;return state.platformYaw;}
   function rotateCab(delta){state.cabYaw+=delta;cab.rotation.y=state.cabYaw;return state.cabYaw;}
@@ -231,6 +241,7 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
   function rotateDigger(delta){if(!state.supports)return false;state.diggerYaw+=delta;excavator.rotation.y=state.diggerYaw;return state.diggerYaw;}
   function moveDiggerBoom(delta){if(!state.supports)return false;state.diggerBoom=Math.max(-1.1,Math.min(.65,state.diggerBoom+delta));digBoom.rotation.x=state.diggerBoom;return state.diggerBoom;}
   function moveDiggerArm(delta){if(!state.supports)return false;state.diggerArm=Math.max(-.6,Math.min(1.0,state.diggerArm+delta));dipper.rotation.x=state.diggerArm;return state.diggerArm;}
+  function moveDiggerBucket(delta){if(!state.supports)return false;state.diggerBucket=Math.max(-.9,Math.min(.9,state.diggerBucket+delta));bucket.rotation.x=state.diggerBucket;return state.diggerBucket;}
   function scoopEarth(){
     if(!earth||!state.supports||state.loaded>=3.5)return false;
     const amount=Math.min(.65,3.5-state.loaded);
@@ -260,7 +271,7 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
   }
   updateLift();
   return Object.freeze({
-    root,front,rear,state,spec:VEHICLE_8X8_TEST01_SPEC,drive,driveRear,turn,turnRear,toggleDisconnect,setSupports,lift,rotatePlatform,rotateCab,moveLoader,tiltLoaderBucket,rotateDigger,moveDiggerBoom,moveDiggerArm,scoopEarth,excavateEarth,dumpToPlatform,loadStone,resetMaterials,
+    root,front,rear,state,spec:VEHICLE_8X8_TEST01_SPEC,drive,driveRear,turn,turnRear,toggleDisconnect,setSupports,setRearSupports,lift,rotatePlatform,rotateCab,moveLoader,tiltLoaderBucket,rotateDigger,moveDiggerBoom,moveDiggerArm,moveDiggerBucket,scoopEarth,excavateEarth,dumpToPlatform,loadStone,resetMaterials,
     dispose(){root.dispose();dirtHeap?.dispose();stonePile?.dispose();pallet?.dispose();},
   });
 }
