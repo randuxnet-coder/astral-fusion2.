@@ -336,10 +336,12 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
   const cargo = [];
   const cargoRoot = node("platform-test-cargo",platform,0,.18,0);
 
-  const state={connected:true,driveTarget:"combination",centerMode:"rototilt",supports:false,frontSupports:false,rearSupports:false,lift:0,platformYaw:0,platformTilt:0,platformExtension:0,cabYaw:0,loaderAngle:-.25,loaderExtension:0,bucketAngle:0,diggerYaw:0,diggerBoom:-.5,diggerArm:.35,diggerBucket:0,rototiltRotation:Math.PI,rototiltTilt:0,articulationYaw:0,articulationPitch:0,articulationRoll:0,dozerHeight:.82,connectorDistance:.5,lastCouplingResult:"initially-connected",loaded:0,cargoCount:0,frontPos:{x:0,z:0},rearPos:{x:0,z:0},grappleOpening:.18,activeTools:{front:"bucket",rear:"bucket"},toolOwners:{grapple:null,forks:null},toolSwitching:false};
-  const bucketTools={front:frontBucketTool,rear:rearBucketTool};
+  const state={connected:true,driveTarget:"combination",centerMode:"rototilt",supports:false,frontSupports:false,rearSupports:false,lift:0,platformYaw:0,platformTilt:0,platformExtension:0,cabYaw:0,loaderAngle:-.25,loaderExtension:0,bucketAngle:0,diggerYaw:0,diggerBoom:-.5,diggerArm:.35,diggerBucket:0,rototiltRotation:Math.PI,rototiltTilt:0,articulationYaw:0,articulationPitch:0,articulationRoll:0,dozerHeight:.82,connectorDistance:.5,lastCouplingResult:"initially-connected",loaded:0,cargoCount:0,frontPos:{x:0,z:0},rearPos:{x:0,z:0},grappleOpening:.18,activeTools:{front:"frontBucket",rear:"rearBucket"},toolOwners:{frontBucket:"front",rearBucket:"rear",grapple:null,forks:null},toolSwitching:false};
+  const bucketTools={frontBucket:frontBucketTool,rearBucket:rearBucketTool};
   const toolMounts={front:loaderTip,rear:bucket};
   const sharedTools={grapple:grappleTool,forks:forkTool};
+  const toolAssets={frontBucket:frontBucketTool,rearBucket:rearBucketTool,grapple:grappleTool,forks:forkTool};
+  const defaultBucket={front:"frontBucket",rear:"rearBucket"};
   function worldPose(nodeToRead){
     nodeToRead.computeWorldMatrix(true);
     const scale=new V(1,1,1),rotation=new B.Quaternion(),position=new V();
@@ -369,50 +371,56 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
       });
     });
   }
-  function nextToolType(current){return current==="bucket"?"grapple":current==="grapple"?"forks":"bucket";}
+  function isBucketTool(type){return type==="frontBucket"||type==="rearBucket";}
+  function nextToolType(current,station){
+    const order=station==="front"?["frontBucket","rearBucket","grapple","forks"]:["rearBucket","frontBucket","grapple","forks"];
+    const index=order.indexOf(current);
+    return order[(index+1+order.length)%order.length];
+  }
   async function parkCurrentTool(station){
     const current=state.activeTools[station];
-    if(!current)return;
-    if(current==="bucket"){
-      await animateToolTo(bucketTools[station],toolSlots[station==="front"?"frontBucket":"rearBucket"]);
-    }else{
-      await animateToolTo(sharedTools[current],toolSlots[current]);
-      state.toolOwners[current]=null;
-    }
+    if(!current)return null;
+    await animateToolTo(toolAssets[current],toolSlots[current]);
+    state.toolOwners[current]=null;
     state.activeTools[station]=null;
+    return current;
   }
-  async function restoreBucket(station){
-    if(state.activeTools[station]==="bucket")return;
-    await animateToolTo(bucketTools[station],toolMounts[station]);
-    state.activeTools[station]="bucket";
+  async function attachTool(type,station){
+    await animateToolTo(toolAssets[type],toolMounts[station]);
+    state.toolOwners[type]=station;
+    state.activeTools[station]=type;
+    return type;
+  }
+  async function restoreAvailableBucket(station,preferredType){
+    const candidates=[preferredType,defaultBucket[station],station==="front"?"rearBucket":"frontBucket"];
+    const available=candidates.find(type=>isBucketTool(type)&&state.toolOwners[type]===null);
+    if(!available)return null;
+    await attachTool(available,station);
+    return available;
   }
   async function cycleWorkTool(station){
     if(station!=="front"&&station!=="rear")return {ok:false,reason:"invalid-station"};
     if(state.toolSwitching)return {ok:false,reason:"busy"};
     if(state.lift>.12)return {ok:false,reason:"platform-raised"};
     if(Math.abs(state.platformTilt)>.06||Math.abs(state.platformYaw)>.08||state.platformExtension>.08)return {ok:false,reason:"platform-not-home"};
-    const target=nextToolType(state.activeTools[station]||"bucket");
+    const current=state.activeTools[station]||defaultBucket[station];
+    const target=nextToolType(current,station);
     state.toolSwitching=true;
     try{
-      if(target!=="bucket"){
-        const owner=state.toolOwners[target];
-        if(owner&&owner!==station){
-          await parkCurrentTool(owner);
-          await restoreBucket(owner);
-        }
-      }
-      await parkCurrentTool(station);
-      if(target==="bucket"){
-        await animateToolTo(bucketTools[station],toolMounts[station]);
+      const previous=await parkCurrentTool(station);
+      const owner=state.toolOwners[target];
+      if(owner&&owner!==station){
+        await parkCurrentTool(owner);
+        await attachTool(target,station);
+        const replacement=isBucketTool(previous)?previous:defaultBucket[station];
+        await restoreAvailableBucket(owner,replacement);
       }else{
-        await animateToolTo(sharedTools[target],toolMounts[station]);
-        state.toolOwners[target]=station;
+        await attachTool(target,station);
       }
-      state.activeTools[station]=target;
       return {ok:true,tool:target,station};
     }finally{state.toolSwitching=false;}
   }
-  function getWorkToolInfo(station){return {tool:state.activeTools[station]||"bucket",switching:state.toolSwitching,owner:state.toolOwners};}
+  function getWorkToolInfo(station){return {tool:state.activeTools[station]||"none",switching:state.toolSwitching,owner:state.toolOwners};}
   function updateLift(){
     const total=.1+state.lift;
     const step=total/stageCount;
