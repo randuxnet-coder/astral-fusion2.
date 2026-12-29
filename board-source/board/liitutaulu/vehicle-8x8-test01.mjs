@@ -399,11 +399,37 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
     await attachTool(available,station);
     return available;
   }
+  function preparePlatformForToolChange(duration=900){
+    const start={lift:state.lift,yaw:state.platformYaw,tilt:state.platformTilt,extension:state.platformExtension};
+    const needsMove=start.lift>.001||Math.abs(start.yaw)>.001||Math.abs(start.tilt)>.001||start.extension>.001;
+    if(!needsMove)return Promise.resolve(true);
+    return new Promise(resolve=>{
+      let elapsed=0;
+      const observer=scene.onBeforeRenderObservable.add(()=>{
+        elapsed+=scene.getEngine().getDeltaTime();
+        const t=Math.min(1,elapsed/duration),ease=t*t*(3-2*t);
+        state.lift=start.lift*(1-ease);
+        state.platformYaw=start.yaw*(1-ease);
+        state.platformTilt=start.tilt*(1-ease);
+        state.platformExtension=start.extension*(1-ease);
+        updateLift();
+        platformTurn.rotation.y=state.platformYaw;
+        platformTip.rotation.x=state.platformTilt;
+        platformWingLeft.position.x=-1.15-state.platformExtension;
+        platformWingRight.position.x=1.15+state.platformExtension;
+        if(t>=1){
+          state.lift=0;state.platformYaw=0;state.platformTilt=0;state.platformExtension=0;
+          updateLift();platformTurn.rotation.y=0;platformTip.rotation.x=0;
+          platformWingLeft.position.x=-1.15;platformWingRight.position.x=1.15;
+          scene.onBeforeRenderObservable.remove(observer);
+          resolve(true);
+        }
+      });
+    });
+  }
   async function cycleWorkTool(station){
     if(station!=="front"&&station!=="rear")return {ok:false,reason:"invalid-station"};
     if(state.toolSwitching)return {ok:false,reason:"busy"};
-    if(state.lift>.12)return {ok:false,reason:"platform-raised"};
-    if(Math.abs(state.platformTilt)>.06||Math.abs(state.platformYaw)>.08||state.platformExtension>.08)return {ok:false,reason:"platform-not-home"};
     const current=state.activeTools[station]||defaultBucket[station];
     const target=nextToolType(current,station);
     if(target===current)return {ok:false,reason:"no-other-tools"};
@@ -411,6 +437,7 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
     if(!state.connected&&(station==="front"||(targetOwner&&targetOwner!==station)))return {ok:false,reason:"modules-separated"};
     state.toolSwitching=true;
     try{
+      await preparePlatformForToolChange();
       const previous=await parkCurrentTool(station);
       const owner=state.toolOwners[target];
       if(owner&&owner!==station){
