@@ -22,7 +22,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#aeb8b7}
 #scissorModeButton{border:1px solid #ffffff80;border-radius:9px;padding:9px 10px;background:#182321e8;color:#fff;font:700 10px/1 system-ui,sans-serif;white-space:nowrap}
 #scissorModeLabel{padding:5px 8px;border-radius:7px;background:#182321d9;color:#fff;white-space:nowrap}
 
-#driveStateLabel{position:fixed;left:50%;top:max(45px,calc(env(safe-area-inset-top) + 45px));transform:translateX(-50%);z-index:8;padding:6px 10px;border-radius:8px;background:#182321d9;color:#fff;font:700 10px/1 system-ui,sans-serif;white-space:nowrap;pointer-events:none}
+
 #couplingButton{position:fixed;left:50%;top:max(172px,calc(env(safe-area-inset-top) + 172px));transform:translateX(-50%);z-index:8;border:1px solid #ffffff80;border-radius:9px;padding:9px 12px;background:#d9a83d;color:#182321;font:700 10px/1 system-ui,sans-serif;letter-spacing:.03em}
 #centerModeButton{position:fixed;left:50%;bottom:max(132px,calc(env(safe-area-inset-bottom) + 132px));transform:translateX(-50%);z-index:9;border:1px solid #ffffff80;border-radius:9px;padding:8px 11px;background:#182321e8;color:#fff;font:700 10px/1 system-ui,sans-serif;letter-spacing:.03em;white-space:nowrap}
 #centerModeButton[hidden]{display:none}
@@ -47,7 +47,6 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#aeb8b7}
   <button class="station-button" type="button" data-station="front" aria-pressed="false">ETUPÄÄ</button>
   <button class="station-button" type="button" data-station="rear" aria-pressed="true">TAKAPÄÄ</button>
 </nav>
-<div id="driveStateLabel" role="status">AJO: KOKO YHDISTELMÄ</div>
 <button id="couplingButton" type="button">IRROTA MODUULIT</button>
  <div id="stationNotice" role="status" hidden>Etupään ohjauspaikka valittu. Keskimmäinen joystick ohjaa ajamista.</div>
 <div id="rearControls">
