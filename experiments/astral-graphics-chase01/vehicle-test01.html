@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#17221e">
+<title>Astral · 8×8-ajoneuvon työtesti 01</title>
+<style>
+:root{color-scheme:dark;font:14px/1.4 system-ui,sans-serif;background:#111a19;color:#edf0e7}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden}
+#renderCanvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+#top{position:fixed;z-index:10;top:max(8px,env(safe-area-inset-top));left:8px;right:8px;display:flex;justify-content:space-between;gap:8px;pointer-events:none}
+.panel{pointer-events:auto;background:#111a19e8;border:1px solid #718071;border-radius:12px;padding:9px 11px;box-shadow:0 3px 14px #0005;max-width:min(96vw,430px)}
+#title{font-weight:750;font-size:14px}#status,#vehicleStatus,#mapInfo,#supportInfo,#engineInfo{font-size:11px;color:#c5d0c4;margin-top:3px}
+#controls{position:fixed;z-index:12;left:8px;right:8px;bottom:max(8px,env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;max-height:46vh;overflow:auto;overscroll-behavior:contain}
+.group{background:#111a19ed;border:1px solid #718071;border-radius:12px;padding:8px;min-width:0}
+.group h2{font-size:12px;margin:0 0 6px;color:#e8c879}
+.buttons{display:flex;flex-wrap:wrap;gap:5px}
+button{border:1px solid #7d8d7c;border-radius:8px;background:#293a32;color:#f4f4e9;padding:8px 10px;min-height:38px;font:600 12px system-ui;touch-action:manipulation}
+button:active{background:#52664f;transform:scale(.98)}
+button.primary{background:#a27c39;color:#111a19;border-color:#e4c27a}
+#resetCamera{pointer-events:auto}
+#error{color:#ffb5a8;font-size:11px}
+@media(min-width:850px){#controls{grid-template-columns:repeat(4,minmax(0,1fr));max-height:30vh}.panel{max-width:460px}}
+</style>
+</head>
+<body>
+<canvas id="renderCanvas" aria-label="Senaatintorin 3D-kartta ja 8x8-ajoneuvon työtesti"></canvas>
+<div id="top">
+ <section class="panel">
+  <div id="title">8×8-monitoimiajoneuvo · testiversio 01</div>
+  <div id="status">Ladataan 3D-ympäristöä…</div>
+  <div id="vehicleStatus"></div>
+  <div id="supportInfo"></div>
+  <div id="mapInfo"></div>
+  <div id="engineInfo"></div>
+  <div id="error"></div>
+ </section>
+ <button id="resetCamera">Keskitä kamera</button>
+</div>
+<div id="controls">
+ <section class="group"><h2>Liikkuminen · WASD</h2><div class="buttons">
+  <button data-action="forward">Eteen</button><button data-action="reverse">Taakse</button><button data-action="left">Vasemmalle</button><button data-action="right">Oikealle</button>
+  <button data-action="disconnect" class="primary">Irrota / kytke moduulit</button>
+ </div></section>
+ <section class="group"><h2>Tukijalat · 6 kpl</h2><div class="buttons">
+  <button data-action="supports" class="primary">Laske / nosta kaikki</button>
+ </div></section>
+ <section class="group"><h2>Etumoduuli · ohjaamo ja kuormain</h2><div class="buttons">
+  <button data-action="cabLeft">Ohjaamo vasen</button><button data-action="cabRight">Ohjaamo oikea</button>
+  <button data-action="loaderUp">Kuormain ylös</button><button data-action="loaderDown">Kuormain alas</button>
+  <button data-action="bucketTilt">Kauha kallista</button><button data-action="scoop" class="primary">Kaiva maa-ainesta</button>
+ </div></section>
+ <section class="group"><h2>Takamoduuli · saksilava</h2><div class="buttons">
+  <button data-action="liftUp">Nosta lavaa</button><button data-action="liftDown">Laske lavaa</button>
+  <button data-action="deckLeft">Lava vasen</button><button data-action="deckRight">Lava oikea</button>
+  <button data-action="dump" class="primary">Kippaa maa lavalle</button><button data-action="stone">Lastaa kivi</button>
+ </div></section>
+ <section class="group"><h2>Takakaivuri</h2><div class="buttons">
+  <button data-action="digLeft">Käännä vasen</button><button data-action="digRight">Käännä oikea</button>
+  <button data-action="digUp">Puomi ylös</button><button data-action="digDown">Puomi alas</button>
+  <button data-action="armOut">Varsi ulos</button><button data-action="armIn">Varsi sisään</button>
+ </div></section>
+ <section class="group"><h2>Työalueen materiaalit</h2><div class="buttons">
+  <button data-action="reset">Palauta maa, kivet ja kuorma</button>
+ </div><div style="font-size:11px;color:#c5d0c4;margin-top:6px">Testissä on maa-aineskasa, kivikasa ja lavallinen kuormauspiste. Nykyinen torninosturi jää kartalle; sitä ei lisätä ajoneuvoon.</div></section>
+</div>
+<script type="module" src="./dist/vehicle-test01.mjs"></script>
+</body></html>
