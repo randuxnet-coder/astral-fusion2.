@@ -142,6 +142,8 @@ try {
   }
   attachJoystick("diggerRototiltStick",(x,y,dt)=>{
     if(vehicle.state.centerMode==="drive"){
+      // Retract the rear stabilizers as soon as the operator actually commands motion.
+      if(Math.abs(x)>.08||Math.abs(y)>.08)vehicle.setRearSupports(false);
       vehicle.driveControl(-y,x,dt);
     } else {
       vehicle.rotateDiggerRototilt(x*1.5*dt);
@@ -155,10 +157,10 @@ try {
   refreshCenterMode();
 
   const couplingButton=document.querySelector("#couplingButton");
-function refreshDriveState(){
-    const connected=vehicle.state.connected;
-    couplingButton.textContent=connected?"IRROTA MODUULIT":"KYKE MODUULIT";
-}
+  function refreshDriveState(){
+    couplingButton.textContent=vehicle.state.connected?"IRROTA":"YHDISTÄ";
+    couplingButton.setAttribute("aria-label",vehicle.state.connected?"Irrota etu- ja takamoduuli":"Yhdistä etu- ja takamoduuli");
+  }
   couplingButton.addEventListener("click",()=>{
     vehicle.toggleDisconnect();
     refreshDriveState();
@@ -179,7 +181,9 @@ function refreshDriveState(){
     rearControls.hidden=!rearSelected;
     stationNotice.hidden=rearSelected;
     centerModeButton.hidden=!rearSelected;
-    if(!rearSelected){vehicle.setCenterMode("drive");refreshCenterMode();}
+    if(rearSelected)vehicle.setCenterMode("rototilt");
+    else vehicle.setCenterMode("drive");
+    refreshCenterMode();
     return station;
   }
   for(const button of stationButtons){
