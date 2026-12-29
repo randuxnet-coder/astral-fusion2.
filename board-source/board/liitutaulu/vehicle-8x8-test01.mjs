@@ -128,11 +128,12 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
   }
   const loaderTip = node("front-loader-bucket-pivot",telescopicParent,0,0,2.35);
   // Wider front loading bucket with a broad cutting edge and matching side cheeks.
-  roundedBox("loader-bucket-back",loaderTip,2.28,.76,.24,0,-.22,.12,steel,.055);
-  roundedBox("loader-bucket-floor",loaderTip,2.46,.14,.98,0,-.58,.48,steel,.045);
-  box("loader-bucket-left",loaderTip,.15,.48,.86,-1.15,-.38,.48,steel);
-  box("loader-bucket-right",loaderTip,.15,.48,.86,1.15,-.38,.48,steel);
-  box("loader-cutting-edge",loaderTip,2.5,.13,.14,0,-.66,.96,yellow);
+  const frontBucketTool=node("front-loader-bucket-tool",loaderTip,0,0,0);
+  roundedBox("loader-bucket-back",frontBucketTool,2.28,.76,.24,0,-.22,.12,steel,.055);
+  roundedBox("loader-bucket-floor",frontBucketTool,2.46,.14,.98,0,-.58,.48,steel,.045);
+  box("loader-bucket-left",frontBucketTool,.15,.48,.86,-1.15,-.38,.48,steel);
+  box("loader-bucket-right",frontBucketTool,.15,.48,.86,1.15,-.38,.48,steel);
+  box("loader-cutting-edge",frontBucketTool,2.5,.13,.14,0,-.66,.96,yellow);
 
   // Eight deployable stabilizers: 4 front, 4 rear.
   const supports = [];
@@ -187,6 +188,21 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
   box("platform-rail-left",platform,.08,.08,2.2,-1.32,1.08,0,yellow);
   box("platform-rail-right",platform,.08,.08,2.2,1.32,1.08,0,yellow);
 
+  // Compact four-position attachment cradle carried on the scissor platform.
+  const toolRack=node("platform-interchangeable-tool-rack",platform,0,.16,-.72);
+  box("tool-rack-base",toolRack,2.25,.12,1.12,0,0,0,dark);
+  for(const x of [-.98,-.33,.33,.98]){
+    box("tool-rack-upright",toolRack,.07,.82,.08,x,.43,-.42,steel);
+    box("tool-rack-retaining-bar",toolRack,.56,.07,.08,x,.78,-.42,yellow);
+  }
+  const toolSlots={
+    frontBucket:node("rack-slot-front-bucket",toolRack,-.58,.34,.28),
+    rearBucket:node("rack-slot-rear-bucket",toolRack,.58,.34,.28),
+    grapple:node("rack-slot-grapple",toolRack,-.58,.34,-.28),
+    forks:node("rack-slot-forks",toolRack,.58,.34,-.28)
+  };
+  for(const slot of Object.values(toolSlots))slot.scaling.set(.42,.42,.42);
+
   // Independent rear excavator, mounted behind the platform.
   const excavator = node("rear-rotating-excavator",rear,0,1.75,-1.30);
   cyl("excavator-turntable",excavator,1.35,.34,0,0,0,steel);
@@ -212,16 +228,47 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
   box("excavator-rototilt-yoke-right",rototiltTilt,.13,.42,.3,.48,-.02,0,dark);
   const bucket = node("excavator-bucket-pivot",rototiltTilt,0,0,0);
   // A real open excavator bucket: back, floor, cheeks and a narrow toothed edge.
-  box("excavator-bucket-back",bucket,.86,.54,.11,0,-.12,.02,steel);
-  box("excavator-bucket-floor",bucket,.86,.11,.72,0,-.39,.36,steel);
-  box("excavator-bucket-left-cheek",bucket,.11,.48,.68,-.39,-.19,.34,steel);
-  box("excavator-bucket-right-cheek",bucket,.11,.48,.68,.39,-.19,.34,steel);
-  box("excavator-bucket-cutting-edge",bucket,.9,.09,.13,0,-.43,.73,dark);
+  const rearBucketTool=node("rear-excavator-bucket-tool",bucket,0,0,0);
+  box("excavator-bucket-back",rearBucketTool,.86,.54,.11,0,-.12,.02,steel);
+  box("excavator-bucket-floor",rearBucketTool,.86,.11,.72,0,-.39,.36,steel);
+  box("excavator-bucket-left-cheek",rearBucketTool,.11,.48,.68,-.39,-.19,.34,steel);
+  box("excavator-bucket-right-cheek",rearBucketTool,.11,.48,.68,.39,-.19,.34,steel);
+  box("excavator-bucket-cutting-edge",rearBucketTool,.9,.09,.13,0,-.43,.73,dark);
   for(let i=0;i<5;i++){
     const tooth= B.MeshBuilder.CreateBox("excavator-bucket-tooth-"+i,{width:.105,height:.12,depth:.19},scene);
-    tooth.parent=bucket;tooth.position.set((i-2)*.19,-.49,.82);tooth.material=steel;
+    tooth.parent=rearBucketTool;tooth.position.set((i-2)*.19,-.49,.82);tooth.material=steel;
   }
-  cyl("excavator-bucket-joint-pin",bucket,.22,.98,0,.03,-.02,yellow).rotation.z=Math.PI/2;
+  cyl("excavator-bucket-joint-pin",rearBucketTool,.22,.98,0,.03,-.02,yellow).rotation.z=Math.PI/2;
+
+  // Shared quick-coupler attachments: one grapple and one fork set can move
+  // between either module. The rack carries both when they are not in use.
+  function createGrappleTool(parent){
+    const tool=node("shared-hydraulic-grapple",parent,0,0,0);
+    box("grapple-coupler-plate",tool,1.05,.34,.16,0,.12,-.16,dark);
+    cyl("grapple-coupler-pin-left",tool,.16,1.12,0,.28,-.16,yellow).rotation.z=Math.PI/2;
+    box("grapple-crosshead",tool,1.5,.18,.2,0,-.02,.08,steel);
+    for(const side of [-1,1]){
+      const arm=node("grapple-arm",tool,side*.48,-.16,.22);
+      box("grapple-arm-upper",arm,.18,.68,.2,0,-.3,.05,steel).rotation.x=side*.16;
+      box("grapple-curved-jaw",arm,.2,.62,.22,side*.12,-.72,.28,steel).rotation.x=-side*.48;
+      box("grapple-tooth",arm,.22,.16,.28,side*.22,-1.0,.48,yellow).rotation.x=-side*.48;
+      cyl("grapple-pivot",arm,.2,.28,0,.02,0,dark).rotation.z=Math.PI/2;
+    }
+    return tool;
+  }
+  function createForkTool(parent){
+    const tool=node("shared-pallet-forks",parent,0,0,0);
+    box("fork-carriage-backplate",tool,1.72,.66,.14,0,.02,-.16,dark);
+    box("fork-carriage-top-rail",tool,1.82,.12,.2,0,.39,-.12,steel);
+    for(const x of [-.62,.62]){
+      box("fork-tine-heel",tool,.18,.16,.32,x,-.32,.02,steel);
+      box("fork-tine",tool,.18,.13,1.48,x,-.39,.72,steel);
+      box("fork-tine-tip",tool,.18,.11,.3,x,-.38,1.58,steel).rotation.x=-.12;
+    }
+    return tool;
+  }
+  const grappleTool=createGrappleTool(toolSlots.grapple);
+  const forkTool=createForkTool(toolSlots.forks);
 
   // Spherical centre coupling; rear frame pivots in yaw, pitch and roll.
   // The spherical joint sits above the rear axle-line chassis deck so it stays visible.
@@ -280,7 +327,83 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
   const cargo = [];
   const cargoRoot = node("platform-test-cargo",platform,0,.18,0);
 
-  const state={connected:true,driveTarget:"combination",centerMode:"rototilt",supports:false,frontSupports:false,rearSupports:false,lift:0,platformYaw:0,platformTilt:0,platformExtension:0,cabYaw:0,loaderAngle:-.25,loaderExtension:0,bucketAngle:0,diggerYaw:0,diggerBoom:-.5,diggerArm:.35,diggerBucket:0,rototiltRotation:Math.PI,rototiltTilt:0,articulationYaw:0,articulationPitch:0,articulationRoll:0,dozerHeight:.82,connectorDistance:.5,lastCouplingResult:"initially-connected",loaded:0,cargoCount:0,frontPos:{x:0,z:0},rearPos:{x:0,z:0}};
+  const state={connected:true,driveTarget:"combination",centerMode:"rototilt",supports:false,frontSupports:false,rearSupports:false,lift:0,platformYaw:0,platformTilt:0,platformExtension:0,cabYaw:0,loaderAngle:-.25,loaderExtension:0,bucketAngle:0,diggerYaw:0,diggerBoom:-.5,diggerArm:.35,diggerBucket:0,rototiltRotation:Math.PI,rototiltTilt:0,articulationYaw:0,articulationPitch:0,articulationRoll:0,dozerHeight:.82,connectorDistance:.5,lastCouplingResult:"initially-connected",loaded:0,cargoCount:0,frontPos:{x:0,z:0},rearPos:{x:0,z:0},activeTools:{front:"bucket",rear:"bucket"},toolOwners:{grapple:null,forks:null},toolSwitching:false};
+  const bucketTools={front:frontBucketTool,rear:rearBucketTool};
+  const toolMounts={front:loaderTip,rear:bucket};
+  const sharedTools={grapple:grappleTool,forks:forkTool};
+  function worldPose(nodeToRead){
+    nodeToRead.computeWorldMatrix(true);
+    const scale=new V(1,1,1),rotation=new B.Quaternion(),position=new V();
+    nodeToRead.getWorldMatrix().decompose(scale,rotation,position);
+    return {scale,rotation,position};
+  }
+  function animateToolTo(tool,targetNode,duration=360){
+    const start=worldPose(tool),target=worldPose(targetNode);
+    tool.parent=null;
+    tool.position.copyFrom(start.position);
+    tool.rotationQuaternion=start.rotation.clone();
+    tool.scaling.copyFrom(start.scale);
+    return new Promise(resolve=>{
+      let elapsed=0;
+      const observer=scene.onBeforeRenderObservable.add(()=>{
+        elapsed+=scene.getEngine().getDeltaTime();
+        const t=Math.min(1,elapsed/duration),ease=t*t*(3-2*t);
+        tool.position.copyFrom(V.Lerp(start.position,target.position,ease));
+        tool.rotationQuaternion=B.Quaternion.Slerp(start.rotation,target.rotation,ease);
+        tool.scaling.copyFrom(V.Lerp(start.scale,target.scale,ease));
+        if(t>=1){
+          scene.onBeforeRenderObservable.remove(observer);
+          tool.parent=targetNode;
+          tool.position.set(0,0,0);tool.rotationQuaternion=null;tool.rotation.set(0,0,0);tool.scaling.set(1,1,1);
+          resolve(true);
+        }
+      });
+    });
+  }
+  function nextToolType(current){return current==="bucket"?"grapple":current==="grapple"?"forks":"bucket";}
+  async function parkCurrentTool(station){
+    const current=state.activeTools[station];
+    if(!current)return;
+    if(current==="bucket"){
+      await animateToolTo(bucketTools[station],toolSlots[station==="front"?"frontBucket":"rearBucket"]);
+    }else{
+      await animateToolTo(sharedTools[current],toolSlots[current]);
+      state.toolOwners[current]=null;
+    }
+    state.activeTools[station]=null;
+  }
+  async function restoreBucket(station){
+    if(state.activeTools[station]==="bucket")return;
+    await animateToolTo(bucketTools[station],toolMounts[station]);
+    state.activeTools[station]="bucket";
+  }
+  async function cycleWorkTool(station){
+    if(station!=="front"&&station!=="rear")return {ok:false,reason:"invalid-station"};
+    if(state.toolSwitching)return {ok:false,reason:"busy"};
+    if(state.lift>.12)return {ok:false,reason:"platform-raised"};
+    if(Math.abs(state.platformTilt)>.06||Math.abs(state.platformYaw)>.08||state.platformExtension>.08)return {ok:false,reason:"platform-not-home"};
+    const target=nextToolType(state.activeTools[station]||"bucket");
+    state.toolSwitching=true;
+    try{
+      if(target!=="bucket"){
+        const owner=state.toolOwners[target];
+        if(owner&&owner!==station){
+          await parkCurrentTool(owner);
+          await restoreBucket(owner);
+        }
+      }
+      await parkCurrentTool(station);
+      if(target==="bucket"){
+        await animateToolTo(bucketTools[station],toolMounts[station]);
+      }else{
+        await animateToolTo(sharedTools[target],toolMounts[station]);
+        state.toolOwners[target]=station;
+      }
+      state.activeTools[station]=target;
+      return {ok:true,tool:target,station};
+    }finally{state.toolSwitching=false;}
+  }
+  function getWorkToolInfo(station){return {tool:state.activeTools[station]||"bucket",switching:state.toolSwitching,owner:state.toolOwners};}
   function updateLift(){
     const total=.1+state.lift;
     const step=total/stageCount;
@@ -542,7 +665,7 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
   }
   updateLift();
   return Object.freeze({
-    root,front,rear,articulation,state,spec:VEHICLE_8X8_TEST01_SPEC,drive,driveRear,turn,turnRear,driveControl,setDriveTarget,setCenterMode,articulateJoint,toggleDisconnect,setSupports,setFrontSupports,setRearSupports,lift,setDozerHeight,rotatePlatform,tiltPlatform,extendPlatform,rotateCab,moveLoader,extendLoader,tiltLoaderBucket,rotateDigger,moveDiggerBoom,moveDiggerArm,moveDiggerBucket,rotateDiggerRototilt,tiltDiggerRototilt,scoopEarth,excavateEarth,dumpToPlatform,loadStone,resetMaterials,
+    root,front,rear,articulation,state,spec:VEHICLE_8X8_TEST01_SPEC,drive,driveRear,turn,turnRear,driveControl,setDriveTarget,setCenterMode,articulateJoint,toggleDisconnect,setSupports,setFrontSupports,setRearSupports,lift,setDozerHeight,rotatePlatform,tiltPlatform,extendPlatform,rotateCab,moveLoader,extendLoader,tiltLoaderBucket,rotateDigger,moveDiggerBoom,moveDiggerArm,moveDiggerBucket,rotateDiggerRototilt,tiltDiggerRototilt,cycleWorkTool,getWorkToolInfo,scoopEarth,excavateEarth,dumpToPlatform,loadStone,resetMaterials,
     dispose(){root.dispose();dirtHeap?.dispose();stonePile?.dispose();pallet?.dispose();},
   });
 }
