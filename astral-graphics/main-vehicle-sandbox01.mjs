@@ -70,6 +70,49 @@ try {
     liftControl.addEventListener(eventName,event=>event.stopPropagation(),{passive:false});
   }
 
+  // Two touch joysticks for the rear excavator. First input deploys rear stabilizers.
+  function attachJoystick(id, onMove) {
+    const pad=document.querySelector("#"+id);
+    const knob=pad.querySelector(".joystick-knob");
+    let activePointer=null, previous={x:0,y:0};
+    const update=(event)=>{
+      const rect=pad.getBoundingClientRect();
+      const radius=Math.min(rect.width,rect.height)*.34;
+      const x=Math.max(-1,Math.min(1,(event.clientX-(rect.left+rect.width/2))/radius));
+      const y=Math.max(-1,Math.min(1,(event.clientY-(rect.top+rect.height/2))/radius));
+      knob.style.transform="translate("+((x*34))+"px,"+((y*34))+"px)";
+      const dx=x-previous.x, dy=y-previous.y;
+      if(dx||dy)onMove(dx,dy);
+      previous={x,y};
+    };
+    pad.addEventListener("pointerdown",event=>{
+      event.preventDefault();event.stopPropagation();
+      if(activePointer!==null)return;
+      activePointer=event.pointerId;pad.setPointerCapture(activePointer);
+      vehicle.setRearSupports(true);
+      previous={x:0,y:0};update(event);
+    });
+    pad.addEventListener("pointermove",event=>{
+      event.stopPropagation();if(event.pointerId===activePointer)update(event);
+    });
+    const release=event=>{
+      event.stopPropagation();
+      if(event.pointerId!==activePointer)return;
+      activePointer=null;previous={x:0,y:0};knob.style.transform="translate(0,0)";
+    };
+    pad.addEventListener("pointerup",release);
+    pad.addEventListener("pointercancel",release);
+    pad.addEventListener("lostpointercapture",release);
+  }
+  attachJoystick("diggerLeftStick",(dx,dy)=>{
+    vehicle.rotateDigger(dx*.045);
+    vehicle.moveDiggerArm(-dy*.035);
+  });
+  attachJoystick("diggerRightStick",(dx,dy)=>{
+    vehicle.moveDiggerBucket(dx*.035);
+    vehicle.moveDiggerBoom(-dy*.035);
+  });
+
   attachAstralBrowserLifecycle(core);
   core.start();
 } catch(error) {
