@@ -105,22 +105,25 @@ try {
   const scissorModeLabel=document.querySelector("#scissorModeLabel");
   let scissorMode="lift";
   function refreshScissorMode(){
-    const tipping=scissorMode==="tip";
-    scissorModeLabel.textContent=tipping?"KIPPI + PYÖRITYS":"NOSTO + PYÖRITYS";
-    scissorModeButton.textContent=tipping?"VAIHDA NOSTOON":"VAIHDA KIPPIIN";
-    const pad=document.querySelector("#scissorStick");
-    pad.setAttribute("aria-label",tipping
-      ?"Saksilavan joystick: kippi ja pyöritys"
-      :"Saksilavan joystick: nosto ja pyöritys");
+    const labels={
+      lift:["NOSTO + PYÖRITYS","VAIHDA KIPPIIN","Saksilavan joystick: nosto ja pyöritys"],
+      tip:["KIPPI + PYÖRITYS","VAIHDA LEVENNYKSEEN","Saksilavan joystick: kippi ja pyöritys"],
+      expand:["LEVENNYS + PYÖRITYS","VAIHDA NOSTOON","Saksilavan joystick: lavan levennys ja pyöritys"]
+    };
+    const [label,button,aria]=labels[scissorMode];
+    scissorModeLabel.textContent=label;
+    scissorModeButton.textContent=button;
+    document.querySelector("#scissorStick").setAttribute("aria-label",aria);
   }
   scissorModeButton.addEventListener("click",()=>{
-    scissorMode=scissorMode==="lift"?"tip":"lift";
+    scissorMode=scissorMode==="lift"?"tip":scissorMode==="tip"?"expand":"lift";
     refreshScissorMode();
   });
   attachJoystick("scissorStick",(x,y,dt)=>{
     vehicle.rotatePlatform(x*1.25*dt);
     if(scissorMode==="lift") vehicle.lift(-y*1.6*dt);
-    else vehicle.tiltPlatform(-y*.9*dt);
+    else if(scissorMode==="tip") vehicle.tiltPlatform(-y*.9*dt);
+    else vehicle.extendPlatform(-y*.9*dt);
   },30,false);
   refreshScissorMode();
 
@@ -157,12 +160,14 @@ try {
   refreshCenterMode();
 
   const couplingButton=document.querySelector("#couplingButton");
+  let selectedStation="rear";
   function refreshDriveState(){
     couplingButton.textContent=vehicle.state.connected?"IRROTA":"YHDISTÄ";
     couplingButton.setAttribute("aria-label",vehicle.state.connected?"Irrota etu- ja takamoduuli":"Yhdistä etu- ja takamoduuli");
   }
   couplingButton.addEventListener("click",()=>{
     vehicle.toggleDisconnect();
+    vehicle.setDriveTarget(vehicle.state.connected?"combination":selectedStation);
     refreshDriveState();
   });
   refreshDriveState();
@@ -174,6 +179,8 @@ try {
   const rearControls=document.querySelector("#rearControls");
   const stationNotice=document.querySelector("#stationNotice");
   function selectStation(station){
+    selectedStation=station;
+    vehicle.setDriveTarget(station);
     const rearSelected=station==="rear";
     for(const button of stationButtons){
       button.setAttribute("aria-pressed",String(button.dataset.station===station));
