@@ -105,12 +105,12 @@ try {
     pad.addEventListener("lostpointercapture",release);
   }
   attachJoystick("diggerLeftStick",(dx,dy)=>{
-    vehicle.rotateDigger(dx*.045);
-    vehicle.moveDiggerArm(-dy*.035);
+    vehicle.rotateDigger(dx*1.5);
+    vehicle.moveDiggerArm(-dy*1.25);
   });
   attachJoystick("diggerRightStick",(dx,dy)=>{
-    vehicle.moveDiggerBucket(dx*.035);
-    vehicle.moveDiggerBoom(-dy*.035);
+    vehicle.moveDiggerBucket(dx*1.5);
+    vehicle.moveDiggerBoom(-dy*1.15);
   });
 
   attachAstralBrowserLifecycle(core);
