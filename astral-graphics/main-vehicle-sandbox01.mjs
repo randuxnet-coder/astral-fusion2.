@@ -146,7 +146,7 @@ try {
   attachJoystick("diggerRototiltStick",(x,y,dt)=>{
     if(selectedStation==="front"){
       // In the front station the centre stick slews the cab and loader boom together.
-      vehicle.rotateCab(x*1.5*dt);
+      vehicle.rotateCab(x*1.9*dt);
     } else if(vehicle.state.centerMode==="drive"){
       // Retract the rear stabilizers as soon as the operator actually commands motion.
       if(Math.abs(x)>.08||Math.abs(y)>.08)vehicle.setRearSupports(false);
