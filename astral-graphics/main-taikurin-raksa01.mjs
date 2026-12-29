@@ -6,7 +6,8 @@ import { batchLibraryFaces, karttapohjaMaterialSpec } from "../games/senatintori
 import { createVehicle8x8Test01 } from "../board-source/board/liitutaulu/vehicle-8x8-test01.mjs";
 import { createTaikuriRoadster, stepRoadsterState } from "./TaikuriRoadster01.mjs";
 import { createWizardRenderer } from "./taikuri-render01.mjs";
-import { buildTaikuri30, cloneParts, sitPose } from "./taikuri-3-0-logic01.mjs";
+import { buildTaikuri30 } from "./taikuri-3-0-logic01.mjs";
+import { cloneParts, sitPose } from "./taikuri-logic01.mjs";
 
 const $ = (id) => document.getElementById(id);
 const canvas=$("#renderCanvas"), status=$("#status"), vehicleStatus=$("#vehicleStatus"), errorBox=$("#error");
