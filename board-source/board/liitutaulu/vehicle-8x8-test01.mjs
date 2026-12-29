@@ -129,6 +129,8 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
   const loaderTip = node("front-loader-bucket-pivot",telescopicParent,0,0,2.35);
   // Wider front loading bucket with a broad cutting edge and matching side cheeks.
   const frontBucketTool=node("front-loader-bucket-tool",loaderTip,0,0,0);
+  box("front-bucket-quick-coupler-plate",frontBucketTool,1.05,.28,.16,0,.22,-.16,dark);
+  cyl("front-bucket-quick-coupler-pin",frontBucketTool,.14,1.12,0,.34,-.16,yellow).rotation.z=Math.PI/2;
   roundedBox("loader-bucket-back",frontBucketTool,2.28,.76,.24,0,-.22,.12,steel,.055);
   roundedBox("loader-bucket-floor",frontBucketTool,2.46,.14,.98,0,-.58,.48,steel,.045);
   box("loader-bucket-left",frontBucketTool,.15,.48,.86,-1.15,-.38,.48,steel);
@@ -229,6 +231,8 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
   const bucket = node("excavator-bucket-pivot",rototiltTilt,0,0,0);
   // A real open excavator bucket: back, floor, cheeks and a narrow toothed edge.
   const rearBucketTool=node("rear-excavator-bucket-tool",bucket,0,0,0);
+  box("rear-bucket-quick-coupler-plate",rearBucketTool,.78,.26,.16,0,.2,-.16,dark);
+  cyl("rear-bucket-quick-coupler-pin",rearBucketTool,.13,.9,0,.32,-.16,yellow).rotation.z=Math.PI/2;
   box("excavator-bucket-back",rearBucketTool,.86,.54,.11,0,-.12,.02,steel);
   box("excavator-bucket-floor",rearBucketTool,.86,.11,.72,0,-.39,.36,steel);
   box("excavator-bucket-left-cheek",rearBucketTool,.11,.48,.68,-.39,-.19,.34,steel);
@@ -247,18 +251,21 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
     box("grapple-coupler-plate",tool,1.05,.34,.16,0,.12,-.16,dark);
     cyl("grapple-coupler-pin-left",tool,.16,1.12,0,.28,-.16,yellow).rotation.z=Math.PI/2;
     box("grapple-crosshead",tool,1.5,.18,.2,0,-.02,.08,steel);
+    const jaws=[];
     for(const side of [-1,1]){
       const arm=node("grapple-arm",tool,side*.48,-.16,.22);
+      jaws.push({node:arm,side});
       box("grapple-arm-upper",arm,.18,.68,.2,0,-.3,.05,steel).rotation.x=side*.16;
       box("grapple-curved-jaw",arm,.2,.62,.22,side*.12,-.72,.28,steel).rotation.x=-side*.48;
       box("grapple-tooth",arm,.22,.16,.28,side*.22,-1.0,.48,yellow).rotation.x=-side*.48;
       cyl("grapple-pivot",arm,.2,.28,0,.02,0,dark).rotation.z=Math.PI/2;
     }
-    return tool;
+    return {root:tool,jaws};
   }
   function createForkTool(parent){
     const tool=node("shared-pallet-forks",parent,0,0,0);
     box("fork-carriage-backplate",tool,1.72,.66,.14,0,.02,-.16,dark);
+    box("fork-quick-coupler-pin",tool,.14,.18,.9,0,.3,-.16,yellow);
     box("fork-carriage-top-rail",tool,1.82,.12,.2,0,.39,-.12,steel);
     for(const x of [-.62,.62]){
       box("fork-tine-heel",tool,.18,.16,.32,x,-.32,.02,steel);
@@ -267,7 +274,9 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
     }
     return tool;
   }
-  const grappleTool=createGrappleTool(toolSlots.grapple);
+  const grappleParts=createGrappleTool(toolSlots.grapple);
+  const grappleTool=grappleParts.root;
+  const grappleJaws=grappleParts.jaws;
   const forkTool=createForkTool(toolSlots.forks);
 
   // Spherical centre coupling; rear frame pivots in yaw, pitch and roll.
@@ -327,7 +336,7 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
   const cargo = [];
   const cargoRoot = node("platform-test-cargo",platform,0,.18,0);
 
-  const state={connected:true,driveTarget:"combination",centerMode:"rototilt",supports:false,frontSupports:false,rearSupports:false,lift:0,platformYaw:0,platformTilt:0,platformExtension:0,cabYaw:0,loaderAngle:-.25,loaderExtension:0,bucketAngle:0,diggerYaw:0,diggerBoom:-.5,diggerArm:.35,diggerBucket:0,rototiltRotation:Math.PI,rototiltTilt:0,articulationYaw:0,articulationPitch:0,articulationRoll:0,dozerHeight:.82,connectorDistance:.5,lastCouplingResult:"initially-connected",loaded:0,cargoCount:0,frontPos:{x:0,z:0},rearPos:{x:0,z:0},activeTools:{front:"bucket",rear:"bucket"},toolOwners:{grapple:null,forks:null},toolSwitching:false};
+  const state={connected:true,driveTarget:"combination",centerMode:"rototilt",supports:false,frontSupports:false,rearSupports:false,lift:0,platformYaw:0,platformTilt:0,platformExtension:0,cabYaw:0,loaderAngle:-.25,loaderExtension:0,bucketAngle:0,diggerYaw:0,diggerBoom:-.5,diggerArm:.35,diggerBucket:0,rototiltRotation:Math.PI,rototiltTilt:0,articulationYaw:0,articulationPitch:0,articulationRoll:0,dozerHeight:.82,connectorDistance:.5,lastCouplingResult:"initially-connected",loaded:0,cargoCount:0,frontPos:{x:0,z:0},rearPos:{x:0,z:0},grappleOpening:.18,activeTools:{front:"bucket",rear:"bucket"},toolOwners:{grapple:null,forks:null},toolSwitching:false};
   const bucketTools={front:frontBucketTool,rear:rearBucketTool};
   const toolMounts={front:loaderTip,rear:bucket};
   const sharedTools={grapple:grappleTool,forks:forkTool};
@@ -629,11 +638,23 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
     }
     return state.loaderExtension;
   }
-  function tiltLoaderBucket(delta){state.bucketAngle=Math.max(-1.65,Math.min(1.65,state.bucketAngle+delta));loaderTip.rotation.x=state.bucketAngle;return state.bucketAngle;}
+  function setGrappleOpening(delta){
+    state.grappleOpening=Math.max(0,Math.min(.95,state.grappleOpening+delta));
+    for(const jaw of grappleJaws)jaw.node.rotation.z=jaw.side*state.grappleOpening*.62;
+    return state.grappleOpening;
+  }
+  function tiltLoaderBucket(delta){
+    if(state.activeTools.front==="grapple")return setGrappleOpening(delta*1.15);
+    state.bucketAngle=Math.max(-1.65,Math.min(1.65,state.bucketAngle+delta));loaderTip.rotation.x=state.bucketAngle;return state.bucketAngle;
+  }
   function rotateDigger(delta){if(!state.rearSupports)return false;state.diggerYaw+=delta;excavator.rotation.y=state.diggerYaw;return state.diggerYaw;}
   function moveDiggerBoom(delta){if(!state.rearSupports)return false;state.diggerBoom=Math.max(-1.35,Math.min(1.05,state.diggerBoom+delta));digBoom.rotation.x=state.diggerBoom;return state.diggerBoom;}
   function moveDiggerArm(delta){if(!state.rearSupports)return false;state.diggerArm=Math.max(-1.25,Math.min(1.25,state.diggerArm+delta));dipper.rotation.x=state.diggerArm;return state.diggerArm;}
-  function moveDiggerBucket(delta){if(!state.rearSupports)return false;state.diggerBucket=Math.max(-1.65,Math.min(1.65,state.diggerBucket+delta));bucket.rotation.x=state.diggerBucket;return state.diggerBucket;}
+  function moveDiggerBucket(delta){
+    if(!state.rearSupports)return false;
+    if(state.activeTools.rear==="grapple")return setGrappleOpening(delta*1.15);
+    state.diggerBucket=Math.max(-1.65,Math.min(1.65,state.diggerBucket+delta));bucket.rotation.x=state.diggerBucket;return state.diggerBucket;
+  }
   function rotateDiggerRototilt(delta){if(!state.rearSupports)return false;state.rototiltRotation+=delta;rototiltRotor.rotation.y=state.rototiltRotation;return state.rototiltRotation;}
   function tiltDiggerRototilt(delta){if(!state.rearSupports)return false;state.rototiltTilt=Math.max(-.78,Math.min(.78,state.rototiltTilt+delta));rototiltTilt.rotation.z=state.rototiltTilt;return state.rototiltTilt;}
   function scoopEarth(){
