@@ -9,7 +9,7 @@ import { createWizardRenderer } from "./taikuri-render01.mjs";
 import { buildTaikuri30 } from "./taikuri-3-0-logic01.mjs";
 import { cloneParts, sitPose } from "./taikuri-logic01.mjs";
 
-const $ = (id) => document.getElementById(id);
+const $ = (id) => document.getElementById(String(id).replace(/^#/, ""));
 const canvas=$("#renderCanvas"), status=$("#status"), vehicleStatus=$("#vehicleStatus"), errorBox=$("#error");
 status.textContent="Käynnistetään 3D-moottoria (WebGL2)…";
 window.addEventListener("error",event=>{
