@@ -1,0 +1,230 @@
+/* Astral Liitutaulu geometry source — 8x8 articulated multi-purpose vehicle test 01.
+ * Procedural, editable XYZ components. This is a first visual/interaction prototype,
+ * not engineering-validated vehicle geometry or load-rated machinery.
+ */
+export const VEHICLE_8X8_TEST01_SPEC = Object.freeze({
+  schema: "astral.liitutaulu.vehicle-8x8.test01",
+  modules: Object.freeze(["front-4x4-loader", "rear-4x4-scissor-excavator"]),
+  wheels: 8,
+  stabilizers: Object.freeze({ front: 2, rear: 4, total: 6 }),
+  nominal: Object.freeze({ length: 10.8, width: 2.8, wheelDiameter: 1.16, platformFloorMax: 13.6 }),
+});
+
+export function createVehicle8x8Test01(B, scene) {
+  const V = B.Vector3;
+  const mat = (name, hex, metal = 0.18) => {
+    const m = new B.StandardMaterial(name, scene);
+    const n = parseInt(hex.replace("#", ""), 16);
+    m.diffuseColor = new B.Color3(((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255);
+    m.specularColor = new B.Color3(metal, metal, metal);
+    m.specularPower = 48;
+    return m;
+  };
+  const paint = mat("vehicle-olive", "#68745c", .32);
+  const dark = mat("vehicle-frame", "#303a3d", .2);
+  const rubber = mat("vehicle-rubber", "#171b1c", .08);
+  const glass = mat("vehicle-glass", "#52747a", .65);
+  const steel = mat("vehicle-steel", "#a4aaa5", .55);
+  const yellow = mat("vehicle-safety", "#d9a83d", .25);
+  const dirt = mat("vehicle-dirt", "#805b3b", .05);
+  const rock = mat("vehicle-rock", "#777a75", .08);
+  const wood = mat("vehicle-wood", "#9a7950", .1);
+
+  const box = (name, parent, w, h, d, x, y, z, material) => {
+    const m = B.MeshBuilder.CreateBox(name, { width:w, height:h, depth:d }, scene);
+    m.parent = parent; m.position.set(x,y,z); m.material = material; return m;
+  };
+  const cyl = (name, parent, diameter, height, x, y, z, material) => {
+    const m = B.MeshBuilder.CreateCylinder(name, { diameter, height, tessellation:20 }, scene);
+    m.parent = parent; m.position.set(x,y,z); m.material = material; return m;
+  };
+  const node = (name, parent, x=0, y=0, z=0) => {
+    const n = new B.TransformNode(name, scene); n.parent = parent; n.position.set(x,y,z); return n;
+  };
+  const bar = (name, parent, length, thickness, x,y,z, angle, material=steel) => {
+    const m = box(name,parent,thickness,length,thickness,x,y,z,material); m.rotation.z=angle; return m;
+  };
+
+  const root = node("8x8-vehicle-root", null, -11, 0, -5);
+  const front = node("front-independent-4x4", root, 0, 0, 2.65);
+  const rear = node("rear-independent-4x4", root, 0, 0, -2.65);
+  box("front-chassis",front,2.55,.62,4.8,0,1.02,0,dark);
+  box("rear-chassis",rear,2.55,.62,4.8,0,1.02,0,dark);
+  box("front-hood",front,2.25,.78,1.7,0,1.62,1.28,paint);
+  box("rear-deck",rear,2.35,.24,2.9,0,1.42,-.15,paint);
+
+  const wheelNodes = [];
+  for (const [module, offset] of [[front,2.65],[rear,-2.65]]) {
+    for (const z of [-1.62,1.62]) for (const x of [-1.42,1.42]) {
+      const axle = node("independent-wheel-hub",module,x,.73,z);
+      const wheel = cyl("8x8-tyre",axle,1.16,.36,0,0,0,rubber);
+      wheel.rotation.z = Math.PI/2;
+      cyl("wheel-hub",axle,.42,.39,0,0,0,steel).rotation.z=Math.PI/2;
+      wheelNodes.push({axle,wheel});
+    }
+  }
+
+  // Rotating operator cab, independent from the front loader boom.
+  const cab = node("rotating-operator-cab",front,0,1.9,-.35);
+  box("cab-floor",cab,1.55,.16,1.65,0,0,0,dark);
+  box("cab-body",cab,1.48,1.15,1.55,0,.62,0,paint);
+  box("cab-windscreen",cab,1.28,.74,.05,0,.68,.79,glass);
+  box("cab-roof",cab,1.62,.16,1.72,0,1.25,0,dark);
+  box("cab-side-window-left",cab,.05,.68,1.12,-.75,.68,0,glass);
+  box("cab-side-window-right",cab,.05,.68,1.12,.75,.68,0,glass);
+
+  // Front loader: boom and bucket have separate pivots.
+  const loader = node("front-loader-boom",front,0,1.42,2.15);
+  bar("loader-main-arm",loader,2.9,.28,0,.65,1.05,-.36,paint);
+  const loaderTip = node("loader-tip",loader,0,1.9,2.2);
+  box("loader-bucket-back",loaderTip,1.35,.72,.24,0,-.22,.12,steel);
+  box("loader-bucket-floor",loaderTip,1.48,.13,.95,0,-.58,.48,steel);
+  box("loader-bucket-left",loaderTip,.13,.45,.82,-.68,-.38,.48,steel);
+  box("loader-bucket-right",loaderTip,.13,.45,.82,.68,-.38,.48,steel);
+  box("loader-cutting-edge",loaderTip,1.5,.12,.12,0,-.66,.94,yellow);
+
+  // Six deployable stabilizers: 2 front, 4 rear.
+  const supports = [];
+  function supportSet(module, positions, prefix) {
+    for (const [x,z] of positions) {
+      const leg = node(prefix+"-outrigger",module,x,1.05,z);
+      box(prefix+"-arm",leg,.18,.18,1.45,0,0,0,steel).position.x = x<0 ? -.48 : .48;
+      const jack = node(prefix+"-jack",leg,x<0?-.48:.48,-.45,0);
+      cyl(prefix+"-hydraulic-cylinder",jack,.25,1.0,0,-.05,0,steel);
+      cyl(prefix+"-foot",jack,.76,.14,0,-.56,0,dark);
+      supports.push({leg,jack});
+    }
+  }
+  supportSet(front,[[-1.42,-1.7],[1.42,-1.7]],"front");
+  supportSet(rear,[[-1.42,-1.72],[1.42,-1.72],[-1.42,1.72],[1.42,1.72]],"rear");
+
+  // Rear scissor lift: eight X stages, rotating deck, 12 m nominal travel.
+  const liftBase = node("scissor-lift-base",rear,0,1.55,-.25);
+  box("scissor-base-frame",liftBase,2.45,.22,2.65,0,0,0,dark);
+  const stages = [];
+  const stageCount = 8, beamLength = 2.8;
+  for(let i=0;i<stageCount;i++){
+    const pair = [
+      bar("scissor-stage-"+i+"-a",liftBase,beamLength,.12,0,0,0,.2,steel),
+      bar("scissor-stage-"+i+"-b",liftBase,beamLength,.12,0,0,0,-.2,steel)
+    ];
+    stages.push(pair);
+  }
+  const platformTurn = node("rotating-platform-turntable",liftBase,0,1.1,0);
+  cyl("platform-bearing",platformTurn,1.6,.24,0,0,0,steel);
+  const platform = node("scissor-platform",platformTurn,0,.2,0);
+  box("platform-deck",platform,2.8,.18,2.45,0,0,0,paint);
+  for(const x of [-1.32,1.32]) for(const z of [-1.1,1.1]){
+    box("platform-guard-post",platform,.08,1.05,.08,x,.58,z,yellow);
+  }
+  box("platform-rail-front",platform,2.72,.08,.08,0,1.08,1.1,yellow);
+  box("platform-rail-back",platform,2.72,.08,.08,0,1.08,-1.1,yellow);
+  box("platform-rail-left",platform,.08,.08,2.2,-1.32,1.08,0,yellow);
+  box("platform-rail-right",platform,.08,.08,2.2,1.32,1.08,0,yellow);
+
+  // Independent rear excavator, mounted behind the platform.
+  const excavator = node("rear-rotating-excavator",rear,0,1.75,-2.05);
+  cyl("excavator-turntable",excavator,1.35,.34,0,0,0,steel);
+  box("excavator-counterweight",excavator,1.45,.8,1.1,0,.52,-.55,paint);
+  const digBoom = node("excavator-boom-pivot",excavator,0,.72,.18);
+  bar("excavator-main-boom",digBoom,2.55,.3,0,.95,.8,-.52,paint);
+  const dipper = node("excavator-dipper-pivot",digBoom,0,1.8,1.55);
+  bar("excavator-dipper",dipper,1.9,.22,0,-.72,.82,.35,paint);
+  const bucket = node("excavator-bucket-pivot",dipper,0,-1.62,1.45);
+  box("excavator-bucket",bucket,.85,.58,.72,0,-.18,.18,steel);
+  box("excavator-bucket-lip",bucket,.9,.09,.18,0,-.48,.52,yellow);
+
+  // Coupling visible between independently movable modules.
+  const coupling = node("disconnectable-central-coupling",root,0,1.0,0);
+  cyl("coupling-pin",coupling,.42,.72,0,0,0,yellow);
+
+  // Work materials placed in the square's open test zone.
+  const dirtHeap = node("earth-stockpile",null,9,0,-3);
+  const earth = B.MeshBuilder.CreateSphere("earth-pile",{diameter:3.5,segments:16},scene);
+  earth.parent=dirtHeap; earth.scaling.set(1,.48,.8); earth.position.y=.75; earth.material=dirt;
+  const stonePile = node("stone-stockpile",null,9,0,3);
+  const stones=[];
+  for(let i=0;i<9;i++){
+    const s=B.MeshBuilder.CreateSphere("test-rock-"+i,{diameter:.55+(i%3)*.16,segments:10},scene);
+    s.parent=stonePile;s.position.set(((i%3)-1)*.65,.3+Math.floor(i/3)*.35,((i%2)-.5)*.8);s.scaling.y=.72;s.material=rock;stones.push(s);
+  }
+  const pallet = node("test-pallet",null,1,0,8);
+  box("pallet-base",pallet,1.5,.16,1.2,0,.12,0,wood);
+  for(let i=0;i<3;i++) box("pallet-slat-"+i,pallet,1.42,.09,.18,0,.25,(i-1)*.38,wood);
+  const cargo = [];
+  const cargoRoot = node("platform-test-cargo",platform,0,.18,0);
+
+  const state={connected:true,supports:false,lift:0,platformYaw:0,cabYaw:0,loaderAngle:-.25,bucketAngle:0,diggerYaw:0,diggerBoom:-.5,diggerArm:.35,loaded:0,cargoCount:0,frontPos:{x:0,z:0},rearPos:{x:0,z:0}};
+  function updateLift(){
+    const total=.9+state.lift;
+    const step=total/stageCount;
+    const angle=Math.asin(Math.max(.04,Math.min(.86,step/beamLength)));
+    for(let i=0;i<stageCount;i++){
+      const y=.18+(i+.5)*step;
+      stages[i][0].position.set(-beamLength*Math.cos(angle)/2,y,0);
+      stages[i][0].rotation.z=-angle;
+      stages[i][1].position.set(beamLength*Math.cos(angle)/2,y,0);
+      stages[i][1].rotation.z=angle;
+    }
+    platform.position.y=total+.15;
+  }
+  function drive(dx,dz){
+    front.position.x+=dx;front.position.z+=dz;
+    if(state.connected){rear.position.x+=dx;rear.position.z+=dz;}
+  }
+  function turn(a){
+    front.rotation.y+=a;
+    if(state.connected)rear.rotation.y+=a;
+  }
+  function toggleDisconnect(){
+    state.connected=!state.connected;
+    if(!state.connected) rear.position.x+=4.5;
+    else rear.position.x=front.position.x;
+    coupling.setEnabled(state.connected);
+    return state.connected;
+  }
+  function setSupports(on){
+    state.supports=!!on;
+    for(const s of supports){s.leg.position.x += 0; s.jack.position.y=on?-.9:-.45;}
+    return state.supports;
+  }
+  function lift(delta){state.lift=Math.max(0,Math.min(12,state.lift+delta));updateLift();return state.lift;}
+  function rotatePlatform(delta){state.platformYaw+=delta;platformTurn.rotation.y=state.platformYaw;return state.platformYaw;}
+  function rotateCab(delta){state.cabYaw+=delta;cab.rotation.y=state.cabYaw;return state.cabYaw;}
+  function moveLoader(delta){state.loaderAngle=Math.max(-.75,Math.min(.85,state.loaderAngle+delta));loader.rotation.x=state.loaderAngle;return state.loaderAngle;}
+  function tiltLoaderBucket(delta){state.bucketAngle=Math.max(-.8,Math.min(.8,state.bucketAngle+delta));loaderTip.rotation.x=state.bucketAngle;return state.bucketAngle;}
+  function rotateDigger(delta){state.diggerYaw+=delta;excavator.rotation.y=state.diggerYaw;return state.diggerYaw;}
+  function moveDiggerBoom(delta){state.diggerBoom=Math.max(-1.1,Math.min(.65,state.diggerBoom+delta));digBoom.rotation.x=state.diggerBoom;return state.diggerBoom;}
+  function moveDiggerArm(delta){state.diggerArm=Math.max(-.6,Math.min(1.0,state.diggerArm+delta));dipper.rotation.x=state.diggerArm;return state.diggerArm;}
+  function scoopEarth(){
+    if(state.loaded>=3.5)return false;
+    const amount=Math.min(.65,3.5-state.loaded);
+    state.loaded+=amount;
+    earth.scaling.x=Math.max(.35,earth.scaling.x-.06);
+    earth.scaling.y=Math.max(.2,earth.scaling.y-.025);
+    return amount;
+  }
+  function dumpToPlatform(){
+    if(state.loaded<=0)return false;
+    const item=B.MeshBuilder.CreateSphere("cargo-earth-"+(++state.cargoCount),{diameter:.8+state.loaded*.2,segments:12},scene);
+    item.parent=cargoRoot;item.position.set(((state.cargoCount%3)-1)*.55,.45+Math.floor(state.cargoCount/3)*.3,((state.cargoCount%2)-.5)*.65);item.scaling.y=.45;item.material=dirt;cargo.push(item);
+    const amount=state.loaded;state.loaded=0;return amount;
+  }
+  function loadStone(){
+    if(state.cargoCount>=6)return false;
+    const src=stones.pop();if(!src)return false;
+    src.setEnabled(false);
+    const item=B.MeshBuilder.CreateSphere("cargo-stone-"+(++state.cargoCount),{diameter:.62,segments:10},scene);
+    item.parent=cargoRoot;item.position.set(((state.cargoCount%3)-1)*.62,.5+Math.floor(state.cargoCount/3)*.45,((state.cargoCount%2)-.5)*.72);item.scaling.y=.78;item.material=rock;cargo.push(item);
+    return true;
+  }
+  function resetMaterials(){
+    earth.scaling.set(1,.48,.8);for(const s of stones)s.setEnabled(true);
+    state.loaded=0;state.cargoCount=0;for(const c of cargo)c.dispose();cargo.length=0;return true;
+  }
+  updateLift();
+  return Object.freeze({
+    root,front,rear,state,spec:VEHICLE_8X8_TEST01_SPEC,drive,turn,toggleDisconnect,setSupports,lift,rotatePlatform,rotateCab,moveLoader,tiltLoaderBucket,rotateDigger,moveDiggerBoom,moveDiggerArm,scoopEarth,dumpToPlatform,loadStone,resetMaterials,
+    dispose(){root.dispose();dirtHeap.dispose();stonePile.dispose();pallet.dispose();},
+  });
+}
