@@ -20,12 +20,12 @@ try {
     "vehicle-sandbox-camera",
     -Math.PI/2.45,
     Math.PI/3.05,
-    21,
+    31,
     new Babylon.Vector3(0,2.1,0),
     scene
   );
-  camera.lowerRadiusLimit=14;
-  camera.upperRadiusLimit=30;
+  camera.lowerRadiusLimit=13;
+  camera.upperRadiusLimit=65;
   camera.wheelPrecision=45;
   camera.panningSensibility=0;
   camera.attachControl(canvas,true);
@@ -42,7 +42,7 @@ try {
   sun.intensity=1.05;
 
   const ground=Babylon.MeshBuilder.CreateGround(
-    "vehicle-only-flat-ground",{width:28,height:28,subdivisions:2},scene
+    "vehicle-only-flat-ground",{width:100,height:100,subdivisions:2},scene
   );
   const groundMaterial=new Babylon.StandardMaterial("sandbox-ground-material",scene);
   groundMaterial.diffuseColor=new Babylon.Color3(.34,.38,.36);
@@ -71,7 +71,7 @@ try {
   }
 
   // Two touch joysticks for the rear excavator. First input deploys rear stabilizers.
-  function attachJoystick(id, onMove, knobTravel=34) {
+  function attachJoystick(id, onMove, knobTravel=34, deploySupports=true) {
     const pad=document.querySelector("#"+id);
     const knob=pad.querySelector(".joystick-knob");
     let activePointer=null, previous={x:0,y:0};
@@ -89,7 +89,7 @@ try {
       event.preventDefault();event.stopPropagation();
       if(activePointer!==null)return;
       activePointer=event.pointerId;pad.setPointerCapture(activePointer);
-      vehicle.setRearSupports(true);
+      if(deploySupports)vehicle.setRearSupports(true);
       previous={x:0,y:0};update(event);
     });
     pad.addEventListener("pointermove",event=>{
@@ -117,6 +117,24 @@ try {
     vehicle.rotateDiggerRototilt(dx*1.5);
     vehicle.tiltDiggerRototilt(dy*1.2);
   },22);
+
+  // Single mobile drive joystick. Forward/backward is vertical; steering is horizontal.
+  attachJoystick("driveStick",(dx,dy)=>{
+    vehicle.driveControl(-dy*5,dx*5);
+  },28,false);
+
+  const couplingButton=document.querySelector("#couplingButton");
+  const driveStateLabel=document.querySelector("#driveStateLabel");
+  function refreshDriveState(){
+    const connected=vehicle.state.connected;
+    couplingButton.textContent=connected?"IRROTA MODUULIT":"KYKE MODUULIT";
+    driveStateLabel.textContent=connected?"AJO: KOKO YHDISTELMÄ":"AJO: IRROTETTU TAKAOSA";
+  }
+  couplingButton.addEventListener("click",()=>{
+    vehicle.toggleDisconnect();
+    refreshDriveState();
+  });
+  refreshDriveState();
 
   // Operator-station selector: the vehicle remains one connected combination vehicle.
   // This first step only selects which station's controls are shown; it does not
