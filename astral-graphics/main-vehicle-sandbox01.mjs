@@ -80,7 +80,7 @@ try {
       const radius=Math.min(rect.width,rect.height)*.34;
       const x=Math.max(-1,Math.min(1,(event.clientX-(rect.left+rect.width/2))/radius));
       const y=Math.max(-1,Math.min(1,(event.clientY-(rect.top+rect.height/2))/radius));
-      knob.style.transform="translate("+((x*34))+"px,"+((y*34))+"px)";
+      knob.style.transform="translate("+((x*knobTravel))+"px,"+((y*knobTravel))+"px)";
       const dx=x-previous.x, dy=y-previous.y;
       if(dx||dy)onMove(dx,dy);
       previous={x,y};
