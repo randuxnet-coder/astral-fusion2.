@@ -304,9 +304,16 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
     articulation.rotation.set(state.articulationPitch,state.articulationYaw,state.articulationRoll);
     return {yaw:state.articulationYaw,pitch:state.articulationPitch,roll:state.articulationRoll};
   }
-  function setWheelSteering(moduleName, angle){
+  function setWheelSteering(moduleName, angle, differential=true){
     for(const item of wheelNodes){
-      if(item.module===moduleName)item.axle.rotation.y=angle;
+      if(item.module!==moduleName)continue;
+      // Inner/outer wheels and the two axles receive slightly different angles.
+      // Crab mode deliberately disables this correction so all tyres stay parallel.
+      const sideFactor=item.x/1.25;
+      const axleFactor=item.z/1.62;
+      const sideCorrection=differential?Math.sign(angle)*sideFactor*Math.abs(angle)*.12:0;
+      const axleCorrection=differential?axleFactor*angle*.035:0;
+      item.axle.rotation.y=angle+sideCorrection+axleCorrection;
     }
   }
   function rollWheels(distance){
@@ -325,8 +332,8 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
       // Full lateral joystick deflection selects crab travel without a new control.
       // All eight wheels become parallel; the body keeps its heading.
       const crabAngle=s*.92;
-      setWheelSteering("front",crabAngle);
-      setWheelSteering("rear",crabAngle);
+      setWheelSteering("front",crabAngle,false);
+      setWheelSteering("rear",crabAngle,false);
       if(state.connected){
         const heading=root.rotation.y;
         const travel=heading+crabAngle;
@@ -367,7 +374,10 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
       // The front module leads. The rear module follows through a damped,
       // limited articulation response while its wheels counter-steer.
       root.rotation.y+=angle*.68;
-      articulateJoint(angle*.32,0,0);
+      // Articulation follows steering demand and returns toward centre with it;
+      // it must not accumulate to a permanent hard-stop during a long turn.
+      state.articulationYaw=Math.max(-.68,Math.min(.68,s*.34));
+      articulation.rotation.set(state.articulationPitch,state.articulationYaw,state.articulationRoll);
       const a=root.rotation.y;
       root.position.x+=Math.sin(a)*distance;
       root.position.z+=Math.cos(a)*distance;
