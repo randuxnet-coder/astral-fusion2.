@@ -144,7 +144,10 @@ try {
     centerModeButton.setAttribute("aria-label",driving?"Vaihda keskimmäinen joystick rototiltin ohjaukseen":"Vaihda keskimmäinen joystick ajamiseen");
   }
   attachJoystick("diggerRototiltStick",(x,y,dt)=>{
-    if(vehicle.state.centerMode==="drive"){
+    if(selectedStation==="front"){
+      // In the front station the centre stick slews the cab and loader boom together.
+      vehicle.rotateCab(x*1.5*dt);
+    } else if(vehicle.state.centerMode==="drive"){
       // Retract the rear stabilizers as soon as the operator actually commands motion.
       if(Math.abs(x)>.08||Math.abs(y)>.08)vehicle.setRearSupports(false);
       vehicle.driveControl(-y,x,dt);
@@ -203,8 +206,13 @@ try {
     rearControls.hidden=!rearSelected;
     frontControls.hidden=rearSelected;
     stationNotice.hidden=rearSelected;
-    centerStick.hidden=!rearSelected;
+    centerStick.hidden=false;
     centerModeButton.hidden=!rearSelected;
+    document.body.classList.toggle("front-station",!rearSelected);
+    centerStick.setAttribute("aria-label",rearSelected
+      ?"Keskimmäinen joystick: ajaminen tai rototiltin ohjaus"
+      :"Keskimmäinen joystick: etuhytin ja kurottajapuomin kääntö");
+    centerStick.querySelector(".joystick-label").textContent=rearSelected?"AJO / ROTOTILTTI":"HYTTI + PUOMI KÄÄNTÖ";
     if(rearSelected)vehicle.setCenterMode("rototilt");
     else vehicle.setCenterMode("drive");
     refreshCenterMode();
