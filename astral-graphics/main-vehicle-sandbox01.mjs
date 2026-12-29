@@ -234,7 +234,7 @@ try {
     couplingButton.disabled=true;
     try{
       const result=await vehicle.cycleWorkTool(stationAtStart);
-      if(!result?.ok)message=result?.reason==="platform-raised"?"LASKE LAVA":result?.reason==="platform-not-home"?"KESKITÄ LAVA":result?.reason==="modules-separated"?"KYTKETTY YHDISTELMÄ":"ODOTA";
+      if(!result?.ok)message=result?.reason==="platform-raised"?"LASKE LAVA":result?.reason==="platform-not-home"?"KESKITÄ LAVA":result?.reason==="modules-separated"?"KYTKETTY YHDISTELMÄ":result?.reason==="no-other-tools"?"EI MUITA TYÖLAITTEITA":"ODOTA";
     }catch(error){
       console.error("Automatic tool exchange failed:",error);
       message="VAIHTO VIRHE";
