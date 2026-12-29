@@ -33,10 +33,14 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#aeb8b7}
 .joystick{position:fixed;bottom:max(18px,env(safe-area-inset-bottom));z-index:7;width:116px;height:116px;border:1px solid #ffffff80;border-radius:50%;background:radial-gradient(circle,#40504dce 0%,#182321c9 72%);box-shadow:0 4px 18px #0005;touch-action:none;user-select:none;display:flex;align-items:center;justify-content:center;color:#fff;font:10px/1 system-ui,sans-serif;letter-spacing:.06em}
 #diggerLeftStick{left:max(16px,env(safe-area-inset-left))}
 #diggerRightStick{right:max(16px,env(safe-area-inset-right))}
-#diggerRototiltStick{left:50%;bottom:max(34px,calc(env(safe-area-inset-bottom) + 34px));transform:translateX(-50%);width:82px;height:82px;background:radial-gradient(circle,#53615ece 0%,#182321e8 72%)}
+#diggerRototiltStick{left:50%;bottom:max(76px,calc(env(safe-area-inset-bottom) + 76px));transform:translateX(-50%);width:82px;height:82px;background:radial-gradient(circle,#53615ece 0%,#182321e8 72%)}
 #diggerRototiltStick .joystick-knob{width:30px;height:30px}
 /* Front station: one small central joystick combines cab slew and bucket tilt. */
 body.front-station #diggerRototiltStick{bottom:max(18px,env(safe-area-inset-bottom))}
+#dozerHeightControl{position:fixed;left:50%;bottom:max(38px,calc(env(safe-area-inset-bottom) + 38px));transform:translateX(-50%);z-index:9;width:148px;display:flex;align-items:center;gap:7px;padding:5px 8px;border:1px solid #ffffff80;border-radius:9px;background:#182321e8;color:#fff;font:700 9px/1 system-ui,sans-serif;box-sizing:border-box;touch-action:none;user-select:none}
+#dozerHeightControl[hidden]{display:none}
+#dozerHeightSlider{width:100%;min-width:0;height:18px;margin:0;accent-color:#d9a83d;touch-action:none}
+#dozerHeightValue{min-width:47px;text-align:right;font-size:8px;letter-spacing:.02em}
 #diggerRototiltStick:before{height:76%;top:12%}
 #diggerRototiltStick:after{width:76%;left:12%}
 .joystick:before,.joystick:after{content:"";position:absolute;background:#ffffff35;pointer-events:none}
@@ -77,6 +81,9 @@ body.front-station #diggerRototiltStick{bottom:max(18px,env(safe-area-inset-bott
   <div id="frontWorkStick" class="joystick" role="application" aria-label="Kurottajan puomi: pystyliike nosto ja lasku, vaakaliike teleskooppi">
     <span class="joystick-label">PUOMI / TELESKOOPPI</span><span class="joystick-knob"></span>
   </div>
+</div>
+<div id="dozerHeightControl" aria-label="Puskulevyn korkeuden säätö">
+  <span>LEVY</span><input id="dozerHeightSlider" type="range" min="0" max="100" value="25" aria-label="Puskulevy ylös ja alas"><span id="dozerHeightValue">KESKELLÄ</span>
 </div>
 <div id="diggerRototiltStick" class="joystick" role="application" aria-label="Keskimmäinen joystick: ajaminen tai rototiltin ohjaus">
   <span class="joystick-label">AJO / ROTOTILTTI</span><span class="joystick-knob"></span>
