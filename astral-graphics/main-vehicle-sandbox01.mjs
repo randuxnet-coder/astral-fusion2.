@@ -105,19 +105,27 @@ try {
   const scissorModeLabel=document.querySelector("#scissorModeLabel");
   let scissorMode="lift";
   function refreshScissorMode(){
-    const labels={
-      lift:["NOSTO + PYÖRITYS","VAIHDA KIPPIIN","Saksilavan joystick: nosto ja pyöritys"],
-      tip:["KIPPI + PYÖRITYS","VAIHDA LEVENNYKSEEN","Saksilavan joystick: kippi ja pyöritys"],
-      expand:["LEVENNYS + PYÖRITYS","VAIHDA NOSTOON","Saksilavan joystick: lavan levennys ja pyöritys"]
-    };
-    const [label,button,aria]=labels[scissorMode];
-    scissorModeLabel.textContent=label;
-    scissorModeButton.textContent=button;
-    document.querySelector("#scissorStick").setAttribute("aria-label",aria);
+    const tipping=scissorMode==="tip";
+    scissorModeLabel.textContent=tipping?"KIPPI + LEVENNYS":"NOSTO + PYÖRITYS";
+    scissorModeButton.textContent=tipping?"VAIHDA NOSTOON":"VAIHDA KIPPIIN";
+    document.querySelector("#scissorStick").setAttribute("aria-label",tipping
+      ?"Saksilavan joystick: pystyliike kippi, vaakaliike levennys"
+      :"Saksilavan joystick: pystyliike nosto, vaakaliike pyöritys");
   }
   scissorModeButton.addEventListener("click",()=>{
-    scissorMode=scissorMode==="lift"?"tip":scissorMode==="tip"?"expand":"lift";
+    scissorMode=scissorMode==="lift"?"tip":"lift";
     refreshScissorMode();
+  });
+  attachJoystick("scissorStick",(x,y,dt)=>{
+    if(scissorMode==="lift"){
+      vehicle.rotatePlatform(x*1.25*dt);
+      vehicle.lift(-y*1.6*dt);
+    } else {
+      vehicle.extendPlatform(x*.9*dt);
+      vehicle.tiltPlatform(-y*.9*dt);
+    }
+  },30,false);
+  refreshScissorMode();
   });
   attachJoystick("scissorStick",(x,y,dt)=>{
     vehicle.rotatePlatform(x*1.25*dt);
