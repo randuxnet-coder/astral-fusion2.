@@ -80,14 +80,16 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
   roundedBox("front-hood",front,2.25,.78,1.7,0,1.62,1.28,paint,.18);
   roundedBox("rear-deck",rear,2.35,.24,2.9,0,1.42,-.15,paint,.09);
 
+  // Each wheel has its own vertical steering kingpin and rolling axle.
+  // The wheel mesh is a child of that pivot, so steering is visible in 3D.
   const wheelNodes = [];
-  for (const [module, offset] of [[front,2.65],[rear,-2.65]]) {
+  for (const [module, moduleName] of [[front,"front"],[rear,"rear"]]) {
     for (const z of [-1.62,1.62]) for (const x of [-1.25,1.25]) {
-      const axle = node("independent-wheel-hub",module,x,.73,z);
-      const wheel = cyl("8x8-tyre",axle,1.16,.36,0,0,0,rubber);
+      const steeringPivot = node(moduleName+"-independent-steering-pivot",module,x,.73,z);
+      const wheel = cyl("8x8-tyre",steeringPivot,1.16,.36,0,0,0,rubber);
       wheel.rotation.z = Math.PI/2;
-      cyl("wheel-hub",axle,.42,.39,0,0,0,steel).rotation.z=Math.PI/2;
-      wheelNodes.push({axle,wheel});
+      cyl("wheel-hub",steeringPivot,.42,.39,0,0,0,steel).rotation.z=Math.PI/2;
+      wheelNodes.push({axle:steeringPivot,wheel,module:moduleName,x,z});
     }
   }
 
@@ -302,17 +304,55 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
     articulation.rotation.set(state.articulationPitch,state.articulationYaw,state.articulationRoll);
     return {yaw:state.articulationYaw,pitch:state.articulationPitch,roll:state.articulationRoll};
   }
+  function setWheelSteering(moduleName, angle){
+    for(const item of wheelNodes){
+      if(item.module===moduleName)item.axle.rotation.y=angle;
+    }
+  }
+  function rollWheels(distance){
+    // Visible tyre rotation: distance divided by the nominal tyre radius.
+    const roll=distance/.58;
+    for(const item of wheelNodes)item.wheel.rotation.x+=roll;
+  }
   function driveControl(throttle,steering,dt){
     const t=Math.max(-1,Math.min(1,throttle));
     const s=Math.max(-1,Math.min(1,steering));
     const elapsed=Number.isFinite(dt)?Math.max(0,Math.min(dt,.05)):null;
     const distance=elapsed===null?t*.16:t*elapsed*2.0;
     const angle=elapsed===null?s*.055:s*elapsed*1.1;
+    const crab=Math.abs(s)>.82;
+    if(crab){
+      // Full lateral joystick deflection selects crab travel without a new control.
+      // All eight wheels become parallel; the body keeps its heading.
+      const crabAngle=s*.92;
+      setWheelSteering("front",crabAngle);
+      setWheelSteering("rear",crabAngle);
+      if(state.connected){
+        const heading=root.rotation.y;
+        const travel=heading+crabAngle;
+        root.position.x+=Math.sin(travel)*distance;
+        root.position.z+=Math.cos(travel)*distance;
+        state.driveTarget="combination";
+      } else {
+        const module=state.driveTarget==="front"?front:rear;
+        module.position.x+=Math.sin(module.rotation.y+crabAngle)*distance;
+        module.position.z+=Math.cos(module.rotation.y+crabAngle)*distance;
+      }
+      rollWheels(distance);
+      return true;
+    }
+    // Normal mode: front wheels steer into the turn; rear wheels counter-steer
+    // and follow the towing module. This produces a much smaller turning circle.
+    const frontAngle=s*.62;
+    const rearAngle=-s*.48;
+    setWheelSteering("front",frontAngle);
+    setWheelSteering("rear",rearAngle);
     if(!state.connected&&state.driveTarget==="front"){
       const a=front.rotation.y;
       front.position.x+=Math.sin(a)*distance;
       front.position.z+=Math.cos(a)*distance;
       front.rotation.y+=angle;
+      rollWheels(distance);
       return true;
     }
     if(!state.connected&&state.driveTarget==="rear"){
@@ -320,24 +360,26 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
       rear.position.x+=Math.sin(a)*distance;
       rear.position.z+=Math.cos(a)*distance;
       rear.rotation.y+=angle;
+      rollWheels(distance);
       return true;
     }
     if(state.connected){
-      // Articulated steering turns the front chassis as well as the excavator/rear
-      // chassis. Split the steering rotation around the central ball joint so the
-      // combination changes heading instead of only swinging the rear module.
-      root.rotation.y+=angle*.5;
-      articulateJoint(angle*.5,0,0);
+      // The front module leads. The rear module follows through a damped,
+      // limited articulation response while its wheels counter-steer.
+      root.rotation.y+=angle*.68;
+      articulateJoint(angle*.32,0,0);
       const a=root.rotation.y;
       root.position.x+=Math.sin(a)*distance;
       root.position.z+=Math.cos(a)*distance;
       state.driveTarget="combination";
+      rollWheels(distance);
       return true;
     }
     const a=rear.rotation.y;
     rear.position.x+=Math.sin(a)*distance;
     rear.position.z+=Math.cos(a)*distance;
     rear.rotation.y+=angle;
+    rollWheels(distance);
     state.driveTarget="rear";
     return true;
   }
