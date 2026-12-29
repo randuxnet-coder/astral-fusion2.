@@ -377,7 +377,7 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
   function rotateDiggerRototilt(delta){if(!state.rearSupports)return false;state.rototiltRotation+=delta;rototiltRotor.rotation.y=state.rototiltRotation;return state.rototiltRotation;}
   function tiltDiggerRototilt(delta){if(!state.rearSupports)return false;state.rototiltTilt=Math.max(-.78,Math.min(.78,state.rototiltTilt+delta));rototiltTilt.rotation.z=state.rototiltTilt;return state.rototiltTilt;}
   function scoopEarth(){
-    if(!earth||!state.supports||state.loaded>=3.5)return false;
+    if(!earth||!state.rearSupports||state.loaded>=3.5)return false;
     const amount=Math.min(.65,3.5-state.loaded);
     state.loaded+=amount;
     earth.scaling.x=Math.max(.35,earth.scaling.x-.06);
@@ -386,13 +386,13 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
   }
   function excavateEarth(){return scoopEarth();}
   function dumpToPlatform(){
-    if(!state.supports||state.loaded<=0)return false;
+    if(!state.rearSupports||state.loaded<=0)return false;
     const item=B.MeshBuilder.CreateSphere("cargo-earth-"+(++state.cargoCount),{diameter:.8+state.loaded*.2,segments:12},scene);
     item.parent=cargoRoot;item.position.set(((state.cargoCount%3)-1)*.55,.45+Math.floor(state.cargoCount/3)*.3,((state.cargoCount%2)-.5)*.65);item.scaling.y=.45;item.material=dirt;cargo.push(item);
     const amount=state.loaded;state.loaded=0;return amount;
   }
   function loadStone(){
-    if(!stonePile||!state.supports||state.cargoCount>=6)return false;
+    if(!stonePile||!state.rearSupports||state.cargoCount>=6)return false;
     const src=stones.pop();if(!src)return false;
     src.setEnabled(false);
     const item=B.MeshBuilder.CreateSphere("cargo-stone-"+(++state.cargoCount),{diameter:.62,segments:10},scene);
@@ -405,7 +405,7 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
   }
   updateLift();
   return Object.freeze({
-    root,front,rear,articulation,state,spec:VEHICLE_8X8_TEST01_SPEC,drive,driveRear,turn,turnRear,driveControl,setDriveTarget,setCenterMode,articulateJoint,toggleDisconnect,setSupports,setRearSupports,lift,rotatePlatform,tiltPlatform,extendPlatform,rotateCab,moveLoader,extendLoader,tiltLoaderBucket,rotateDigger,moveDiggerBoom,moveDiggerArm,moveDiggerBucket,rotateDiggerRototilt,tiltDiggerRototilt,scoopEarth,excavateEarth,dumpToPlatform,loadStone,resetMaterials,
+    root,front,rear,articulation,state,spec:VEHICLE_8X8_TEST01_SPEC,drive,driveRear,turn,turnRear,driveControl,setDriveTarget,setCenterMode,articulateJoint,toggleDisconnect,setSupports,setFrontSupports,setRearSupports,lift,rotatePlatform,tiltPlatform,extendPlatform,rotateCab,moveLoader,extendLoader,tiltLoaderBucket,rotateDigger,moveDiggerBoom,moveDiggerArm,moveDiggerBucket,rotateDiggerRototilt,tiltDiggerRototilt,scoopEarth,excavateEarth,dumpToPlatform,loadStone,resetMaterials,
     dispose(){root.dispose();dirtHeap?.dispose();stonePile?.dispose();pallet?.dispose();},
   });
 }
