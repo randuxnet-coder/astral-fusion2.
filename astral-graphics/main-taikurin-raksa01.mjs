@@ -11,8 +11,11 @@ import { cloneParts, sitPose } from "./taikuri-logic01.mjs";
 
 const $ = (id) => document.getElementById(id);
 const canvas=$("#renderCanvas"), status=$("#status"), vehicleStatus=$("#vehicleStatus"), errorBox=$("#error");
+status.textContent="Käynnistetään 3D-moottoria (WebGL2)…";
+// Taikurin Raksa on ensisijaisesti mobiilityömaa. Ohitetaan WebGPU tässä
+// näkymässä, jotta selain ei jää odottamaan keskeneräistä WebGPU-alustusta.
 const core=await createAstralGraphicsCore({
-  canvas,babylon:Babylon,preferWebGPU:true,
+  canvas,babylon:Babylon,preferWebGPU:false,
   onError(error,meta){errorBox.textContent="3D-virhe ("+meta.phase+"): "+(error?.message||error);},
   onFrame({backend,fps}){$("mapInfo").textContent=backend.toUpperCase()+" · "+Math.round(fps)+" FPS · työmaakartta";},
 });
