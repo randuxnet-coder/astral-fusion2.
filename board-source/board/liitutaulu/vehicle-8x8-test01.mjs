@@ -204,7 +204,7 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
   const cargo = [];
   const cargoRoot = node("platform-test-cargo",platform,0,.18,0);
 
-  const state={connected:true,supports:false,lift:0,platformYaw:0,cabYaw:0,loaderAngle:-.25,bucketAngle:0,diggerYaw:0,diggerBoom:-.5,diggerArm:.35,diggerBucket:0,rototiltRotation:0,rototiltTilt:0,loaded:0,cargoCount:0,frontPos:{x:0,z:0},rearPos:{x:0,z:0}};
+  const state={connected:true,driveTarget:"combination",supports:false,lift:0,platformYaw:0,cabYaw:0,loaderAngle:-.25,bucketAngle:0,diggerYaw:0,diggerBoom:-.5,diggerArm:.35,diggerBucket:0,rototiltRotation:0,rototiltTilt:0,loaded:0,cargoCount:0,frontPos:{x:0,z:0},rearPos:{x:0,z:0}};
   function updateLift(){
     const total=.1+state.lift;
     const step=total/stageCount;
@@ -218,20 +218,56 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
     }
     platform.position.y=total+.15;
   }
+  // Connected mode moves and turns the common root, preserving the fixed
+  // articulation geometry. Only a physically detached rear module can drive alone.
   function drive(dx,dz){
-    front.position.x+=dx;front.position.z+=dz;
-    if(state.connected){rear.position.x+=dx;rear.position.z+=dz;}
+    root.position.x+=dx;root.position.z+=dz;
+    return true;
   }
-  function driveRear(dx,dz){if(state.connected)return false;rear.position.x+=dx;rear.position.z+=dz;return true;}
+  function driveRear(dx,dz){
+    if(state.connected)return false;
+    const a=rear.rotation.y;
+    rear.position.x+=dx*Math.cos(a)+dz*Math.sin(a);
+    rear.position.z+=dz*Math.cos(a)-dx*Math.sin(a);
+    return true;
+  }
   function turnRear(a){if(state.connected)return false;rear.rotation.y+=a;return true;}
-  function turn(a){
-    front.rotation.y+=a;
-    if(state.connected)rear.rotation.y+=a;
+  function turn(a){root.rotation.y+=a;return root.rotation.y;}
+  function setDriveTarget(target){
+    if(target!=="combination"&&target!=="rear")return false;
+    if(target==="rear"&&state.connected)return false;
+    state.driveTarget=target;
+    return state.driveTarget;
+  }
+  function driveControl(throttle,steering){
+    const t=Math.max(-1,Math.min(1,throttle));
+    const s=Math.max(-1,Math.min(1,steering));
+    const distance=t*.16;
+    const angle=s*.035;
+    if(state.driveTarget==="rear"){
+      if(state.connected)return false;
+      const a=rear.rotation.y;
+      rear.position.x+=Math.sin(a)*distance;
+      rear.position.z+=Math.cos(a)*distance;
+      rear.rotation.y+=angle;
+      return true;
+    }
+    const a=root.rotation.y;
+    root.position.x+=Math.sin(a)*distance;
+    root.position.z+=Math.cos(a)*distance;
+    root.rotation.y+=angle;
+    return true;
   }
   function toggleDisconnect(){
     state.connected=!state.connected;
-    if(!state.connected) rear.position.x+=4.5;
-    else rear.position.x=front.position.x;
+    if(!state.connected){
+      rear.position.x+=4.5;
+      state.driveTarget="rear";
+    } else {
+      rear.position.set(0,0,-2.65);
+      rear.rotation.set(0,0,0);
+      state.driveTarget="combination";
+    }
     coupling.setEnabled(state.connected);
     return state.connected;
   }
@@ -295,7 +331,7 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
   }
   updateLift();
   return Object.freeze({
-    root,front,rear,state,spec:VEHICLE_8X8_TEST01_SPEC,drive,driveRear,turn,turnRear,toggleDisconnect,setSupports,setRearSupports,lift,rotatePlatform,rotateCab,moveLoader,tiltLoaderBucket,rotateDigger,moveDiggerBoom,moveDiggerArm,moveDiggerBucket,rotateDiggerRototilt,tiltDiggerRototilt,scoopEarth,excavateEarth,dumpToPlatform,loadStone,resetMaterials,
+    root,front,rear,state,spec:VEHICLE_8X8_TEST01_SPEC,drive,driveRear,turn,turnRear,driveControl,setDriveTarget,toggleDisconnect,setSupports,setRearSupports,lift,rotatePlatform,rotateCab,moveLoader,tiltLoaderBucket,rotateDigger,moveDiggerBoom,moveDiggerArm,moveDiggerBucket,rotateDiggerRototilt,tiltDiggerRototilt,scoopEarth,excavateEarth,dumpToPlatform,loadStone,resetMaterials,
     dispose(){root.dispose();dirtHeap?.dispose();stonePile?.dispose();pallet?.dispose();},
   });
 }
