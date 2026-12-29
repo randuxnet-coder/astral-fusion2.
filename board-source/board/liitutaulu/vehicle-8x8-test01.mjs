@@ -258,11 +258,12 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
     articulation.rotation.set(state.articulationPitch,state.articulationYaw,state.articulationRoll);
     return {yaw:state.articulationYaw,pitch:state.articulationPitch,roll:state.articulationRoll};
   }
-  function driveControl(throttle,steering){
+  function driveControl(throttle,steering,dt){
     const t=Math.max(-1,Math.min(1,throttle));
     const s=Math.max(-1,Math.min(1,steering));
-    const distance=t*.16;
-    const angle=s*.055;
+    const elapsed=Number.isFinite(dt)?Math.max(0,Math.min(dt,.05)):null;
+    const distance=elapsed===null?t*.16:t*elapsed*2.0;
+    const angle=elapsed===null?s*.055:s*elapsed*1.1;
     if(state.connected){
       const a=root.rotation.y;
       root.position.x+=Math.sin(a)*distance;
