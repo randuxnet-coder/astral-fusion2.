@@ -322,9 +322,9 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
   }
   function articulateJoint(yaw=0,pitch=0,roll=0){
     if(!state.connected)return false;
-    state.articulationYaw=Math.max(-.68,Math.min(.68,state.articulationYaw+yaw));
-    state.articulationPitch=Math.max(-.24,Math.min(.24,state.articulationPitch+pitch));
-    state.articulationRoll=Math.max(-.3,Math.min(.3,state.articulationRoll+roll));
+    state.articulationYaw=Math.max(-.82,Math.min(.82,state.articulationYaw+yaw));
+    state.articulationPitch=Math.max(-.30,Math.min(.30,state.articulationPitch+pitch));
+    state.articulationRoll=Math.max(-.36,Math.min(.36,state.articulationRoll+roll));
     articulation.rotation.set(state.articulationPitch,state.articulationYaw,state.articulationRoll);
     return {yaw:state.articulationYaw,pitch:state.articulationPitch,roll:state.articulationRoll};
   }
