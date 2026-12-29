@@ -201,11 +201,11 @@ export function createVehicle8x8Test01(B, scene) {
   function rotateCab(delta){state.cabYaw+=delta;cab.rotation.y=state.cabYaw;return state.cabYaw;}
   function moveLoader(delta){state.loaderAngle=Math.max(-.75,Math.min(.85,state.loaderAngle+delta));loader.rotation.x=state.loaderAngle;return state.loaderAngle;}
   function tiltLoaderBucket(delta){state.bucketAngle=Math.max(-.8,Math.min(.8,state.bucketAngle+delta));loaderTip.rotation.x=state.bucketAngle;return state.bucketAngle;}
-  function rotateDigger(delta){state.diggerYaw+=delta;excavator.rotation.y=state.diggerYaw;return state.diggerYaw;}
-  function moveDiggerBoom(delta){state.diggerBoom=Math.max(-1.1,Math.min(.65,state.diggerBoom+delta));digBoom.rotation.x=state.diggerBoom;return state.diggerBoom;}
-  function moveDiggerArm(delta){state.diggerArm=Math.max(-.6,Math.min(1.0,state.diggerArm+delta));dipper.rotation.x=state.diggerArm;return state.diggerArm;}
+  function rotateDigger(delta){if(!state.supports)return false;state.diggerYaw+=delta;excavator.rotation.y=state.diggerYaw;return state.diggerYaw;}
+  function moveDiggerBoom(delta){if(!state.supports)return false;state.diggerBoom=Math.max(-1.1,Math.min(.65,state.diggerBoom+delta));digBoom.rotation.x=state.diggerBoom;return state.diggerBoom;}
+  function moveDiggerArm(delta){if(!state.supports)return false;state.diggerArm=Math.max(-.6,Math.min(1.0,state.diggerArm+delta));dipper.rotation.x=state.diggerArm;return state.diggerArm;}
   function scoopEarth(){
-    if(state.loaded>=3.5)return false;
+    if(!state.supports||state.loaded>=3.5)return false;
     const amount=Math.min(.65,3.5-state.loaded);
     state.loaded+=amount;
     earth.scaling.x=Math.max(.35,earth.scaling.x-.06);
@@ -214,13 +214,13 @@ export function createVehicle8x8Test01(B, scene) {
   }
   function excavateEarth(){return scoopEarth();}
   function dumpToPlatform(){
-    if(state.loaded<=0)return false;
+    if(!state.supports||state.loaded<=0)return false;
     const item=B.MeshBuilder.CreateSphere("cargo-earth-"+(++state.cargoCount),{diameter:.8+state.loaded*.2,segments:12},scene);
     item.parent=cargoRoot;item.position.set(((state.cargoCount%3)-1)*.55,.45+Math.floor(state.cargoCount/3)*.3,((state.cargoCount%2)-.5)*.65);item.scaling.y=.45;item.material=dirt;cargo.push(item);
     const amount=state.loaded;state.loaded=0;return amount;
   }
   function loadStone(){
-    if(state.cargoCount>=6)return false;
+    if(!state.supports||state.cargoCount>=6)return false;
     const src=stones.pop();if(!src)return false;
     src.setEnabled(false);
     const item=B.MeshBuilder.CreateSphere("cargo-stone-"+(++state.cargoCount),{diameter:.62,segments:10},scene);
