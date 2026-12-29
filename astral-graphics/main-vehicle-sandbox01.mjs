@@ -73,7 +73,7 @@ try {
       if(activePointer===null)return;
       const dt=lastFrame?Math.min((time-lastFrame)/1000,.05):0;
       lastFrame=time;
-      if(dt>0)onMove(axis.x,axis.y,dt);
+      if(dt>0&&!vehicle.state.toolSwitching)onMove(axis.x,axis.y,dt);
       frameId=requestAnimationFrame(tick);
     };
     pad.addEventListener("pointerdown",event=>{
@@ -227,6 +227,7 @@ try {
   }
   toolCycleButton.addEventListener("click",async()=>{
     toolCycleButton.disabled=true;
+    toolCycleButton.textContent="VAIHTO…";
     const result=await vehicle.cycleWorkTool(selectedStation);
     if(result?.ok){refreshToolButton();}
     else {refreshToolButton(result?.reason==="platform-raised"?"LASKE LAVA":result?.reason==="platform-not-home"?"KESKITÄ LAVA":"ODOTA");}
