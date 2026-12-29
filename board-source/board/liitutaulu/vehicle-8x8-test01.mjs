@@ -92,11 +92,12 @@ export function createVehicle8x8Test01(B, scene) {
       const jack = node(prefix+"-jack",leg,x<0?-.48:.48,-.45,0);
       cyl(prefix+"-hydraulic-cylinder",jack,.25,1.0,0,-.05,0,steel);
       cyl(prefix+"-foot",jack,.76,.14,0,-.56,0,dark);
-      supports.push({leg,jack});
+      supports.push({leg,jack,baseX:x,arm:leg.getChildMeshes().find(m=>m.name===prefix+"-arm")});
     }
   }
   supportSet(front,[[-1.42,-1.7],[1.42,-1.7]],"front");
   supportSet(rear,[[-1.42,-1.72],[1.42,-1.72],[-1.42,1.72],[1.42,1.72]],"rear");
+  for(const s of supports)s.jack.position.y=.05;
 
   // Rear scissor lift: eight X stages, rotating deck, 12 m nominal travel.
   const liftBase = node("scissor-lift-base",rear,0,1.55,-.25);
@@ -187,7 +188,12 @@ export function createVehicle8x8Test01(B, scene) {
   }
   function setSupports(on){
     state.supports=!!on;
-    for(const s of supports){s.leg.position.x += 0; s.jack.position.y=on?-.9:-.45;}
+    for(const s of supports){
+      const side=Math.sign(s.baseX);
+      s.leg.position.x=on?s.baseX*1.34:s.baseX;
+      s.jack.position.y=on?-.45:.05;
+      if(s.arm)s.arm.position.x=on?side*.62:side*.28;
+    }
     return state.supports;
   }
   function lift(delta){state.lift=Math.max(0,Math.min(12,state.lift+delta));updateLift();return state.lift;}
