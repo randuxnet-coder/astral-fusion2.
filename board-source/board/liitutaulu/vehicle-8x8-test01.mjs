@@ -280,6 +280,7 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
   const grappleParts=createGrappleTool(toolSlots.grapple);
   const grappleTool=grappleParts.root;
   const grappleJaws=grappleParts.jaws;
+  for(const jaw of grappleJaws)jaw.node.rotation.z=jaw.side*.18*.62;
   const forkParts=createForkTool(toolSlots.forks);
   const forkTool=forkParts.root;
   const forkTines=forkParts.tines;
