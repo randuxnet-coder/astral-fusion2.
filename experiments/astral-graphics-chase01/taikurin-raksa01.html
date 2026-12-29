@@ -19,6 +19,7 @@
 .buttons{display:flex;flex-wrap:wrap;gap:5px}
 button{border:1px solid #7d8d7c;border-radius:8px;background:#293a32;color:#f4f4e9;padding:8px 10px;min-height:38px;font:600 12px system-ui;touch-action:manipulation}
 button:active{background:#52664f;transform:scale(.98)}button.primary{background:#a27c39;color:#111a19;border-color:#e4c27a}
+.button-link{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;border:1px solid #e4c27a;border-radius:8px;background:#a27c39;color:#111a19;padding:8px 10px;min-height:38px;font:700 12px system-ui;touch-action:manipulation}.button-link:focus-visible{outline:2px solid #fff;outline-offset:3px}
 #resetCamera{pointer-events:auto}
 #error{color:#ffb5a8}
 @media(max-width:760px){#controls{grid-template-columns:repeat(2,minmax(0,1fr));max-height:48vh}.group{padding:7px}}
@@ -50,6 +51,7 @@ button:active{background:#52664f;transform:scale(.98)}button.primary{background:
   <button data-action="scoop">Kauha maa</button><button data-action="dig">Kaivuri kaivaa</button>
   <button data-action="liftUp">Nosta saksilava</button><button data-action="liftDown">Laske saksilava</button>
   <button data-action="dump">Maa lavalle</button><button data-action="stone">Lastaa kivi</button>
+  <a class="button-link" href="/ajoneuvo-hiekkalaatikko/">Avaa 8×8-ajoneuvon ohjaamo</a>
  </div></section>
  <section class="group"><h2>Torin työmaa</h2><div class="buttons">
   <button id="digGround" class="primary">Kaiva torin maata</button><button id="resetGround">Tasaa kaivanto</button>
