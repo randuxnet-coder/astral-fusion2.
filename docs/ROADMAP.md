@@ -181,3 +181,13 @@ Tämä sääntö koskee kaikkia tämän tiekartan sisältötehtäviä, erityises
 **Suunnitelma (ei koodimuutos):** pupulle taikurin hatun pupun animaatio- ja rakennepohja, tiedosto `~/workspace/astral-pupu-taikurin-hattu-suunnitelma.md` (Kitin työtila, ei GitHubissa). Toteutus vaatii erillisen hyväksynnän ja noudattaa §12:n sääntöä: sisältö luodaan Astralin omilla työkaluilla.
 
 **Tuotantoportti yhä kiinni.** Seuraavaksi: selaintesti tällä previewlla, konsoliloki, Galaxy A16 -testi, pehmeän siirtymän tuntumatesti. Vasta niiden jälkeen arvioidaan PR #39:n mergeä erillisellä hyväksynnällä.
+
+
+## 12. Taikurin Raksa — erillinen työmaatila (2026-12-29)
+
+- Astralin etusivulle on lisätty linkki `/taikurin-raksa/`; kehitys on erillisessä haarassa `feature/taikurin-raksa01` ja luonnos-PR:ssä #132.
+- Työmaa käyttää samaa Senaatintorin karttadataa, mutta ei Seikka-pelin UI:ta, pelaajia tai pistejärjestelmää.
+- Työmaakohtaukseen on kytketty Taikuri 3.0, 8×8-ajoneuvomoduuli, valittavat myyntikojut, kaivettava maapohjan testipinta ja Taikurin roadster.
+- Torninosturin sijainti muunnetaan vain tämän näkymän renderöinnissä. Kartan lähdedataa ei muuteta.
+- Vercel Preview `dpl_9NCDbVNwCv2LkqrqEmTi8rfXx9ss` on BUILDING commitilla `ee349f3e5adffe095d12b94069a7e3ee5e304ef3`; selaintesti ja Android-testi ovat tekemättä. Ei tuotantojulkaisua.
+- Ensimmäisen vaiheen kaivanto on visuaalinen korkeuspintatesti, kojujen huolto on valintamerkintä ja koti on kohdemerkki. Maa-aineksen fysiikka, kojun purku/korjaus, realistinen ajoreititys ja ajoneuvon kuormitusfysiikka vaativat omat toteutus- ja hyväksyntävaiheensa.
