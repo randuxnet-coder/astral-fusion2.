@@ -109,10 +109,10 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
   const telescopicSections=[];
   let telescopicParent=loaderOuter;
   const sectionSizes=[
-    {name:"second",w:.54,h:.43,length:2.9,base:1.35},
-    {name:"third",w:.46,h:.36,length:2.75,base:2.65},
-    {name:"fourth",w:.38,h:.30,length:2.6,base:2.5},
-    {name:"fifth",w:.30,h:.24,length:2.45,base:2.35}
+    {name:"second",w:.54,h:.43,length:2.9,base:.35},
+    {name:"third",w:.46,h:.36,length:2.75,base:.35},
+    {name:"fourth",w:.38,h:.30,length:2.6,base:.35},
+    {name:"fifth",w:.30,h:.24,length:2.45,base:.35}
   ];
   for(const section of sectionSizes){
     const stage=node("front-boom-section-"+section.name,telescopicParent,0,0,section.base);
@@ -337,7 +337,6 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
       // drag the rear module along with it. Keep the existing visual side gap.
       rear.setParent(null);
       rear.position.x+=4.5;
-      rear.rotation.set(0,0,0);
       state.driveTarget="rear";
       state.articulationYaw=state.articulationPitch=state.articulationRoll=0;
       articulation.rotation.set(0,0,0);
