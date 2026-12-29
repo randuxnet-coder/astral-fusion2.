@@ -10,7 +10,8 @@ export const VEHICLE_8X8_TEST01_SPEC = Object.freeze({
   nominal: Object.freeze({ length: 10.8, width: 2.8, wheelDiameter: 1.16, platformFloorMax: 13.6 }),
 });
 
-export function createVehicle8x8Test01(B, scene) {
+export function createVehicle8x8Test01(B, scene, options = {}) {
+  const includeWorksiteProps = options.includeWorksiteProps !== false;
   const V = B.Vector3;
   const mat = (name, hex, metal = 0.18) => {
     const m = new B.StandardMaterial(name, scene);
@@ -45,7 +46,7 @@ export function createVehicle8x8Test01(B, scene) {
     const m = box(name,parent,thickness,length,thickness,x,y,z,material); m.rotation.z=angle; return m;
   };
 
-  const root = node("8x8-vehicle-root", null, -11, 0, -5);
+  const root = node("8x8-vehicle-root", null, options.position?.x ?? -11, 0, options.position?.z ?? -5);
   const front = node("front-independent-4x4", root, 0, 0, 2.65);
   const rear = node("rear-independent-4x4", root, 0, 0, -2.65);
   box("front-chassis",front,2.55,.62,4.8,0,1.02,0,dark);
@@ -139,19 +140,22 @@ export function createVehicle8x8Test01(B, scene) {
   const coupling = node("disconnectable-central-coupling",root,0,1.0,0);
   cyl("coupling-pin",coupling,.42,.72,0,0,0,yellow);
 
-  // Work materials placed in the square's open test zone.
-  const dirtHeap = node("earth-stockpile",null,9,0,-3);
-  const earth = B.MeshBuilder.CreateSphere("earth-pile",{diameter:3.5,segments:16},scene);
-  earth.parent=dirtHeap; earth.scaling.set(1,.48,.8); earth.position.y=.75; earth.material=dirt;
-  const stonePile = node("stone-stockpile",null,9,0,3);
+  // Optional worksite props are excluded in the vehicle-only sandbox.
+  let dirtHeap=null, earth=null, stonePile=null, pallet=null;
   const stones=[];
-  for(let i=0;i<9;i++){
-    const s=B.MeshBuilder.CreateSphere("test-rock-"+i,{diameter:.55+(i%3)*.16,segments:10},scene);
-    s.parent=stonePile;s.position.set(((i%3)-1)*.65,.3+Math.floor(i/3)*.35,((i%2)-.5)*.8);s.scaling.y=.72;s.material=rock;stones.push(s);
+  if(includeWorksiteProps){
+    dirtHeap = node("earth-stockpile",null,9,0,-3);
+    earth = B.MeshBuilder.CreateSphere("earth-pile",{diameter:3.5,segments:16},scene);
+    earth.parent=dirtHeap; earth.scaling.set(1,.48,.8); earth.position.y=.75; earth.material=dirt;
+    stonePile = node("stone-stockpile",null,9,0,3);
+    for(let i=0;i<9;i++){
+      const s=B.MeshBuilder.CreateSphere("test-rock-"+i,{diameter:.55+(i%3)*.16,segments:10},scene);
+      s.parent=stonePile;s.position.set(((i%3)-1)*.65,.3+Math.floor(i/3)*.35,((i%2)-.5)*.8);s.scaling.y=.72;s.material=rock;stones.push(s);
+    }
+    pallet = node("test-pallet",null,1,0,8);
+    box("pallet-base",pallet,1.5,.16,1.2,0,.12,0,wood);
+    for(let i=0;i<3;i++) box("pallet-slat-"+i,pallet,1.42,.09,.18,0,.25,(i-1)*.38,wood);
   }
-  const pallet = node("test-pallet",null,1,0,8);
-  box("pallet-base",pallet,1.5,.16,1.2,0,.12,0,wood);
-  for(let i=0;i<3;i++) box("pallet-slat-"+i,pallet,1.42,.09,.18,0,.25,(i-1)*.38,wood);
   const cargo = [];
   const cargoRoot = node("platform-test-cargo",platform,0,.18,0);
 
@@ -205,7 +209,7 @@ export function createVehicle8x8Test01(B, scene) {
   function moveDiggerBoom(delta){if(!state.supports)return false;state.diggerBoom=Math.max(-1.1,Math.min(.65,state.diggerBoom+delta));digBoom.rotation.x=state.diggerBoom;return state.diggerBoom;}
   function moveDiggerArm(delta){if(!state.supports)return false;state.diggerArm=Math.max(-.6,Math.min(1.0,state.diggerArm+delta));dipper.rotation.x=state.diggerArm;return state.diggerArm;}
   function scoopEarth(){
-    if(!state.supports||state.loaded>=3.5)return false;
+    if(!earth||!state.supports||state.loaded>=3.5)return false;
     const amount=Math.min(.65,3.5-state.loaded);
     state.loaded+=amount;
     earth.scaling.x=Math.max(.35,earth.scaling.x-.06);
@@ -220,7 +224,7 @@ export function createVehicle8x8Test01(B, scene) {
     const amount=state.loaded;state.loaded=0;return amount;
   }
   function loadStone(){
-    if(!state.supports||state.cargoCount>=6)return false;
+    if(!stonePile||!state.supports||state.cargoCount>=6)return false;
     const src=stones.pop();if(!src)return false;
     src.setEnabled(false);
     const item=B.MeshBuilder.CreateSphere("cargo-stone-"+(++state.cargoCount),{diameter:.62,segments:10},scene);
@@ -228,12 +232,12 @@ export function createVehicle8x8Test01(B, scene) {
     return true;
   }
   function resetMaterials(){
-    earth.scaling.set(1,.48,.8);for(const s of stones)s.setEnabled(true);
+    if(earth)earth.scaling.set(1,.48,.8);for(const s of stones)s.setEnabled(true);
     state.loaded=0;state.cargoCount=0;for(const c of cargo)c.dispose();cargo.length=0;return true;
   }
   updateLift();
   return Object.freeze({
     root,front,rear,state,spec:VEHICLE_8X8_TEST01_SPEC,drive,driveRear,turn,turnRear,toggleDisconnect,setSupports,lift,rotatePlatform,rotateCab,moveLoader,tiltLoaderBucket,rotateDigger,moveDiggerBoom,moveDiggerArm,scoopEarth,excavateEarth,dumpToPlatform,loadStone,resetMaterials,
-    dispose(){root.dispose();dirtHeap.dispose();stonePile.dispose();pallet.dispose();},
+    dispose(){root.dispose();dirtHeap?.dispose();stonePile?.dispose();pallet?.dispose();},
   });
 }
