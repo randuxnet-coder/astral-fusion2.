@@ -56,41 +56,6 @@ try {
     position:{x:0,z:0}
   });
 
-  // One continuous vertical control for the rear scissor platform.
-  const liftControl=document.querySelector("#liftControl");
-  let liftValue=0;
-  const applyLift=()=>{
-    const next=Number(liftControl.value);
-    vehicle.lift(next-liftValue);
-    liftValue=next;
-    liftControl.setAttribute("aria-valuetext",Math.round(next*10)/10+" metri");
-  };
-  liftControl.addEventListener("input",applyLift);
-
-  // Independent scissor-platform turntable and tipping deck controls.
-  const platformTurnControl=document.querySelector("#platformTurnControl");
-  const platformTipControl=document.querySelector("#platformTipControl");
-  let platformYawDegrees=0, platformTipDegrees=0;
-  platformTurnControl.addEventListener("input",()=>{
-    const next=Number(platformTurnControl.value);
-    vehicle.rotatePlatform((next-platformYawDegrees)*Math.PI/180);
-    platformYawDegrees=next;
-  });
-  platformTipControl.addEventListener("input",()=>{
-    const next=Number(platformTipControl.value);
-    vehicle.tiltPlatform((next-platformTipDegrees)*Math.PI/180);
-    platformTipDegrees=next;
-    platformTipControl.setAttribute("aria-valuetext",next+" astetta");
-  });
-  for(const control of [platformTurnControl,platformTipControl]){
-    for(const eventName of ["pointerdown","pointermove","pointerup","touchstart","touchmove","wheel"]){
-      control.addEventListener(eventName,event=>event.stopPropagation(),{passive:false});
-    }
-  }
-  for(const eventName of ["pointerdown","pointermove","pointerup","touchstart","touchmove","wheel"]){
-    liftControl.addEventListener(eventName,event=>event.stopPropagation(),{passive:false});
-  }
-
   // Two touch joysticks for the rear excavator. First input deploys rear stabilizers.
   function attachJoystick(id, onMove, knobTravel=34, deploySupports=true) {
     const pad=document.querySelector("#"+id);
@@ -134,6 +99,31 @@ try {
     pad.addEventListener("pointercancel",release);
     pad.addEventListener("lostpointercapture",release);
   }
+  // One two-axis joystick handles lift, turntable rotation and tipping.
+  // Horizontal always rotates the deck; vertical switches between lift and tip.
+  const scissorModeButton=document.querySelector("#scissorModeButton");
+  const scissorModeLabel=document.querySelector("#scissorModeLabel");
+  let scissorMode="lift";
+  function refreshScissorMode(){
+    const tipping=scissorMode==="tip";
+    scissorModeLabel.textContent=tipping?"KIPPI + PYÖRITYS":"NOSTO + PYÖRITYS";
+    scissorModeButton.textContent=tipping?"VAIHDA NOSTOON":"VAIHDA KIPPIIN";
+    const pad=document.querySelector("#scissorStick");
+    pad.setAttribute("aria-label",tipping
+      ?"Saksilavan joystick: kippi ja pyöritys"
+      :"Saksilavan joystick: nosto ja pyöritys");
+  }
+  scissorModeButton.addEventListener("click",()=>{
+    scissorMode=scissorMode==="lift"?"tip":"lift";
+    refreshScissorMode();
+  });
+  attachJoystick("scissorStick",(x,y,dt)=>{
+    vehicle.rotatePlatform(x*1.25*dt);
+    if(scissorMode==="lift") vehicle.lift(-y*1.6*dt);
+    else vehicle.tiltPlatform(-y*.9*dt);
+  },30,false);
+  refreshScissorMode();
+
   // Three independent rear excavator controls: two full-size joysticks and a smaller central rototilt joystick.
   attachJoystick("diggerLeftStick",(x,y,dt)=>{
     vehicle.rotateDigger(x*1.5*dt);
