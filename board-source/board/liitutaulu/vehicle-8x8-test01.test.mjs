@@ -88,6 +88,10 @@ test("loader and excavator moving members form continuous parented joint chains"
     assert.equal(parentOf("excavator-rototilt-rotor"),scene.getTransformNodeByName("excavator-rototilt-base"));
     assert.equal(parentOf("excavator-rototilt-tilt-pivot"),scene.getTransformNodeByName("excavator-rototilt-rotor"));
     assert.equal(parentOf("excavator-bucket-pivot"),scene.getTransformNodeByName("excavator-rototilt-tilt-pivot"));
+    assert.equal(scene.getMeshByName("front-loader-boom-pivot-pin").parent,scene.getTransformNodeByName("front-cab-and-boom-turntable"));
+    assert.equal(scene.getMeshByName("front-loader-bucket-hinge-pin").parent,scene.getTransformNodeByName("front-loader-bucket-pivot"));
+    assert.equal(scene.getMeshByName("excavator-boom-hinge-pin").parent,scene.getTransformNodeByName("rear-rotating-excavator"));
+    assert.equal(scene.getMeshByName("excavator-bucket-hinge-pin").parent,scene.getTransformNodeByName("excavator-rototilt-tilt-pivot"));
   }finally{
     vehicle.dispose();
     scene.dispose();
