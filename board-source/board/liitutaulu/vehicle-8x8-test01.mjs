@@ -91,8 +91,10 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
     }
   }
 
-  // Rotating operator cab, independent from the front loader boom.
-  const cab = node("rotating-operator-cab",front,0,1.9,-.35);
+  // Shared front upper-structure slew ring: cab and telescopic boom rotate together.
+  const frontTurret = node("front-cab-and-boom-turntable",front,0,0,0);
+  cyl("front-superstructure-slew-bearing",front,1.72,.2,0,1.45,-.35,dark);
+  const cab = node("rotating-operator-cab",frontTurret,0,1.9,-.35);
   box("cab-floor",cab,1.55,.16,1.65,0,0,0,dark);
   roundedBox("cab-body",cab,1.48,1.15,1.55,0,.62,0,paint,.2);
   box("cab-windscreen",cab,1.28,.74,.05,0,.68,.79,glass);
@@ -101,7 +103,7 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
   box("cab-side-window-right",cab,.05,.68,1.12,.75,.68,0,glass);
 
   // Five-section telescopic handler boom: one fixed outer shell and four nested extensions.
-  const loader = node("front-telescopic-boom-pivot",front,0,1.42,-.75);
+  const loader = node("front-telescopic-boom-pivot",frontTurret,0,1.42,-.75);
   const loaderOuter = node("front-telescopic-boom-outer",loader,0,0,0);
   box("front-boom-outer-shell",loaderOuter,.72,.58,3.25,0,0,1.48,paint);
   box("front-boom-wear-plate-left",loaderOuter,.08,.62,2.9,-.39,0,1.48,dark);
@@ -121,11 +123,12 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
     telescopicParent=stage;
   }
   const loaderTip = node("front-loader-bucket-pivot",telescopicParent,0,0,2.35);
-  roundedBox("loader-bucket-back",loaderTip,1.35,.72,.24,0,-.22,.12,steel,.055);
-  roundedBox("loader-bucket-floor",loaderTip,1.48,.13,.95,0,-.58,.48,steel,.045);
-  box("loader-bucket-left",loaderTip,.13,.45,.82,-.68,-.38,.48,steel);
-  box("loader-bucket-right",loaderTip,.13,.45,.82,.68,-.38,.48,steel);
-  box("loader-cutting-edge",loaderTip,1.5,.12,.12,0,-.66,.94,yellow);
+  // Wider front loading bucket with a broad cutting edge and matching side cheeks.
+  roundedBox("loader-bucket-back",loaderTip,1.9,.76,.24,0,-.22,.12,steel,.055);
+  roundedBox("loader-bucket-floor",loaderTip,2.08,.14,.98,0,-.58,.48,steel,.045);
+  box("loader-bucket-left",loaderTip,.15,.48,.86,-.96,-.38,.48,steel);
+  box("loader-bucket-right",loaderTip,.15,.48,.86,.96,-.38,.48,steel);
+  box("loader-cutting-edge",loaderTip,2.12,.13,.14,0,-.66,.96,yellow);
 
   // Six deployable stabilizers: 2 front, 4 rear.
   const supports = [];
@@ -388,8 +391,8 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
     platformWingRight.position.x=1.15+state.platformExtension;
     return state.platformExtension;
   }
-  function rotateCab(delta){state.cabYaw+=delta;cab.rotation.y=state.cabYaw;return state.cabYaw;}
-  function moveLoader(delta){state.loaderAngle=Math.max(-.75,Math.min(.85,state.loaderAngle+delta));loader.rotation.x=state.loaderAngle;return state.loaderAngle;}
+  function rotateCab(delta){state.cabYaw+=delta;frontTurret.rotation.y=state.cabYaw;return state.cabYaw;}
+  function moveLoader(delta){state.loaderAngle=Math.max(-1.2,Math.min(1.15,state.loaderAngle+delta));loader.rotation.x=state.loaderAngle;return state.loaderAngle;}
   function extendLoader(delta){
     // Each of the four moving stages contributes up to 1.55 m of extension.
     state.loaderExtension=Math.max(0,Math.min(1.55,state.loaderExtension+delta));
@@ -398,7 +401,7 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
     }
     return state.loaderExtension;
   }
-  function tiltLoaderBucket(delta){state.bucketAngle=Math.max(-.8,Math.min(.8,state.bucketAngle+delta));loaderTip.rotation.x=state.bucketAngle;return state.bucketAngle;}
+  function tiltLoaderBucket(delta){state.bucketAngle=Math.max(-1.35,Math.min(1.35,state.bucketAngle+delta));loaderTip.rotation.x=state.bucketAngle;return state.bucketAngle;}
   function rotateDigger(delta){if(!state.rearSupports)return false;state.diggerYaw+=delta;excavator.rotation.y=state.diggerYaw;return state.diggerYaw;}
   function moveDiggerBoom(delta){if(!state.rearSupports)return false;state.diggerBoom=Math.max(-1.35,Math.min(1.05,state.diggerBoom+delta));digBoom.rotation.x=state.diggerBoom;return state.diggerBoom;}
   function moveDiggerArm(delta){if(!state.rearSupports)return false;state.diggerArm=Math.max(-1.25,Math.min(1.25,state.diggerArm+delta));dipper.rotation.x=state.diggerArm;return state.diggerArm;}
