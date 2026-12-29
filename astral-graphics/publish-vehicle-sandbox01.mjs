@@ -1,0 +1,15 @@
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { cpSync, existsSync, mkdirSync, rmSync } from "node:fs";
+import { resolve } from "node:path";
+const root=process.cwd();
+const build=spawnSync(process.execPath,["astral-graphics/build-vehicle-sandbox01.mjs"],{cwd:root,stdio:"inherit"});
+if(build.error||build.status!==0)throw build.error||new Error("Vehicle sandbox bundle failed: "+build.status);
+const source=resolve(root,"experiments/astral-graphics-chase01");
+const target=resolve(root,"dist/ajoneuvo-hiekkalaatikko");
+for(const file of ["vehicle-sandbox01.html","dist/vehicle-sandbox01.mjs"])assert.ok(existsSync(resolve(source,file)),"Missing "+file);
+rmSync(target,{recursive:true,force:true});
+mkdirSync(target,{recursive:true});
+cpSync(resolve(source,"vehicle-sandbox01.html"),resolve(target,"index.html"));
+cpSync(resolve(source,"dist/vehicle-sandbox01.mjs"),resolve(target,"vehicle-sandbox01.mjs"));
+console.log("VEHICLE-ONLY SANDBOX PUBLISH PASS /ajoneuvo-hiekkalaatikko/");

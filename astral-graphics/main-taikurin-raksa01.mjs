@@ -1,0 +1,223 @@
+import { Babylon } from "./BabylonRuntime.mjs";
+import { createAstralGraphicsCore, attachAstralBrowserLifecycle } from "./AstralGraphicsCore.mjs";
+import { createSenaatintoriGraphicsScene } from "./SenaatintoriGraphicsScene.mjs";
+import { createSenatintori } from "../games/astral-world-senatintori01.mjs";
+import { batchLibraryFaces, karttapohjaMaterialSpec } from "../games/senatintori-karttapohja-adapter01.mjs";
+import { createVehicle8x8Test01 } from "../board-source/board/liitutaulu/vehicle-8x8-test01.mjs";
+import { createTaikuriRoadster, stepRoadsterState } from "./TaikuriRoadster01.mjs";
+import { createWizardRenderer } from "./taikuri-render01.mjs";
+import { buildTaikuri30 } from "./taikuri-3-0-logic01.mjs";
+import { cloneParts, sitPose } from "./taikuri-logic01.mjs";
+
+const $ = (id) => document.getElementById(String(id).replace(/^#/, ""));
+const canvas=$("#renderCanvas"), status=$("#status"), vehicleStatus=$("#vehicleStatus"), errorBox=$("#error");
+status.textContent="Käynnistetään 3D-moottoria (WebGL2)…";
+window.addEventListener("error",event=>{
+  const message=event?.message||event?.error?.message||"Tuntematon selainvirhe";
+  errorBox.textContent="Selainvirhe: "+message;
+});
+window.addEventListener("unhandledrejection",event=>{
+  const reason=event?.reason;
+  errorBox.textContent="Käynnistysvirhe: "+(reason?.message||String(reason||"Tuntematon virhe"));
+});
+try {
+  status.textContent="Käynnistetään WebGL2-grafiikkaa…";
+// Taikurin Raksa on ensisijaisesti mobiilityömaa. Ohitetaan WebGPU tässä
+// näkymässä, jotta selain ei jää odottamaan keskeneräistä WebGPU-alustusta.
+const core=await createAstralGraphicsCore({
+  canvas,babylon:Babylon,preferWebGPU:false,
+  onError(error,meta){errorBox.textContent="3D-virhe ("+meta.phase+"): "+(error?.message||error);},
+  onFrame({backend,fps}){$("mapInfo").textContent=backend.toUpperCase()+" · "+Math.round(fps)+" FPS · työmaakartta";},
+});
+const scene=core.createScene({id:"taikurin-raksa01",clearColor:new Babylon.Color4(.70,.74,.77,1)});
+scene.useRightHandedSystem=true;
+const view=createSenaatintoriGraphicsScene(Babylon,core.engine,canvas,scene);
+scene.activeCamera=view.camera;
+view.camera.target=new Babylon.Vector3(-3,5,1);
+view.camera.radius=76;view.camera.lowerRadiusLimit=8;view.camera.upperRadiusLimit=230;
+scene.fogStart=260;scene.fogEnd=650;
+status.textContent="Ladataan Senaatintorin rakennuksia…";
+await new Promise(resolve=>requestAnimationFrame(resolve));
+const world=createSenatintori({variant:"day"});
+
+// Siirretään koko nosturi yhtenä kokonaisuutena torin luoteiskulmaan.
+// Alkuperäinen maston sijainti (152, 69.5) -> työmaasijainti (-30, -25).
+const craneDx=-182, craneDz=-94.5;
+const isCrane=(id)=>String(id||"").replace(/^senatintori:/,"").startsWith("square:crane:");
+status.textContent="Valmistellaan kartan osia…";
+await new Promise(resolve=>requestAnimationFrame(resolve));
+const objects=world.objects().map(o=>{
+  if(!isCrane(o.sourceId))return o;
+  return {...o,bounds:{min:[o.bounds.min[0]+craneDx,o.bounds.min[1],o.bounds.min[2]+craneDz],max:[o.bounds.max[0]+craneDx,o.bounds.max[1],o.bounds.max[2]+craneDz]}};
+});
+const partBounds=new Map(objects.map(o=>[o.sourceId,o]));
+const faces=world.faces().map(f=>isCrane(f.sourceId)?{...f,v:f.v.map(p=>[p[0]+craneDx,p[1],p[2]+craneDz])}:f);
+status.textContent="Muodostetaan kartan 3D-pintoja…";
+await new Promise(resolve=>requestAnimationFrame(resolve));
+const batched=batchLibraryFaces(faces,{partBounds});
+status.textContent="Siirretään kartan pintoja näytönohjaimelle…";
+await new Promise(resolve=>requestAnimationFrame(resolve));
+let batchIndex=0;
+for(const bucket of batched.buckets){
+  const mesh=new Babylon.Mesh("raksa-map-"+batchIndex++,scene);
+  const data=new Babylon.VertexData();
+  data.positions=Array.from(bucket.positions);data.normals=Array.from(bucket.normals);
+  data.uvs=Array.from(bucket.uvs);data.indices=Array.from(bucket.indices);data.applyToMesh(mesh,true);
+  const spec=karttapohjaMaterialSpec(bucket), material=new Babylon.StandardMaterial("raksa-mat-"+bucket.colorHex+"-"+bucket.chunk,scene);
+  material.diffuseColor=new Babylon.Color3(...spec.diffuseColor);
+  material.specularColor=new Babylon.Color3(...spec.specularColor);material.specularPower=spec.specularPower;
+  material.alpha=spec.alpha;material.backFaceCulling=spec.backFaceCulling;mesh.material=material;mesh.isPickable=false;
+}
+
+// Taikuri 3.0 torin keskelle. Hahmomalli tulee Astralin omista mallikirjastoista.
+const model={A08a:window.AstralAttachmentD08a,D16ZB:window.AstralMagicianModelD16ZB,D16W:window.AstralMagicianHandsD16W,D16V:window.AstralMagicianD16V,City:window.AstralCity};
+if(!model.A08a||!model.D16ZB||!model.D16W||!model.D16V||!model.City)throw new Error("Taikurin mallikirjasto ei latautunut.");
+const parts=buildTaikuri30(model);
+const materialCache=new Map();
+const wizard=createWizardRenderer(Babylon,scene,model,(color)=>{
+  const key=color||"#888888";if(!materialCache.has(key)){const m=new Babylon.StandardMaterial("wizard-mat-"+materialCache.size,scene);m.diffuseColor=Babylon.Color3.FromHexString(key);m.specularColor=new Babylon.Color3(.05,.05,.05);materialCache.set(key,m);}return materialCache.get(key);
+},parts.wizard,{hatRing:true});
+wizard.root.position.set(-4,0,0);wizard.root.rotation.y=Math.PI;wizard.sync(parts.wizard);
+
+// 8×8-työkone ja avoin roadster. Molemmat ovat työmaalla, eivät pelin ajoneuvoja.
+const vehicle=createVehicle8x8Test01(Babylon,scene);
+const car=createTaikuriRoadster(Babylon,scene,{x:5,z:13,yaw:Math.PI});
+const drive={entered:false,throttle:0,steer:0,brake:false,keys:new Set()};
+let sittingParts=null;
+function enterCar(){
+  if(drive.entered)return;
+  drive.entered=true;sittingParts=cloneParts(parts.wizard);sitPose(sittingParts);wizard.sync(sittingParts);
+  wizard.root.parent=car.root;wizard.root.position.set(-.36,.38,-.1);wizard.root.rotation.y=0;
+  status.textContent="Taikuri nousi auton kuljettajan paikalle.";
+}
+function exitCar(){
+  if(!drive.entered)return;
+  const p=car.exitPosition();wizard.root.parent=null;wizard.root.position.set(p.x,p.y,p.z);wizard.root.rotation.y=car.state.yaw;
+  drive.entered=false;sittingParts=null;wizard.sync(parts.wizard);
+  status.textContent="Taikuri poistui autosta.";
+}
+$("enterCar").addEventListener("click",enterCar);$("exitCar").addEventListener("click",exitCar);
+
+function makeHomeMarker(){
+  const root=new Babylon.TransformNode("taikurin-koti-marker",scene);root.position.set(-125,.1,95);
+  const mat=new Babylon.StandardMaterial("home-marker-material",scene);mat.diffuseColor=new Babylon.Color3(.72,.52,.27);mat.emissiveColor=new Babylon.Color3(.12,.07,.02);
+  const base=Babylon.MeshBuilder.CreateBox("home-marker-base",{width:5,height:.25,depth:4},scene);base.parent=root;base.position.y=.2;base.material=mat;
+  const body=Babylon.MeshBuilder.CreateBox("home-marker-house",{width:3.2,height:2.4,depth:2.8},scene);body.parent=root;body.position.y=1.5;body.material=mat;
+  const roof=Babylon.MeshBuilder.CreateCylinder("home-marker-roof",{diameter:4.4,height:1.6,tessellation:4},scene);roof.parent=root;roof.position.y=3.45;roof.rotation.y=Math.PI/4;roof.material=mat;
+  const pole=Babylon.MeshBuilder.CreateCylinder("home-marker-pole",{diameter:.12,height:5,tessellation:8},scene);pole.parent=root;pole.position.set(0,6.1,0);pole.material=mat;
+  const flag=Babylon.MeshBuilder.CreateBox("home-marker-flag",{width:2.1,height:.8,depth:.06},scene);flag.parent=root;flag.position.set(1,8.1,0);flag.material=mat;
+  return root;
+}
+const homeMarker=makeHomeMarker();
+$("homeTarget").addEventListener("click",()=>{view.camera.target=homeMarker.position.add(new Babylon.Vector3(0,3,0));view.camera.radius=42;status.textContent="Taikurin koti on merkitty kaupungin reunalle. Aja sinne autolla käsiohjauksella.";});
+
+// Kaivettava torin maapohjan testialue: pintaa voi madaltaa useassa vaiheessa.
+const digGround=Babylon.MeshBuilder.CreateGround("torin-kaivettava-maapohja",{width:8,height:8,subdivisions:16},scene);
+digGround.position.set(-5,.09,15);
+const soil=new Babylon.StandardMaterial("torin-kaivumaa",scene);soil.diffuseColor=new Babylon.Color3(.39,.27,.17);soil.specularColor=new Babylon.Color3(.02,.02,.02);digGround.material=soil;
+const digPositions=digGround.getVerticesData(Babylon.VertexBuffer.PositionKind).slice();
+const digIndices=digGround.getIndices();let digDepth=0;
+function updateDigSurface(reset=false){
+  if(reset)digDepth=0;else digDepth=Math.min(1.8,digDepth+.18);
+  const p=digPositions.slice();
+  for(let i=0;i<p.length;i+=3){const x=p[i],z=p[i+2],r=Math.hypot(x,z);if(r<2.8){const falloff=Math.max(0,1-r/2.8);p[i+1]=-digDepth*falloff;}}
+  const normals=[];Babylon.VertexData.ComputeNormals(p,digIndices,normals);
+  digGround.updateVerticesData(Babylon.VertexBuffer.PositionKind,p);digGround.updateVerticesData(Babylon.VertexBuffer.NormalKind,normals);digGround.refreshBoundingInfo();
+  $("targetInfo").textContent=reset?"Kaivanto tasattiin.":"Torin maapohjaa kaivettu "+digDepth.toFixed(2)+" m (visuaalinen työmaatesti).";
+}
+$("digGround").addEventListener("click",()=>{updateDigSurface(false);vehicle.excavateEarth();});
+$("resetGround").addEventListener("click",()=>updateDigSurface(true));
+
+// Nykyiset myyntikojut ovat valittavia työmaakohteita. Valinta ei muuta pelikenttää.
+const stalls=new Map();
+for(const o of objects){
+  const m=/^market:stall:(\d+):/.exec(String(o.sourceId).replace(/^senatintori:/,""));if(!m)continue;
+  const n=Number(m[1]);const b=o.bounds;const item=stalls.get(n)||{min:[Infinity,Infinity,Infinity],max:[-Infinity,-Infinity,-Infinity]};
+  for(let k=0;k<3;k++){item.min[k]=Math.min(item.min[k],b.min[k]);item.max[k]=Math.max(item.max[k],b.max[k]);}stalls.set(n,item);
+}
+let selectedStall=null;
+for(const [n,b] of stalls){
+  const mesh=Babylon.MeshBuilder.CreateBox("stall-target-"+n,{width:Math.max(2.5,b.max[0]-b.min[0]),height:Math.max(2,b.max[1]-b.min[1]),depth:Math.max(2.2,b.max[2]-b.min[2])},scene);
+  mesh.position.set((b.min[0]+b.max[0])/2,(b.min[1]+b.max[1])/2,(b.min[2]+b.max[2])/2);
+  const hit=new Babylon.StandardMaterial("stall-hit-"+n,scene);hit.alpha=.015;hit.disableLighting=true;mesh.material=hit;mesh.isPickable=true;mesh.metadata={raksaStall:n};
+}
+scene.onPointerObservable.add(info=>{
+  if(info.type!==Babylon.PointerEventTypes.POINTERPICK)return;
+  const n=info.pickInfo?.pickedMesh?.metadata?.raksaStall;if(n===undefined)return;
+  selectedStall=n;$("targetInfo").textContent="Valittu työmaakohde: myyntikoju "+(n+1)+". Voit tarkastella ja huoltaa sitä.";
+  status.textContent="Myyntikoju "+(n+1)+" valittu.";
+});
+$("serviceStall").addEventListener("click",()=>{
+  if(selectedStall===null){$("targetInfo").textContent="Valitse ensin myyntikoju napauttamalla sitä.";return;}
+  $("targetInfo").textContent="Koju "+(selectedStall+1)+" merkitty huollettavaksi. Varsinainen purku-/korjausfysiikka lisätään seuraavaan vaiheeseen.";
+});
+$("clearSelection").addEventListener("click",()=>{selectedStall=null;$("targetInfo").textContent="Kojun valinta poistettu.";});
+
+// Ajoneuvon hallintatoiminnot.
+const actions={
+ forward:()=>vehicle.drive(0,1.1),reverse:()=>vehicle.drive(0,-1.1),left:()=>vehicle.turn(-.12),right:()=>vehicle.turn(.12),
+ disconnect:()=>vehicle.toggleDisconnect(),supports:()=>vehicle.setSupports(!vehicle.state.supports),
+ loaderUp:()=>vehicle.moveLoader(-.1),loaderDown:()=>vehicle.moveLoader(.1),scoop:()=>vehicle.scoopEarth(),dig:()=>vehicle.excavateEarth(),
+ liftUp:()=>vehicle.lift(.8),liftDown:()=>vehicle.lift(-.8),dump:()=>vehicle.dumpToPlatform(),stone:()=>vehicle.loadStone(),
+};
+document.querySelectorAll("[data-action]").forEach(b=>b.addEventListener("click",()=>{
+  const result=actions[b.dataset.action]?.();status.textContent=result===false?"Toiminto estyi turvarajan tai materiaalin vuoksi.":b.textContent.trim();updateVehicleStatus();
+}));
+function updateVehicleStatus(){
+ const s=vehicle.state;
+ vehicleStatus.textContent=(s.connected?"Moduulit kytketty":"Moduulit erotettu")+" · "+(s.supports?"Tukijalat maassa":"Tukijalat ylhäällä")+" · kauhassa "+s.loaded.toFixed(1)+" m³ · lavalla "+s.cargoCount+" kuormaa"+(drive.entered?" · Taikuri autossa":"");
+}
+function setDrive(name,on){
+ if(name==="forward")drive.throttle=on?1:0;
+ if(name==="reverse")drive.throttle=on?-1:0;
+ if(name==="left")drive.steer=on?-1:0;
+ if(name==="right")drive.steer=on?1:0;
+ if(name==="brake")drive.brake=on;
+}
+document.querySelectorAll("[data-drive]").forEach(b=>{
+ const name=b.dataset.drive;
+ b.addEventListener("pointerdown",e=>{e.preventDefault();b.setPointerCapture?.(e.pointerId);setDrive(name,true);});
+ for(const type of ["pointerup","pointercancel","lostpointercapture"])b.addEventListener(type,()=>setDrive(name,false));
+});
+window.addEventListener("keydown",e=>{
+ if(!drive.entered)return;
+ const k=e.key.toLowerCase();if(["w","arrowup"].includes(k))drive.keys.add("forward");
+ if(["s","arrowdown"].includes(k))drive.keys.add("reverse");
+ if(["a","arrowleft"].includes(k))drive.keys.add("left");
+ if(["d","arrowright"].includes(k))drive.keys.add("right");
+ if(k===" ")drive.keys.add("brake");
+});
+window.addEventListener("keyup",e=>{
+ const k=e.key.toLowerCase();if(["w","arrowup"].includes(k))drive.keys.delete("forward");
+ if(["s","arrowdown"].includes(k))drive.keys.delete("reverse");
+ if(["a","arrowleft"].includes(k))drive.keys.delete("left");
+ if(["d","arrowright"].includes(k))drive.keys.delete("right");
+ if(k===" ")drive.keys.delete("brake");
+});
+scene.onBeforeRenderObservable.add(()=>{
+ const dt=Math.min(.1,core.engine.getDeltaTime()/1000);
+ if(drive.entered){
+  const throttle=drive.keys.has("forward")?1:drive.keys.has("reverse")?-1:drive.throttle;
+  const steer=drive.keys.has("left")?-1:drive.keys.has("right")?1:drive.steer;
+  const brake=drive.brake||drive.keys.has("brake");
+  const next=stepRoadsterState(car.state,{x:steer,y:throttle,brake},dt,(x,z)=>{
+    if(Math.abs(x)>158||Math.abs(z)>132)return true;
+    return typeof world.obstacleAt==="function"&&!!world.obstacleAt(x,z);
+  });
+  car.setPose(next,dt,steer);
+  view.camera.target.set(car.state.x,2.4,car.state.z);
+  view.camera.radius=24;
+ }
+ updateVehicleStatus();
+});
+$("resetMaterials").addEventListener("click",()=>{vehicle.resetMaterials();updateDigSurface(true);status.textContent="Maa ja kivet palautettu.";updateVehicleStatus();});
+$("resetCamera").addEventListener("click",()=>{view.camera.target.set(-3,5,1);view.camera.alpha=-Math.PI/2.8;view.camera.beta=Math.PI/3.15;view.camera.radius=76;});
+attachAstralBrowserLifecycle(core);core.start();
+status.textContent="Työmaa valmis: Taikuri, 8×8-työkone, myyntikojut, kaivettava torin maapohja ja roadster.";
+updateVehicleStatus();
+window.addEventListener("pagehide",()=>core.dispose(),{once:true});
+} catch(error) {
+  console.error("Taikurin Raksa käynnistys epäonnistui:",error);
+  status.textContent="3D-työmaa ei käynnistynyt.";
+  errorBox.textContent="Käynnistysvirhe: "+(error?.message||String(error));
+}

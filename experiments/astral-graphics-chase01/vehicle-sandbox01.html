@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#aeb8b7">
+<title>ASTRAL · 8×8-ajoneuvon hiekkalaatikko</title>
+<style>
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#aeb8b7}
+#renderCanvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+#error{position:fixed;left:10px;right:10px;bottom:10px;padding:8px 10px;border-radius:8px;background:#281c1ce8;color:#ffd9d2;font:12px/1.4 system-ui,sans-serif;pointer-events:none}
+#error:empty{display:none}
+#stationSwitch{position:fixed;left:max(12px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top));z-index:10;display:flex;gap:6px;padding:5px;border:1px solid #ffffff80;border-radius:12px;background:#182321d9;backdrop-filter:blur(8px);font:600 11px/1 system-ui,sans-serif}
+.station-button{border:0;border-radius:8px;padding:11px 13px;background:transparent;color:#e8eeeb;letter-spacing:.04em}
+.station-button[aria-pressed="true"]{background:#d9a83d;color:#182321}
+#rearControls[hidden]{display:none}
+#stationSwitch{gap:4px;padding:4px}
+.station-button{padding:9px 8px}
+#toolCycleButton{position:fixed;left:max(12px,env(safe-area-inset-left));top:max(62px,calc(env(safe-area-inset-top) + 62px));z-index:10;max-width:132px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:8.5px;padding:8px 10px;border:1px solid #ffffff80;background:#182321e8;color:#e8eeeb}
+#rearControls{display:contents}
+#scissorControl{position:fixed;right:max(14px,env(safe-area-inset-right));top:max(18px,env(safe-area-inset-top));z-index:8;display:flex;flex-direction:column;align-items:center;gap:12px;color:#fff;font:700 10px/1 system-ui,sans-serif;user-select:none}
+#scissorStick{position:relative;width:104px;height:104px;bottom:auto;border:1px solid #ffffff90;background:radial-gradient(circle,#53615ee8 0%,#182321e8 72%)}
+#scissorStick .joystick-knob{width:38px;height:38px}
+#scissorModeButton{border:1px solid #ffffff80;border-radius:9px;padding:9px 10px;background:#182321e8;color:#fff;font:700 10px/1 system-ui,sans-serif;white-space:nowrap}
+#scissorModeLabel{padding:5px 8px;border-radius:7px;background:#182321d9;color:#fff;white-space:nowrap}
+
+
+#frontControls{display:contents}
+#frontControls[hidden]{display:none}
+#frontDriveStick{left:max(16px,env(safe-area-inset-left))}
+#frontWorkStick{right:max(16px,env(safe-area-inset-right))}
+#diggerRototiltStick[hidden]{display:none}
+#centerModeButton{position:fixed;left:50%;bottom:max(4px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9;border:1px solid #ffffff80;border-radius:9px;padding:8px 11px;background:#182321e8;color:#fff;font:700 10px/1 system-ui,sans-serif;letter-spacing:.03em;white-space:nowrap}
+#centerModeButton[hidden]{display:none}
+.joystick{position:fixed;bottom:max(18px,env(safe-area-inset-bottom));z-index:7;width:116px;height:116px;border:1px solid #ffffff80;border-radius:50%;background:radial-gradient(circle,#40504dce 0%,#182321c9 72%);box-shadow:0 4px 18px #0005;touch-action:none;user-select:none;display:flex;align-items:center;justify-content:center;color:#fff;font:10px/1 system-ui,sans-serif;letter-spacing:.06em}
+#diggerLeftStick{left:max(16px,env(safe-area-inset-left))}
+#diggerRightStick{right:max(16px,env(safe-area-inset-right))}
+#diggerRototiltStick{left:50%;bottom:max(76px,calc(env(safe-area-inset-bottom) + 76px));transform:translateX(-50%);width:82px;height:82px;background:radial-gradient(circle,#53615ece 0%,#182321e8 72%)}
+#diggerRototiltStick .joystick-knob{width:30px;height:30px}
+/* Front station: one small central joystick combines cab slew and bucket tilt. */
+body.front-station #diggerRototiltStick{bottom:max(18px,env(safe-area-inset-bottom))}
+#attachmentControl{position:fixed;left:50%;bottom:max(166px,calc(env(safe-area-inset-bottom) + 166px));transform:translateX(-50%);z-index:10;width:164px;height:30px;display:flex;align-items:center;padding:0 10px;border:1px solid #ffffff80;border-radius:9px;background:#182321e8;box-sizing:border-box;touch-action:none;user-select:none}
+#attachmentControl[hidden]{display:none}
+#attachmentSlider{width:100%;height:20px;margin:0;accent-color:#d9a83d;touch-action:none}
+body.front-station #attachmentControl{bottom:max(112px,calc(env(safe-area-inset-bottom) + 112px))}
+#dozerHeightControl{position:fixed;left:50%;bottom:max(38px,calc(env(safe-area-inset-bottom) + 38px));transform:translateX(-50%);z-index:9;width:148px;display:flex;align-items:center;gap:7px;padding:5px 8px;border:1px solid #ffffff80;border-radius:9px;background:#182321e8;color:#fff;font:700 9px/1 system-ui,sans-serif;box-sizing:border-box;touch-action:none;user-select:none}
+#dozerHeightControl[hidden]{display:none}
+#dozerHeightSlider{width:100%;min-width:0;height:18px;margin:0;accent-color:#d9a83d;touch-action:none}
+#dozerHeightValue{min-width:47px;text-align:right;font-size:8px;letter-spacing:.02em}
+#diggerRototiltStick:before{height:76%;top:12%}
+#diggerRototiltStick:after{width:76%;left:12%}
+.joystick:before,.joystick:after{content:"";position:absolute;background:#ffffff35;pointer-events:none}
+.joystick:before{width:1px;height:78%;left:50%;top:11%}
+.joystick:after{height:1px;width:78%;top:50%;left:11%}
+.joystick-knob{position:absolute;z-index:1;width:42px;height:42px;border-radius:50%;border:2px solid #fff9;background:#d9a83ddd;box-shadow:0 2px 8px #0008;pointer-events:none;will-change:transform}
+.joystick-label{position:absolute;top:-18px;left:0;right:0;text-align:center;color:#182321;font-weight:700;text-shadow:0 1px 2px #fff}
+</style>
+</head>
+<body>
+<canvas id="renderCanvas" aria-label="Yksittäinen 8×8-monitoimiajoneuvo tasaisella alustalla"></canvas>
+<div id="error" role="alert"></div>
+<nav id="stationSwitch" aria-label="Ohjauspaikan ja moduulien valinta">
+  <button class="station-button" type="button" data-station="rear" aria-pressed="true">TAKAPÄÄ</button>
+  <button class="station-button" id="couplingButton" type="button">IRROTA</button>
+  <button class="station-button" type="button" data-station="front" aria-pressed="false">ETUPÄÄ</button>
+  <button class="station-button" id="toolCycleButton" type="button" aria-label="Vaihda työlaite">TYÖLAITE: KAUHA</button>
+</nav>
+<div id="rearControls">
+<div id="scissorControl" aria-label="Saksilavan joystick-ohjaus">
+  <span id="scissorModeLabel">NOSTO + PYÖRITYS</span>
+  <div id="scissorStick" class="joystick" role="application" aria-label="Saksilavan joystick: pystyliike ja pyöritys">
+    <span class="joystick-knob"></span>
+  </div>
+  <button id="scissorModeButton" type="button">VAIHDA KIPPIIN</button>
+</div>
+<div id="diggerLeftStick" class="joystick" role="application" aria-label="Kaivinkoneen vasen joystick: kääntö ja varsi">
+  <span class="joystick-label">KÄÄNTÖ / VARSI</span><span class="joystick-knob"></span>
+</div>
+<div id="diggerRightStick" class="joystick" role="application" aria-label="Kaivinkoneen oikea joystick: puomi ja kauha">
+  <span class="joystick-label">PUOMI / KAUHA</span><span class="joystick-knob"></span>
+</div>
+</div>
+<div id="frontControls" hidden aria-label="Etupään ohjaimet">
+  <div id="frontDriveStick" class="joystick" role="application" aria-label="Etupään ajo: pystyliike eteen ja taakse, vaakaliike ohjaus">
+    <span class="joystick-label">AJO / OHJAUS</span><span class="joystick-knob"></span>
+  </div>
+  <div id="frontWorkStick" class="joystick" role="application" aria-label="Kurottajan puomi: pystyliike nosto ja lasku, vaakaliike teleskooppi">
+    <span class="joystick-label">PUOMI / TELESKOOPPI</span><span class="joystick-knob"></span>
+  </div>
+</div>
+<div id="attachmentControl" hidden><input id="attachmentSlider" type="range" min="0" max="100" value="18" aria-label="Työkalun säätö"></div>
+<div id="dozerHeightControl" aria-label="Puskulevyn korkeuden säätö">
+  <span>LEVY</span><input id="dozerHeightSlider" type="range" min="0" max="100" value="25" aria-label="Puskulevy ylös ja alas"><span id="dozerHeightValue">KESKELLÄ</span>
+</div>
+<div id="diggerRototiltStick" class="joystick" role="application" aria-label="Keskimmäinen joystick: ajaminen tai rototiltin ohjaus">
+  <span class="joystick-label">AJO / ROTOTILTTI</span><span class="joystick-knob"></span>
+</div>
+<button id="centerModeButton" type="button">VAIHDA AJOON</button>
+<script type="module" src="./vehicle-sandbox01.mjs"></script>
+</body>
+</html>
