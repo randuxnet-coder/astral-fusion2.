@@ -71,7 +71,7 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
 
   const root = node("8x8-vehicle-root", null, options.position?.x ?? -11, 0, options.position?.z ?? -5);
   const front = node("front-independent-4x4", root, 0, 0, 2.65);
-  // The coupling pivot is moved onto the rear axle line of the front module.
+  // The coupling pivot is moved onto the wheel line at the module junction.
   // Rear module origin remains at its original world location when connected.
   const articulation = node("rear-axle-line-ball-joint",root,0,0,-1.03);
   const rear = node("rear-independent-4x4", articulation, 0, 0, -1.62);
