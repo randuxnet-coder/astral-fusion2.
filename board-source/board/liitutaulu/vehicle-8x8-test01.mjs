@@ -139,7 +139,9 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
   }
   const platformTurn = node("rotating-platform-turntable",liftBase,0,.12,0);
   cyl("platform-bearing",platformTurn,1.6,.24,0,0,0,steel);
-  const platform = node("scissor-platform",platformTurn,0,.2,0);
+  // The deck sits on a separate tipping hinge, above the rotating turntable.
+  const platformTip = node("scissor-platform-tipping-hinge",platformTurn,0,.2,0);
+  const platform = node("scissor-platform",platformTip,0,0,0);
   roundedBox("platform-deck",platform,2.8,.18,2.45,0,0,0,paint,.065);
   for(const x of [-1.32,1.32]) for(const z of [-1.1,1.1]){
     box("platform-guard-post",platform,.08,1.05,.08,x,.58,z,yellow);
@@ -212,7 +214,7 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
   const cargo = [];
   const cargoRoot = node("platform-test-cargo",platform,0,.18,0);
 
-  const state={connected:true,driveTarget:"combination",centerMode:"rototilt",supports:false,lift:0,platformYaw:0,cabYaw:0,loaderAngle:-.25,bucketAngle:0,diggerYaw:0,diggerBoom:-.5,diggerArm:.35,diggerBucket:0,rototiltRotation:Math.PI,rototiltTilt:0,articulationYaw:0,articulationPitch:0,articulationRoll:0,loaded:0,cargoCount:0,frontPos:{x:0,z:0},rearPos:{x:0,z:0}};
+  const state={connected:true,driveTarget:"combination",centerMode:"rototilt",supports:false,lift:0,platformYaw:0,platformTilt:0,cabYaw:0,loaderAngle:-.25,bucketAngle:0,diggerYaw:0,diggerBoom:-.5,diggerArm:.35,diggerBucket:0,rototiltRotation:Math.PI,rototiltTilt:0,articulationYaw:0,articulationPitch:0,articulationRoll:0,loaded:0,cargoCount:0,frontPos:{x:0,z:0},rearPos:{x:0,z:0}};
   function updateLift(){
     const total=.1+state.lift;
     const step=total/stageCount;
@@ -325,6 +327,7 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
   }
   function lift(delta){state.lift=Math.max(0,Math.min(12,state.lift+delta));updateLift();return state.lift;}
   function rotatePlatform(delta){state.platformYaw+=delta;platformTurn.rotation.y=state.platformYaw;return state.platformYaw;}
+  function tiltPlatform(delta){state.platformTilt=Math.max(-.12,Math.min(.82,state.platformTilt+delta));platformTip.rotation.x=state.platformTilt;return state.platformTilt;}
   function rotateCab(delta){state.cabYaw+=delta;cab.rotation.y=state.cabYaw;return state.cabYaw;}
   function moveLoader(delta){state.loaderAngle=Math.max(-.75,Math.min(.85,state.loaderAngle+delta));loader.rotation.x=state.loaderAngle;return state.loaderAngle;}
   function tiltLoaderBucket(delta){state.bucketAngle=Math.max(-.8,Math.min(.8,state.bucketAngle+delta));loaderTip.rotation.x=state.bucketAngle;return state.bucketAngle;}
@@ -363,7 +366,7 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
   }
   updateLift();
   return Object.freeze({
-    root,front,rear,articulation,state,spec:VEHICLE_8X8_TEST01_SPEC,drive,driveRear,turn,turnRear,driveControl,setDriveTarget,setCenterMode,articulateJoint,toggleDisconnect,setSupports,setRearSupports,lift,rotatePlatform,rotateCab,moveLoader,tiltLoaderBucket,rotateDigger,moveDiggerBoom,moveDiggerArm,moveDiggerBucket,rotateDiggerRototilt,tiltDiggerRototilt,scoopEarth,excavateEarth,dumpToPlatform,loadStone,resetMaterials,
+    root,front,rear,articulation,state,spec:VEHICLE_8X8_TEST01_SPEC,drive,driveRear,turn,turnRear,driveControl,setDriveTarget,setCenterMode,articulateJoint,toggleDisconnect,setSupports,setRearSupports,lift,rotatePlatform,tiltPlatform,rotateCab,moveLoader,tiltLoaderBucket,rotateDigger,moveDiggerBoom,moveDiggerArm,moveDiggerBucket,rotateDiggerRototilt,tiltDiggerRototilt,scoopEarth,excavateEarth,dumpToPlatform,loadStone,resetMaterials,
     dispose(){root.dispose();dirtHeap?.dispose();stonePile?.dispose();pallet?.dispose();},
   });
 }
