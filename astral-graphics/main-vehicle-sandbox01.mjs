@@ -145,8 +145,9 @@ try {
   }
   attachJoystick("diggerRototiltStick",(x,y,dt)=>{
     if(selectedStation==="front"){
-      // In the front station the centre stick slews the cab and loader boom together.
+      // One small front-centre joystick combines cab slew (horizontal) and bucket tilt (vertical).
       vehicle.rotateCab(x*1.9*dt);
+      vehicle.tiltLoaderBucket(y*1.25*dt);
     } else if(vehicle.state.centerMode==="drive"){
       // Retract the rear stabilizers as soon as the operator actually commands motion.
       if(Math.abs(x)>.08||Math.abs(y)>.08)vehicle.setRearSupports(false);
@@ -177,17 +178,17 @@ try {
 
   // Front operator station: dedicated drive, telescopic boom and bucket joysticks.
   attachJoystick("frontDriveStick",(x,y,dt)=>{
-    if(Math.abs(x)>.08||Math.abs(y)>.08)vehicle.setFrontSupports(false);
+    if(Math.abs(x)>.08||Math.abs(y)>.08){
+      vehicle.setFrontSupports(false);
+      // A connected combination must retract its rear stabilizers before driving off.
+      if(vehicle.state.connected)vehicle.setRearSupports(false);
+    }
     vehicle.driveControl(-y,x,dt);
   },34,false);
   attachJoystick("frontWorkStick",(x,y,dt)=>{
     vehicle.moveLoader(-y*1.0*dt);
     vehicle.extendLoader(x*1.15*dt);
   },30,"front");
-  attachJoystick("frontBucketStick",(x,y,dt)=>{
-    vehicle.tiltLoaderBucket(y*1.25*dt);
-  },30,"front");
-
   // Operator-station selector: the vehicle remains one connected combination vehicle.
   // This first step only selects which station's controls are shown; it does not
   // change drivetrain, articulation, module connection, or vehicle physics.
