@@ -113,15 +113,26 @@ try {
     vehicle.moveDiggerBucket(dx*1.5);
     vehicle.moveDiggerBoom(-dy*1.15);
   });
+  // The small central joystick is dual-purpose: Shift selects driving or rototilt.
+  const centerModeButton=document.querySelector("#centerModeButton");
+  function refreshCenterMode(){
+    const driving=vehicle.state.centerMode==="drive";
+    centerModeButton.textContent=driving?"VAIHDA ROTOTILTTIIN":"VAIHDA AJOON";
+    centerModeButton.setAttribute("aria-label",driving?"Vaihda keskimmäinen joystick rototiltin ohjaukseen":"Vaihda keskimmäinen joystick ajamiseen");
+  }
   attachJoystick("diggerRototiltStick",(dx,dy)=>{
-    vehicle.rotateDiggerRototilt(dx*1.5);
-    vehicle.tiltDiggerRototilt(dy*1.2);
+    if(vehicle.state.centerMode==="drive"){
+      vehicle.driveControl(-dy*5,dx*5);
+    } else {
+      vehicle.rotateDiggerRototilt(dx*1.5);
+      vehicle.tiltDiggerRototilt(dy*1.2);
+    }
   },22);
-
-  // Single mobile drive joystick. Forward/backward is vertical; steering is horizontal.
-  attachJoystick("driveStick",(dx,dy)=>{
-    vehicle.driveControl(-dy*5,dx*5);
-  },28,false);
+  centerModeButton.addEventListener("click",()=>{
+    vehicle.setCenterMode(vehicle.state.centerMode==="drive"?"rototilt":"drive");
+    refreshCenterMode();
+  });
+  refreshCenterMode();
 
   const couplingButton=document.querySelector("#couplingButton");
   const driveStateLabel=document.querySelector("#driveStateLabel");
@@ -149,6 +160,8 @@ try {
     }
     rearControls.hidden=!rearSelected;
     stationNotice.hidden=rearSelected;
+    centerModeButton.hidden=!rearSelected;
+    if(!rearSelected){vehicle.setCenterMode("drive");refreshCenterMode();}
     return station;
   }
   for(const button of stationButtons){
