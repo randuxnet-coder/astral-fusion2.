@@ -152,9 +152,10 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
   cyl("excavator-turntable",excavator,1.35,.34,0,0,0,steel);
   roundedBox("excavator-counterweight",excavator,1.45,.8,1.1,0,.52,-.55,paint,.17);
   const digBoom = node("excavator-boom-pivot",excavator,0,.72,.18);
-  bar("excavator-main-boom",digBoom,2.55,.3,0,.95,.8,-.52,paint);
+  bar("excavator-main-boom",digBoom,2.1,.3,0,.9,1.55,-.52,paint);
   const dipper = node("excavator-dipper-pivot",digBoom,0,1.8,1.55);
-  bar("excavator-dipper",dipper,1.9,.24,0,-.81,1.45,.35,paint);
+  cyl("excavator-boom-dipper-pin",digBoom,.3,.92,0,1.8,1.55,yellow).rotation.z=Math.PI/2;
+  bar("excavator-dipper",dipper,1.62,.24,0,-.81,1.45,.35,paint);
   const bucket = node("excavator-bucket-pivot",dipper,0,-1.62,1.45);
   // A real open excavator bucket: curved-looking back, floor and two cheeks.
   // The mouth faces forward; no solid cube and no broad yellow face plate.
