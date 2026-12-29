@@ -104,12 +104,28 @@ try {
     pad.addEventListener("pointercancel",release);
     pad.addEventListener("lostpointercapture",release);
   }
+  // Shift layer reassigns the two horizontal joystick axes to rototilt rotation/tilt.
+  // Vertical axes keep controlling dipper and boom in both layers.
+  let rototiltShift=false;
+  const shiftButton=document.querySelector("#diggerShift");
+  const leftStickLabel=document.querySelector("#diggerLeftStick .joystick-label");
+  const rightStickLabel=document.querySelector("#diggerRightStick .joystick-label");
+  function setRototiltShift(enabled){
+    rototiltShift=!!enabled;
+    shiftButton.setAttribute("aria-pressed",String(rototiltShift));
+    shiftButton.textContent=rototiltShift?"SHIFT PÄÄLLÄ · ROTOTILTTI":"SHIFT · ROTOTILTTI";
+    leftStickLabel.textContent=rototiltShift?"ROTOTILTIN PYÖRITYS / VARSI":"KÄÄNTÖ / VARSI";
+    rightStickLabel.textContent=rototiltShift?"KALLISTUS / PUOMI":"PUOMI / KAUHA";
+  }
+  shiftButton.addEventListener("click",()=>setRototiltShift(!rototiltShift));
   attachJoystick("diggerLeftStick",(dx,dy)=>{
-    vehicle.rotateDigger(dx*1.5);
+    if(rototiltShift)vehicle.rotateDiggerRototilt(dx*1.5);
+    else vehicle.rotateDigger(dx*1.5);
     vehicle.moveDiggerArm(-dy*1.25);
   });
   attachJoystick("diggerRightStick",(dx,dy)=>{
-    vehicle.moveDiggerBucket(dx*1.5);
+    if(rototiltShift)vehicle.tiltDiggerRototilt(dx*1.2);
+    else vehicle.moveDiggerBucket(dx*1.5);
     vehicle.moveDiggerBoom(-dy*1.15);
   });
 
