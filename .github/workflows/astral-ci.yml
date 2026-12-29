@@ -17,6 +17,8 @@ jobs:
           persist-credentials: false
       - name: Install dependencies
         run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Test articulated vehicle joint chains
+        run: node --test board-source/board/liitutaulu/vehicle-8x8-test01.test.mjs
       - name: Build and run original tests without network
         run: sudo --preserve-env=PATH unshare --net -- runuser -u "$(id -un)" -- npm run vercel-build
       - name: Verify main targets and measure offline HTML
