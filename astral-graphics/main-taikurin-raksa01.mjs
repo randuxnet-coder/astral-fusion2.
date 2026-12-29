@@ -12,6 +12,16 @@ import { cloneParts, sitPose } from "./taikuri-logic01.mjs";
 const $ = (id) => document.getElementById(id);
 const canvas=$("#renderCanvas"), status=$("#status"), vehicleStatus=$("#vehicleStatus"), errorBox=$("#error");
 status.textContent="Käynnistetään 3D-moottoria (WebGL2)…";
+window.addEventListener("error",event=>{
+  const message=event?.message||event?.error?.message||"Tuntematon selainvirhe";
+  errorBox.textContent="Selainvirhe: "+message;
+});
+window.addEventListener("unhandledrejection",event=>{
+  const reason=event?.reason;
+  errorBox.textContent="Käynnistysvirhe: "+(reason?.message||String(reason||"Tuntematon virhe"));
+});
+try {
+  status.textContent="Käynnistetään WebGL2-grafiikkaa…";
 // Taikurin Raksa on ensisijaisesti mobiilityömaa. Ohitetaan WebGPU tässä
 // näkymässä, jotta selain ei jää odottamaan keskeneräistä WebGPU-alustusta.
 const core=await createAstralGraphicsCore({
@@ -198,3 +208,8 @@ attachAstralBrowserLifecycle(core);core.start();
 status.textContent="Työmaa valmis: Taikuri, 8×8-työkone, myyntikojut, kaivettava torin maapohja ja roadster.";
 updateVehicleStatus();
 window.addEventListener("pagehide",()=>core.dispose(),{once:true});
+} catch(error) {
+  console.error("Taikurin Raksa käynnistys epäonnistui:",error);
+  status.textContent="3D-työmaa ei käynnistynyt.";
+  errorBox.textContent="Käynnistysvirhe: "+(error?.message||String(error));
+}
