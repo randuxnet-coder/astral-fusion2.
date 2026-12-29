@@ -66,6 +66,27 @@ try {
     liftControl.setAttribute("aria-valuetext",Math.round(next*10)/10+" metri");
   };
   liftControl.addEventListener("input",applyLift);
+
+  // Independent scissor-platform turntable and tipping deck controls.
+  const platformTurnControl=document.querySelector("#platformTurnControl");
+  const platformTipControl=document.querySelector("#platformTipControl");
+  let platformYawDegrees=0, platformTipDegrees=0;
+  platformTurnControl.addEventListener("input",()=>{
+    const next=Number(platformTurnControl.value);
+    vehicle.rotatePlatform((next-platformYawDegrees)*Math.PI/180);
+    platformYawDegrees=next;
+  });
+  platformTipControl.addEventListener("input",()=>{
+    const next=Number(platformTipControl.value);
+    vehicle.tiltPlatform((next-platformTipDegrees)*Math.PI/180);
+    platformTipDegrees=next;
+    platformTipControl.setAttribute("aria-valuetext",next+" astetta");
+  });
+  for(const control of [platformTurnControl,platformTipControl]){
+    for(const eventName of ["pointerdown","pointermove","pointerup","touchstart","touchmove","wheel"]){
+      control.addEventListener(eventName,event=>event.stopPropagation(),{passive:false});
+    }
+  }
   for(const eventName of ["pointerdown","pointermove","pointerup","touchstart","touchmove","wheel"]){
     liftControl.addEventListener(eventName,event=>event.stopPropagation(),{passive:false});
   }
