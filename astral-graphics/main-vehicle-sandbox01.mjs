@@ -155,12 +155,10 @@ try {
   refreshCenterMode();
 
   const couplingButton=document.querySelector("#couplingButton");
-  const driveStateLabel=document.querySelector("#driveStateLabel");
-  function refreshDriveState(){
+function refreshDriveState(){
     const connected=vehicle.state.connected;
     couplingButton.textContent=connected?"IRROTA MODUULIT":"KYKE MODUULIT";
-    driveStateLabel.textContent=connected?"AJO: KOKO YHDISTELMÄ":"AJO: IRROTETTU TAKAOSA";
-  }
+}
   couplingButton.addEventListener("click",()=>{
     vehicle.toggleDisconnect();
     refreshDriveState();
