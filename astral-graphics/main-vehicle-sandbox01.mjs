@@ -51,10 +51,24 @@ try {
   ground.isPickable=false;
 
   // Only the 8×8 vehicle is created; all external worksite props are disabled.
-  createVehicle8x8Test01(Babylon,scene,{
+  const vehicle=createVehicle8x8Test01(Babylon,scene,{
     includeWorksiteProps:false,
     position:{x:0,z:0}
   });
+
+  // One continuous vertical control for the rear scissor platform.
+  const liftControl=document.querySelector("#liftControl");
+  let liftValue=0;
+  const applyLift=()=>{
+    const next=Number(liftControl.value);
+    vehicle.lift(next-liftValue);
+    liftValue=next;
+    liftControl.setAttribute("aria-valuetext",Math.round(next*10)/10+" metri");
+  };
+  liftControl.addEventListener("input",applyLift);
+  for(const eventName of ["pointerdown","pointermove","pointerup","touchstart","touchmove","wheel"]){
+    liftControl.addEventListener(eventName,event=>event.stopPropagation(),{passive:false});
+  }
 
   attachAstralBrowserLifecycle(core);
   core.start();
