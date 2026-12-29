@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#17221e">
+<title>ASTRAL · Taikurin Raksa</title>
+<style>
+:root{color-scheme:dark;font:14px/1.4 system-ui,sans-serif;background:#111a19;color:#edf0e7}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden}
+#renderCanvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+.panel{background:#111a19e8;border:1px solid #718071;border-radius:12px;padding:9px 11px;box-shadow:0 3px 14px #0005}
+#top{position:fixed;z-index:10;top:max(8px,env(safe-area-inset-top));left:8px;right:8px;display:flex;justify-content:space-between;gap:8px;pointer-events:none}
+#head{pointer-events:auto;max-width:min(96vw,460px)}
+#title{font-weight:800;font-size:15px}#status,#vehicleStatus,#mapInfo,#error{font-size:11px;color:#c5d0c4;margin-top:3px}
+#controls{position:fixed;z-index:12;left:8px;right:8px;bottom:max(8px,env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;max-height:47vh;overflow:auto;overscroll-behavior:contain}
+.group{background:#111a19ed;border:1px solid #718071;border-radius:12px;padding:8px;min-width:0}
+.group h2{font-size:12px;margin:0 0 6px;color:#e8c879}
+.buttons{display:flex;flex-wrap:wrap;gap:5px}
+button{border:1px solid #7d8d7c;border-radius:8px;background:#293a32;color:#f4f4e9;padding:8px 10px;min-height:38px;font:600 12px system-ui;touch-action:manipulation}
+button:active{background:#52664f;transform:scale(.98)}button.primary{background:#a27c39;color:#111a19;border-color:#e4c27a}
+#resetCamera{pointer-events:auto}
+#error{color:#ffb5a8}
+@media(max-width:760px){#controls{grid-template-columns:repeat(2,minmax(0,1fr));max-height:48vh}.group{padding:7px}}
+@media(min-width:1000px){#controls{grid-template-columns:repeat(4,minmax(0,1fr));max-height:28vh}}
+</style>
+</head>
+<body>
+<canvas id="renderCanvas" aria-label="Taikurin Raksa, Senaatintorin työmaa"></canvas>
+<div id="top">
+ <section id="head" class="panel">
+  <div id="title">🧙 Taikurin Raksa · Senaatintori</div>
+  <div id="status">Ladataan työmaata…</div>
+  <div id="vehicleStatus"></div>
+  <div id="mapInfo"></div>
+  <div id="error" role="alert"></div>
+ </section>
+ <button id="resetCamera">Keskitä</button>
+</div>
+<div id="controls">
+ <section class="group"><h2>Taikuri ja auto</h2><div class="buttons">
+  <button id="enterCar" class="primary">Taikuri autoon</button><button id="exitCar">Poistu autosta</button>
+  <button data-drive="forward">Aja eteen</button><button data-drive="reverse">Peruuta</button><button data-drive="left">Vasen</button><button data-drive="right">Oikea</button><button data-drive="brake">Jarru</button>
+  <button id="homeTarget">Näytä koti</button>
+ </div></section>
+ <section class="group"><h2>8×8-monitoimiajoneuvo</h2><div class="buttons">
+  <button data-action="forward">Eteen</button><button data-action="reverse">Taakse</button><button data-action="left">Vasen</button><button data-action="right">Oikea</button>
+  <button data-action="disconnect" class="primary">Irrota / kytke</button><button data-action="supports">Tukijalat</button>
+  <button data-action="loaderUp">Kuormain ylös</button><button data-action="loaderDown">Kuormain alas</button>
+  <button data-action="scoop">Kauha maa</button><button data-action="dig">Kaivuri kaivaa</button>
+  <button data-action="liftUp">Nosta saksilava</button><button data-action="liftDown">Laske saksilava</button>
+  <button data-action="dump">Maa lavalle</button><button data-action="stone">Lastaa kivi</button>
+ </div></section>
+ <section class="group"><h2>Torin työmaa</h2><div class="buttons">
+  <button id="digGround" class="primary">Kaiva torin maata</button><button id="resetGround">Tasaa kaivanto</button>
+  <button id="serviceStall">Huolla valittua kojua</button><button id="clearSelection">Poista valinta</button>
+  <button id="resetMaterials">Palauta maa ja kivet</button>
+ </div><div id="targetInfo" style="font-size:11px;color:#c5d0c4;margin-top:5px">Napauta myyntikojua valitaksesi sen työmaakohteeksi.</div></section>
+</div>
+<script src="./models/attachment-d08a.js"></script>
+<script src="./models/d16zb-magician-model.js"></script>
+<script src="./models/d16v-magician.js"></script>
+<script src="./models/d16w-finger-joints.js"></script>
+<script src="./models/city-d06.js"></script>
+<script type="module" src="./taikurin-raksa01.mjs"></script>
+</body></html>

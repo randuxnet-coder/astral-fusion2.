@@ -1853,3 +1853,31 @@ Kierroksen 9 kohteet (ratikkalinjan jälkeen): kurjen paikka, kellon kiila, pila
 **Selaintarkistus tekemättä (pääagentti, vaatii pushin + previewn, puhelin pysty):** (1) oletustila puhdas 3D (vain joystick + valikkonappi + yhden rivin tila); (2) vetolaatikko aukeaa/sulkeutuu (nappi, pyyhkäisy alas, taustan napautus); ruudukko yhdellä näytöllä, kaikki napit ≥ 44 px, ryhmittely + näkyvyyssäännöt (Ratikka/Nosturi ilmestyvät paikan mukaan); (3) infopaneeli yhden rivin, avaus/sulkeminen napautuksella; (4) apuikkunan vaihto + suuntima yhä toimivat (painike + tuplanapautus canvasille/otsikkoon; napautus vain suuntima, pitkä painallus kävelee + kultainen rengas täyttyy); (5) nipistyszoom ei kadota mitään; (6) diag `swapped`/`compassDeg`/`bearingDeg`/`bearingDistM` muuttuvat `?diag=wizard`-tulosteessa; diag tiivistettynä ei peitä karttaa; (7) joystick ei jää minkään paneelin taakse; Taikuri-laatikon "–" tavoitettavissa; (8) veto katkaisee seurannan ("Vapaa kamera"); joystick peruuttaa kävelyn; (9) jatkossa: loitsu ajoitetulla kuvalla osoitusvaiheen aikana (0,4–1,0 s), valorivi yöllä etelästä, ohjaamo tikkailta (152, 68.28), olkapolettien muoto.
 
 **Avoimet:** loitsu/valorivi/ohjaamo/olkapoletit kuten ennen (ei tässä kierroksessa); `feature/apuikkuna-vaihto` odottaa yhä merge-päätöstä — tämä haara on sen päälle rakennettu yhdistelmä, ei korvaa sitä.
+
+
+## 2026-12-29 11:22 EET — ChatGPT — Taikurin Raksa
+
+**Projekti:** Astral / Senaatintori · erillinen työmaatila  
+**Haara:** `feature/taikurin-raksa01`  
+**Koodin head testijulkaisussa:** `ee349f3e5adffe095d12b94069a7e3ee5e304ef3`  
+**PR:** [#132 — Add Taikurin Raksa isolated Senaatintori worksite](https://github.com/randuxnet-coder/astral-fusion2./pull/132) (draft; base `feature/vehicle-8x8-test01`)  
+**Vercel Preview:** `dpl_9NCDbVNwCv2LkqrqEmTi8rfXx9ss`, URL https://astral-fusion2-alfa-c7z661pzp-randuxnet-4977.vercel.app/ — BUILDING, ei vielä selainkäyttöön hyväksytty.
+
+**Tehty lähdekoodiin:**
+- Astralin etusivulle lisätty `Taikurin Raksa` -kortti, reitti `/taikurin-raksa/`.
+- Erillinen Senaatintorin näkymä ilman Seikka-pelin UI:ta, pelaajia tai pistejärjestelmää.
+- Taikuri 3.0 ja nykyinen 8×8-työajoneuvomoduuli samaan kohtaukseen.
+- Torninosturin koko geometria siirretään vain tässä työmaatilan renderöinnissä torin luoteiskulmaan (alkuperäinen karttalähde ei muutu).
+- Myyntikojut ovat valittavia huoltokohteita.
+- Torin keskelle lisätty visuaalinen kaivettava maapohjan testialue.
+- Olemassa oleva Taikurin roadster, autoon nousu/poistuminen ja käsiohjattu ajo; kaupungin reunalle lisätty kodin kohdemerkki.
+- Työmaan build/publish-skripti lisätty Vercel Preview -rakennusketjuun.
+
+**Ei vielä varmennettu / rajaukset:**
+- Vercel build on kesken; selaimen ja Androidin toiminta ei ole testattu.
+- Kaivanto on tällä hetkellä visuaalinen maapohjatesti, ei maa-aineksen fysikaalinen simulaatio.
+- Kojun huoltotoiminto merkitsee kohteen huollettavaksi; purku-/korjausfysiikka puuttuu.
+- Koti on merkitty kohteena; automaattista reititystä tai kodin rakennuksen viimeisteltyä mallia ei ole vahvistettu.
+- Torninosturin uusi paikka on tämän näkymän paikallinen koordinaattimuunnos; alkuperäinen kartta ja muut Astral-näkymät pysyvät ennallaan.
+
+**Julkaisurajat:** Vain Vercel Hobby Preview. Ei tuotantoaliasta, tuotantohaaraa tai tuotantodeploymentia muutettu. PR jätetty luonnokseksi, ei yhdistetty.
