@@ -101,7 +101,7 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
   box("cab-side-window-right",cab,.05,.68,1.12,.75,.68,0,glass);
 
   // Five-section telescopic handler boom: one fixed outer shell and four nested extensions.
-  const loader = node("front-telescopic-boom-pivot",front,0,1.42,2.15);
+  const loader = node("front-telescopic-boom-pivot",front,0,1.42,-.75);
   const loaderOuter = node("front-telescopic-boom-outer",loader,0,0,0);
   box("front-boom-outer-shell",loaderOuter,.72,.58,3.25,0,0,1.48,paint);
   box("front-boom-wear-plate-left",loaderOuter,.08,.62,2.9,-.39,0,1.48,dark);
@@ -217,7 +217,13 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
   cyl("excavator-bucket-joint-pin",bucket,.22,.98,0,.03,-.02,yellow).rotation.z=Math.PI/2;
 
   // Spherical centre coupling; rear frame pivots in yaw, pitch and roll.
-  const coupling = node("disconnectable-central-coupling",articulation,0,1.0,0);
+  // The spherical joint sits above the rear axle-line chassis deck so it stays visible.
+  const coupling = node("disconnectable-central-coupling",articulation,0,1.65,0);
+  // Twin fixed draw arms bridge the front frame to the ball joint at the rear module axle line.
+  const frontCouplingArms=node("front-coupling-draw-arms",front,0,1.65,-3.04);
+  for(const x of [-.68,.68]){
+    box("front-coupling-draw-arm",frontCouplingArms,.18,.22,1.48,x,0,0,steel);
+  }
   const jointBall=B.MeshBuilder.CreateSphere("coupling-spherical-joint",{diameter:.82,segments:20},scene);
   jointBall.parent=coupling;jointBall.material=yellow;
   const couplingSocket=B.MeshBuilder.CreateTorus("coupling-joint-socket",{diameter:1.04,thickness:.12,tessellation:24},scene);
