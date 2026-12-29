@@ -128,18 +128,20 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
   // Rear scissor lift: eight X stages, rotating deck, 12 m nominal travel.
   const liftBase = node("scissor-lift-base",rear,0,1.55,.8);
   box("scissor-base-frame",liftBase,2.45,.22,2.65,0,0,0,dark);
+  // The bearing sits between the fixed lift base and the complete rotating
+  // scissor assembly, so the crossed arms and the deck turn together.
+  cyl("platform-bearing",liftBase,1.6,.24,0,.12,0,steel);
+  const platformTurn = node("rotating-platform-turntable",liftBase,0,.24,0);
   const stages = [];
   const stageCount = 8, beamLength = 2.8;
   for(let i=0;i<stageCount;i++){
     const pair = [
-      bar("scissor-stage-"+i+"-a",liftBase,beamLength,.12,0,0,0,.2,steel),
-      bar("scissor-stage-"+i+"-b",liftBase,beamLength,.12,0,0,0,-.2,steel)
+      bar("scissor-stage-"+i+"-a",platformTurn,beamLength,.12,0,0,0,.2,steel),
+      bar("scissor-stage-"+i+"-b",platformTurn,beamLength,.12,0,0,0,-.2,steel)
     ];
     stages.push(pair);
   }
-  const platformTurn = node("rotating-platform-turntable",liftBase,0,.12,0);
-  cyl("platform-bearing",platformTurn,1.6,.24,0,0,0,steel);
-  // The deck sits on a separate tipping hinge, above the rotating turntable.
+  // The deck sits on a separate tipping hinge, above the rotating scissor stack.
   const platformTip = node("scissor-platform-tipping-hinge",platformTurn,0,.2,0);
   const platform = node("scissor-platform",platformTip,0,0,0);
   roundedBox("platform-deck",platform,2.8,.18,2.45,0,0,0,paint,.065);
