@@ -253,11 +253,11 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
     box("grapple-crosshead",tool,1.5,.18,.2,0,-.02,.08,steel);
     const jaws=[];
     for(const side of [-1,1]){
-      const arm=node("grapple-arm",tool,side*.48,-.16,.22);
+      const arm=node("grapple-arm",tool,side*.36,-.16,.22);
       jaws.push({node:arm,side});
       box("grapple-arm-upper",arm,.18,.68,.2,0,-.3,.05,steel).rotation.x=side*.16;
-      box("grapple-curved-jaw",arm,.2,.62,.22,side*.12,-.72,.28,steel).rotation.x=-side*.48;
-      box("grapple-tooth",arm,.22,.16,.28,side*.22,-1.0,.48,yellow).rotation.x=-side*.48;
+      box("grapple-curved-jaw",arm,.2,.62,.22,-side*.16,-.72,.28,steel).rotation.x=-side*.48;
+      box("grapple-tooth",arm,.22,.16,.28,-side*.28,-1.0,.48,yellow).rotation.x=-side*.48;
       cyl("grapple-pivot",arm,.2,.28,0,.02,0,dark).rotation.z=Math.PI/2;
     }
     return {root:tool,jaws};
