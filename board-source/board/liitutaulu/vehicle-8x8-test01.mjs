@@ -374,8 +374,9 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
   function isBucketTool(type){return type==="frontBucket"||type==="rearBucket";}
   function nextToolType(current,station){
     const order=station==="front"?["frontBucket","rearBucket","grapple","forks"]:["rearBucket","frontBucket","grapple","forks"];
-    const index=order.indexOf(current);
-    return order[(index+1+order.length)%order.length];
+    const available=order.filter(type=>state.connected||!state.toolOwners[type]||state.toolOwners[type]===station);
+    const index=available.indexOf(current);
+    return available.length?available[(Math.max(0,index)+1)%available.length]:current;
   }
   async function parkCurrentTool(station){
     const current=state.activeTools[station];
@@ -405,6 +406,7 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
     if(Math.abs(state.platformTilt)>.06||Math.abs(state.platformYaw)>.08||state.platformExtension>.08)return {ok:false,reason:"platform-not-home"};
     const current=state.activeTools[station]||defaultBucket[station];
     const target=nextToolType(current,station);
+    if(target===current)return {ok:false,reason:"no-other-tools"};
     const targetOwner=state.toolOwners[target];
     if(!state.connected&&(station==="front"||(targetOwner&&targetOwner!==station)))return {ok:false,reason:"modules-separated"};
     state.toolSwitching=true;
