@@ -219,7 +219,7 @@ try {
   const frontControls=document.querySelector("#frontControls");
   const centerStick=document.querySelector("#diggerRototiltStick");
   const toolCycleButton=document.querySelector("#toolCycleButton");
-  const toolNames={bucket:"KAUHA",grapple:"KOURA",forks:"TRUKKIPIIKIT"};
+  const toolNames={frontBucket:"ETUKAUHA",rearBucket:"KAIVURIKAUHA",grapple:"KOURA",forks:"TRUKKIPIIKIT",none:"EI TYÖLAITETTA"};
   function refreshToolButton(message){
     const info=vehicle.getWorkToolInfo(selectedStation);
     toolCycleButton.textContent=message||("TYÖLAITE: "+toolNames[info.tool]);
