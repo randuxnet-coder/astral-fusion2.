@@ -51,10 +51,10 @@ for(const bucket of batched.buckets){
 const model={A08a:window.AstralAttachmentD08a,D16ZB:window.AstralMagicianModelD16ZB,D16W:window.AstralMagicianHandsD16W,D16V:window.AstralMagicianD16V,City:window.AstralCity};
 if(!model.A08a||!model.D16ZB||!model.D16W||!model.D16V||!model.City)throw new Error("Taikurin mallikirjasto ei latautunut.");
 const parts=buildTaikuri30(model);
+const materialCache=new Map();
 const wizard=createWizardRenderer(Babylon,scene,model,(color)=>{
   const key=color||"#888888";if(!materialCache.has(key)){const m=new Babylon.StandardMaterial("wizard-mat-"+materialCache.size,scene);m.diffuseColor=Babylon.Color3.FromHexString(key);m.specularColor=new Babylon.Color3(.05,.05,.05);materialCache.set(key,m);}return materialCache.get(key);
 },parts.wizard,{hatRing:true});
-const materialCache=new Map();
 wizard.root.position.set(-4,0,0);wizard.root.rotation.y=Math.PI;wizard.sync(parts.wizard);
 
 // 8×8-työkone ja avoin roadster. Molemmat ovat työmaalla, eivät pelin ajoneuvoja.
