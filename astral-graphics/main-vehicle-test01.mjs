@@ -16,6 +16,7 @@ const core=await createAstralGraphicsCore({
 });
 const scene=core.createScene({id:"vehicle-test01"});
 const view=createSenaatintoriGraphicsScene(Babylon,core.engine,canvas,scene);
+scene.activeCamera=view.camera;
 view.camera.target=new Babylon.Vector3(-3,5,-2);
 view.camera.radius=66;
 view.camera.lowerRadiusLimit=18;
