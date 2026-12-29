@@ -156,14 +156,24 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
   const dipper = node("excavator-dipper-pivot",digBoom,0,1.8,1.55);
   cyl("excavator-boom-dipper-pin",digBoom,.3,.92,0,1.8,1.55,yellow).rotation.z=Math.PI/2;
   bar("excavator-dipper",dipper,1.62,.24,0,-.81,1.45,.35,paint);
-  const bucket = node("excavator-bucket-pivot",dipper,0,-1.62,1.45);
-  // A real open excavator bucket: curved-looking back, floor and two cheeks.
-  // The mouth faces forward; no solid cube and no broad yellow face plate.
+  // Rototilt stack: fixed adapter, continuous rotary head, then independent tilt yoke.
+  // The bucket curl remains its own final joint below the rototilt.
+  const rototiltBase = node("excavator-rototilt-base",dipper,0,-1.62,1.45);
+  cyl("excavator-rototilt-fixed-collar",rototiltBase,.78,.2,0,0,0,dark);
+  cyl("excavator-rototilt-bearing",rototiltBase,.64,.16,0,-.14,0,yellow);
+  const rototiltRotor = node("excavator-rototilt-rotor",rototiltBase,0,-.23,0);
+  cyl("excavator-rototilt-rotary-housing",rototiltRotor,.7,.24,0,0,0,steel);
+  const rototiltTilt = node("excavator-rototilt-tilt-pivot",rototiltRotor,0,-.13,0);
+  // Cross-pin and twin yoke cheeks make the tilt axis visible.
+  cyl("excavator-rototilt-tilt-pin",rototiltTilt,.2,1.02,0,0,0,yellow).rotation.z=Math.PI/2;
+  box("excavator-rototilt-yoke-left",rototiltTilt,.13,.42,.3,-.48,-.02,0,dark);
+  box("excavator-rototilt-yoke-right",rototiltTilt,.13,.42,.3,.48,-.02,0,dark);
+  const bucket = node("excavator-bucket-pivot",rototiltTilt,0,0,0);
+  // A real open excavator bucket: back, floor, cheeks and a narrow toothed edge.
   box("excavator-bucket-back",bucket,.86,.54,.11,0,-.12,.02,steel);
   box("excavator-bucket-floor",bucket,.86,.11,.72,0,-.39,.36,steel);
   box("excavator-bucket-left-cheek",bucket,.11,.48,.68,-.39,-.19,.34,steel);
   box("excavator-bucket-right-cheek",bucket,.11,.48,.68,.39,-.19,.34,steel);
-  // Narrow steel cutting edge with individual teeth.
   box("excavator-bucket-cutting-edge",bucket,.9,.09,.13,0,-.43,.73,dark);
   for(let i=0;i<5;i++){
     const tooth= B.MeshBuilder.CreateBox("excavator-bucket-tooth-"+i,{width:.105,height:.12,depth:.19},scene);
@@ -194,7 +204,7 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
   const cargo = [];
   const cargoRoot = node("platform-test-cargo",platform,0,.18,0);
 
-  const state={connected:true,supports:false,lift:0,platformYaw:0,cabYaw:0,loaderAngle:-.25,bucketAngle:0,diggerYaw:0,diggerBoom:-.5,diggerArm:.35,diggerBucket:0,loaded:0,cargoCount:0,frontPos:{x:0,z:0},rearPos:{x:0,z:0}};
+  const state={connected:true,supports:false,lift:0,platformYaw:0,cabYaw:0,loaderAngle:-.25,bucketAngle:0,diggerYaw:0,diggerBoom:-.5,diggerArm:.35,diggerBucket:0,rototiltRotation:0,rototiltTilt:0,loaded:0,cargoCount:0,frontPos:{x:0,z:0},rearPos:{x:0,z:0}};
   function updateLift(){
     const total=.1+state.lift;
     const step=total/stageCount;
@@ -254,6 +264,8 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
   function moveDiggerBoom(delta){if(!state.supports)return false;state.diggerBoom=Math.max(-1.35,Math.min(1.05,state.diggerBoom+delta));digBoom.rotation.x=state.diggerBoom;return state.diggerBoom;}
   function moveDiggerArm(delta){if(!state.supports)return false;state.diggerArm=Math.max(-1.25,Math.min(1.25,state.diggerArm+delta));dipper.rotation.x=state.diggerArm;return state.diggerArm;}
   function moveDiggerBucket(delta){if(!state.supports)return false;state.diggerBucket=Math.max(-1.65,Math.min(1.65,state.diggerBucket+delta));bucket.rotation.x=state.diggerBucket;return state.diggerBucket;}
+  function rotateDiggerRototilt(delta){if(!state.supports)return false;state.rototiltRotation+=delta;rototiltRotor.rotation.y=state.rototiltRotation;return state.rototiltRotation;}
+  function tiltDiggerRototilt(delta){if(!state.supports)return false;state.rototiltTilt=Math.max(-.78,Math.min(.78,state.rototiltTilt+delta));rototiltTilt.rotation.z=state.rototiltTilt;return state.rototiltTilt;}
   function scoopEarth(){
     if(!earth||!state.supports||state.loaded>=3.5)return false;
     const amount=Math.min(.65,3.5-state.loaded);
@@ -283,7 +295,7 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
   }
   updateLift();
   return Object.freeze({
-    root,front,rear,state,spec:VEHICLE_8X8_TEST01_SPEC,drive,driveRear,turn,turnRear,toggleDisconnect,setSupports,setRearSupports,lift,rotatePlatform,rotateCab,moveLoader,tiltLoaderBucket,rotateDigger,moveDiggerBoom,moveDiggerArm,moveDiggerBucket,scoopEarth,excavateEarth,dumpToPlatform,loadStone,resetMaterials,
+    root,front,rear,state,spec:VEHICLE_8X8_TEST01_SPEC,drive,driveRear,turn,turnRear,toggleDisconnect,setSupports,setRearSupports,lift,rotatePlatform,rotateCab,moveLoader,tiltLoaderBucket,rotateDigger,moveDiggerBoom,moveDiggerArm,moveDiggerBucket,rotateDiggerRototilt,tiltDiggerRototilt,scoopEarth,excavateEarth,dumpToPlatform,loadStone,resetMaterials,
     dispose(){root.dispose();dirtHeap?.dispose();stonePile?.dispose();pallet?.dispose();},
   });
 }
