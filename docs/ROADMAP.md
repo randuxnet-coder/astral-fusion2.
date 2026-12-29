@@ -191,3 +191,36 @@ Tämä sääntö koskee kaikkia tämän tiekartan sisältötehtäviä, erityises
 - Torninosturin sijainti muunnetaan vain tämän näkymän renderöinnissä. Kartan lähdedataa ei muuteta.
 - Vercel Preview `dpl_9NCDbVNwCv2LkqrqEmTi8rfXx9ss` on BUILDING commitilla `ee349f3e5adffe095d12b94069a7e3ee5e304ef3`; selaintesti ja Android-testi ovat tekemättä. Ei tuotantojulkaisua.
 - Ensimmäisen vaiheen kaivanto on visuaalinen korkeuspintatesti, kojujen huolto on valintamerkintä ja koti on kohdemerkki. Maa-aineksen fysiikka, kojun purku/korjaus, realistinen ajoreititys ja ajoneuvon kuormitusfysiikka vaativat omat toteutus- ja hyväksyntävaiheensa.
+
+## 13. Taikurin Kaivuri — keskinivelen ja työvalojen suunnittelupäätökset (2026-12-29)
+
+**Tila: suunnittelussa hyväksytty, ei vielä toteutettu koodiin.** Tämä osio kirjaa käyttäjän hyväksymät toimintaperiaatteet jatkototeutusta varten. Se ei muuta tuotantoa, ajoneuvon nykyistä ohjausta eikä olemassa olevia moduulien yhdistämissääntöjä.
+
+### 13.1 Törmäykseen perustuva kuppi–pallonivel
+
+- Liitos on näkyvä, mekaaninen kuppi–pallonivel ajoneuvon etu- ja takamoduulin keskilinjalla, nykyisessä tarkoitetussa nivelpisteessä.
+- Etumoduulissa on näkyvä teräspallo ja lyhyt kiinnitysvarsi. Takamoduulissa on avoin, hieman levenevä vastaanottava kuppi/ohjaussuu.
+- Liitoksen muodostuminen käynnistyy fyysisestä törmäyksestä pallon ja kupin ohjausgeometrian välillä. Pelkkä läheisyys ei yhdistä moduuleja; nykyisiä yhdistämisen etäisyys- ja muita sääntöjä ei muuteta tämän suunnittelupäätöksen perusteella.
+- Kupin suu ohjaa palloa sisään. Törmäyksen jälkeen näytetään pieni, selkeä asettumisliike, jossa pallo solahtaa kupin pohjalle.
+- Lukitus tehdään kupin ympärille sulkeutuvalla näkyvällä lukituskauluksella. Kaulus estää palloa irtoamasta, mutta ei purista palloa jäykäksi eikä estä nivelen monisuuntaista liikkumista.
+- Automaattinen kohdistus saa liikuttaa myös etu- ja takamoduulia hieman törmäyksen jälkeen. Se voi korjata rajatun pienen sivuttais-, korkeus- ja kulmavirheen, jotta pallo asettuu kuppiin; lopullinen hienosäätö tehdään automaattisesti.
+- Kohdistus on paikallinen ja hallittu, törmäyksestä käynnistyvä liike: ei teleporttausta eikä moduulien etäyhdistämistä. Jos virhe on liian suuri, pallo ei asetu eikä kaulus lukitu.
+- Lukituskaulus sulkeutuu vasta, kun pallo on oikein kupissa. Valmiin nivelen on säilytettävä suunniteltu nivelvapaus.
+- Toteutuksessa on säilytettävä moduulien nykyiset muut liikeradat, ohjaus ja toimivat hallintalaitteet.
+
+### 13.2 Valojen käyttöliittymä ja liikkeeseen seuraavat työvalot
+
+- Käyttöliittymässä on yksi kompakti valopainike, josta valitaan kolme tilaa: **Pois**, **Ajovalot** ja **Työvalot**.
+- Ajovalot-tila käyttää ajoneuvon ajoon tarkoitettuja etu- ja takavaloja. Työvalot-tila sisältää ajovalot sekä työalueen valot. Pois sammuttaa nämä valoryhmät.
+- Työvalojen suuntaus seuraa puomin ja kauhan liikettä: valokeila kääntyy aktiivisen työalueen mukana ja mukautuu kauhan kallistukseen.
+- Vastaava työalueen valaistus seuraa kulloinkin aktiivista etu- tai takatyölaitetta; myös koura- ja haarukkavarusteen vaihto huomioidaan.
+- Valojen sijoittelun tulee näyttää mekaanisesti uskottavalta (ohjaamon/katon alue, rungon kulmat sekä työlaite-/puomialue). Käyttöliittymään ei lisätä ylimääräisiä tietopaneeleja tai pysyviä selitteitä.
+
+### 13.3 Toteutuksen hyväksyntäportti
+
+- Toteuta ensin rajattu nivelmekaniikka ja visuaalinen kytkentäsekvenssi erillisessä kehitysvaiheessa.
+- Testaa törmäys eri pienillä kohdistusvirheillä, hyväksytyn korjausalueen raja, liian suuren virheen hylkäys, kauluksen lukittuminen sekä nivelen liikkumisvapaus.
+- Varmista, ettei moduulien kohdistus riko ajoneuvon ajettavuutta, muita niveliä, työlaitteita tai nykyisiä ohjaimia.
+- Testaa valotilat ja varmista työvalojen seuranta puomin, kauhan ja vaihdettavien työlaitteiden mukana.
+- Älä merkitse ominaisuuksia valmiiksi tai hyväksytyiksi ennen selaimessa tehtyä toimintatestiä ja käyttäjän hyväksyntää. Tuotantoon vienti vaatii erillisen hyväksynnän.
+
