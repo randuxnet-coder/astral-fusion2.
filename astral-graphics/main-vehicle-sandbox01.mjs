@@ -163,6 +163,21 @@ try {
   });
   refreshCenterMode();
 
+  // The compact blade-height slider is separate from the joysticks and does
+  // not capture or change any other operator input.
+  const dozerHeightSlider=document.querySelector("#dozerHeightSlider");
+  const dozerHeightValue=document.querySelector("#dozerHeightValue");
+  function updateDozerHeight(){
+    const normalized=Number(dozerHeightSlider.value)/100;
+    const height=.58+normalized*.97;
+    vehicle.setDozerHeight(height);
+    dozerHeightValue.textContent=normalized<.34?"ALHAALLA":normalized>.72?"YLHÄÄLLÄ":"KESKELLÄ";
+  }
+  dozerHeightSlider.addEventListener("input",updateDozerHeight);
+  dozerHeightSlider.addEventListener("pointerdown",event=>event.stopPropagation());
+  dozerHeightSlider.addEventListener("touchstart",event=>event.stopPropagation(),{passive:true});
+  updateDozerHeight();
+
   const couplingButton=document.querySelector("#couplingButton");
   let selectedStation="rear";
   function refreshDriveState(){
@@ -215,6 +230,7 @@ try {
     frontControls.hidden=rearSelected;
     stationNotice.hidden=rearSelected;
     centerStick.hidden=false;
+    dozerHeightSlider.parentElement.hidden=!rearSelected;
     centerModeButton.hidden=!rearSelected;
     document.body.classList.toggle("front-station",!rearSelected);
     centerStick.setAttribute("aria-label",rearSelected
