@@ -88,7 +88,9 @@ document.querySelectorAll("[data-action]").forEach(button=>{
   button.addEventListener("click",()=>{
     const result=actions[button.dataset.action]?.();
     let message=button.dataset.label||button.textContent.trim();
-    if(result===false)message+=" · ei kuormaa / raja saavutettu";
+    if(button.dataset.action==="supports")message=result===null?"Tukijalat: nostoa tai kuormaa ei voi vielä purkaa":result?"Kaikki 6 tukijalkaa laskettu":"Kaikki 6 tukijalkaa nostettu";
+    else if(button.dataset.action==="disconnect")message=result===null?"Turvalukitus estää moduulien irrotuksen":"Moduulit "+(result?"kytketty":"erotettu");
+    else if(result===false)message+=" · turvaraja estää tai materiaalia ei ole";
     updateStatus(message);
   });
 });
