@@ -120,9 +120,13 @@ test("loader and excavator moving members form continuous parented joint chains"
     assert.ok(Math.abs(dipperLink.rotation.z)<1e-9,"dipper swings in the YZ plane");
     assert.equal(parentOf("excavator-rototilt-rotor"),rototiltBase);
     const rototiltRotor=scene.getTransformNodeByName("excavator-rototilt-rotor");
-    assert.ok(Math.abs(rototiltBase.rotation.z-Math.PI)<1e-9,"the complete rototilt is rolled 180 degrees upright in its mounting");
-    assert.ok(Math.abs(rototiltRotor.rotation.x)<1e-9&&Math.abs(rototiltRotor.rotation.y)<1e-9,"rotary head has no compensating flip; the whole device is correctly mounted");
+    assert.ok(Math.abs(rototiltBase.rotation.x)<1e-9&&Math.abs(rototiltBase.rotation.y)<1e-9&&Math.abs(rototiltBase.rotation.z)<1e-9,"rototilt base remains aligned with the dipper as in the known-working baseline");
+    assert.ok(Math.abs(rototiltRotor.rotation.y-Math.PI)<1e-9,"the 180-degree working-direction offset belongs to the rotary head, not the complete device");
     const totalDipperPitch=vehicle.state.diggerArm+Math.atan2(dipperDz,dipperDy);
+    vehicle.rotateDiggerRototilt(.25);
+    assert.ok(Math.abs(rototiltRotor.rotation.y-(Math.PI+.25))<1e-9,"rotary control preserves the baseline half-turn offset");
+    vehicle.tiltDiggerRototilt(.2);
+    assert.ok(Math.abs(scene.getTransformNodeByName("excavator-rototilt-tilt-pivot").rotation.z-.2)<1e-9,"tilt control remains on the independent yoke hinge");
     rototiltBase.computeWorldMatrix(true);
     const rototiltUp=rototiltBase.getDirection(new Babylon.Vector3(0,1,0));
     const rototiltForward=rototiltBase.getDirection(new Babylon.Vector3(0,0,1));
