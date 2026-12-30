@@ -171,7 +171,7 @@ try {
   soilMaterial.specularColor=new Babylon.Color3(.025,.025,.025);
   const soilLoads={front:0,rear:0};
   const soilPayloads={front:null,rear:null};
-  const soilLastPoints={dozer:null};
+  const soilLastPoints={dozer:null,front:null,rear:null};
   function updateSoilPayload(station,tool){
     let payload=soilPayloads[station];
     if(!payload||payload.parent!==tool){
@@ -323,11 +323,13 @@ try {
       const down=tool.getDirection(gravelDown).normalize();
       const tip=tool.getAbsolutePosition().add(forward.scale(.58)).add(down.scale(.34));
       const surface=terrainHeightAt(tip.x,tip.z);
-      const bucketAngle=item.station==="front"?vehicle.state.bucketAngle:vehicle.state.diggerBucket;
-      if(tip.y<surface+1.05&&soilLoads[item.station]<2.8){
-        const depthRate=.42*Math.max(.2,Math.min(1.0,Math.abs(bucketAngle)+.25));
-        if(alterTerrain(tip.x,tip.z,1.35,-depthRate*dt)){
-          soilLoads[item.station]=Math.min(2.8,soilLoads[item.station]+.34*dt);
+      const previousTip=soilLastPoints[item.station];
+      const travel=previousTip?Math.min(.12,Babylon.Vector3.Distance(tip,previousTip)):0;
+      soilLastPoints[item.station]=tip.clone();
+      if(travel>.002&&tip.y<surface+1.05&&soilLoads[item.station]<2.8){
+        const cutDepth=Math.min(.045,travel*.45);
+        if(alterTerrain(tip.x,tip.z,1.35,-cutDepth)){
+          soilLoads[item.station]=Math.min(2.8,soilLoads[item.station]+cutDepth*2.8);
           updateSoilPayload(item.station,tool);
         }
       }
