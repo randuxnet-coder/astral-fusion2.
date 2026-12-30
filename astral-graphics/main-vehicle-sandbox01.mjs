@@ -789,7 +789,8 @@ try {
     // A movement beyond the tap threshold turns this gesture into camera control.
     if(autoGesture&&event.pointerId===autoGesture.id){
       const dx=event.clientX-autoGesture.x,dy=event.clientY-autoGesture.y;
-      if(Math.hypot(dx,dy)>9)autoGesture.moved=true;
+      const tapSlop=autoGesture.pointerType==="touch"?20:9;
+      if(Math.hypot(dx,dy)>tapSlop)autoGesture.moved=true;
     }
   }
   document.addEventListener("pointermove",updateAutoReticle,{capture:true,passive:true});
@@ -910,13 +911,16 @@ try {
     const target=event.target?.id||event.target?.tagName||"unknown";
     debugPick("PAINALLUS\n"+event.pointerType+" id="+event.pointerId+" target="+target+" canvas="+inside+"\nclient="+event.clientX.toFixed(1)+","+event.clientY.toFixed(1));
   },{capture:true});
-  canvas.addEventListener("pointerdown",event=>{
-    if(!autoMode||(autoState!=="idle"&&autoState!=="drop")||event.target!==canvas)return;
+  document.addEventListener("pointerdown",event=>{
+    if(!autoMode||(autoState!=="idle"&&autoState!=="drop"))return;
+    // Use canvas geometry rather than event.target: transparent overlays and
+    // pointer retargeting can make a real canvas touch appear to target a child.
+    if(event.target?.closest?.("button,a,input,select,textarea,[role=button],.joystick,.control-pad"))return;
     const rect=canvas.getBoundingClientRect();
     if(event.clientX<rect.left||event.clientX>rect.right||event.clientY<rect.top||event.clientY>rect.bottom)return;
-    autoGesture={id:event.pointerId,x:event.clientX,y:event.clientY,moved:false};
+    autoGesture={id:event.pointerId,x:event.clientX,y:event.clientY,moved:false,pointerType:event.pointerType};
     updateAutoReticle(event);
-    // Deliberately do not cancel or stop this event: camera controls need it.
+    // Do not cancel or stop this event: Babylon camera controls need it.
   },{capture:true});
   ground.isPickable=true;
   const autoForward=new Babylon.Vector3(0,0,1);
