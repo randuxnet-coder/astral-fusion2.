@@ -808,7 +808,8 @@ try {
   }
   function autoWorkStep(dt){
     const info=vehicle.getWorkToolInfo(selectedStation);
-    if(info.switching||info.tool==="none")return;
+    if(info.switching)return;
+    if(info.tool==="none"){stopAutoToManual();autoStatus.textContent="Valitulla moduulilla ei ole työkalua";return;}
     if(selectedStation==="rear"){
       if(!vehicle.state.rearSupports)vehicle.setRearSupports(true);
       // A repeated, bounded digging/picking stroke using the same joint actuators
@@ -841,8 +842,13 @@ try {
     if(info.tool==="frontBucket")vehicle.tiltLoaderBucket(.72*dt);
     else if(info.tool==="rearBucket")vehicle.moveDiggerBucket(.72*dt);
     else if(info.tool==="grapple")vehicle.setWorkToolAdjustment(selectedStation,.95);
-    // Forks retain their load until a later release/drop implementation is available.
-    if(info.tool==="forks")return false;
+    if(info.tool==="forks"){
+      const tool=vehicle.getWorkToolNode(selectedStation);
+      if(!tool)return false;
+      for(const stone of gravel){
+        if(stone.carried&&stone.carrierStation===selectedStation)releaseGravelStone(stone,tool);
+      }
+    }
     return !autoHasLoad();
   }
   scene.onBeforeRenderObservable.add(()=>{
