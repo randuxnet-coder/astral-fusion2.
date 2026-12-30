@@ -35,6 +35,11 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#aeb8b7}
 .joystick{position:fixed;bottom:max(18px,env(safe-area-inset-bottom));z-index:7;width:116px;height:116px;border:1px solid #ffffff80;border-radius:50%;background:radial-gradient(circle,#40504dce 0%,#182321c9 72%);box-shadow:0 4px 18px #0005;touch-action:none;user-select:none;display:flex;align-items:center;justify-content:center;color:#fff;font:10px/1 system-ui,sans-serif;letter-spacing:.06em}
 #diggerLeftStick{left:max(16px,env(safe-area-inset-left))}
 #diggerRightStick{right:max(16px,env(safe-area-inset-right))}
+/* Compact extension joystick sits directly over the centre of the large right joystick. */
+#diggerExtensionStick{right:calc(max(16px,env(safe-area-inset-right)) + 24px);bottom:calc(max(18px,env(safe-area-inset-bottom)) + 24px);z-index:8;width:68px;height:68px;border-color:#fff;background:radial-gradient(circle,#6a7774f2 0%,#182321f2 76%);box-shadow:0 2px 10px #0008}
+#diggerExtensionStick .joystick-knob{width:28px;height:28px}
+#diggerExtensionStick:before{height:74%;top:13%}
+#diggerExtensionStick:after{width:74%;left:13%}
 #diggerRototiltStick{left:50%;bottom:max(76px,calc(env(safe-area-inset-bottom) + 76px));transform:translateX(-50%);width:82px;height:82px;background:radial-gradient(circle,#53615ece 0%,#182321e8 72%)}
 #diggerRototiltStick .joystick-knob{width:30px;height:30px}
 /* Front station: one small central joystick combines cab slew and bucket tilt. */
@@ -78,6 +83,9 @@ body.front-station #attachmentControl{bottom:max(112px,calc(env(safe-area-inset-
 </div>
 <div id="diggerRightStick" class="joystick" role="application" aria-label="Kaivinkoneen oikea joystick: puomi ja kauha">
   <span class="joystick-label">PUOMI / KAUHA</span><span class="joystick-knob"></span>
+</div>
+<div id="diggerExtensionStick" class="joystick" role="application" aria-label="Pieni jatkejoystick: oikealle pääpuomin jatke ulos, ylös toisen puomin jatke ulos; vasemmalle ja alas sisään">
+  <span class="joystick-knob"></span>
 </div>
 </div>
 <div id="frontControls" hidden aria-label="Etupään ohjaimet">
