@@ -109,6 +109,7 @@ test("loader and excavator moving members form continuous parented joint chains"
     assert.ok(Math.abs(dipperLink.rotation.z)<1e-9,"dipper swings in the YZ plane");
     assert.equal(parentOf("excavator-rototilt-rotor"),scene.getTransformNodeByName("excavator-rototilt-base"));
     assert.ok(Math.abs(scene.getTransformNodeByName("excavator-rototilt-rotor").rotation.y-Math.PI)<1e-9,"rototilt starts turned 180 degrees");
+    vehicle.setRearSupports(true);
     assert.equal(vehicle.extendDiggerBoom(.5),.5);
     assert.equal(vehicle.extendDiggerArm(.5),.5);
     assert.ok(scene.getTransformNodeByName("excavator-dipper-pivot").position.y>0,"main boom extension moves the dipper hinge");
