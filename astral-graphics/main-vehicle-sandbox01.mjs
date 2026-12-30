@@ -988,35 +988,81 @@ try {
       return soilLoads[selectedStation]>=soilCapacities[selectedStation]*.94;
     return gravel.some(s=>s.carried&&s.carrierStation===selectedStation);
   }
+  let autoTerrainContact=false;
+  function autoBucketTip(station){
+    const tool=vehicle.getWorkToolNode(station);
+    if(!tool)return null;
+    tool.computeWorldMatrix(true);
+    const forward=tool.getDirection(gravelForward).normalize();
+    const down=tool.getDirection(gravelDown).normalize();
+    return tool.getAbsolutePosition().add(forward.scale(.58)).add(down.scale(.34));
+  }
+  function autoApplyTerrainLimited(station,actions,maxDepth){
+    const before=autoBucketTip(station);
+    for(const action of actions)action.apply();
+    const after=autoBucketTip(station);
+    if(!before||!after)return true;
+    const surface=terrainHeightAt(after.x,after.z);
+    const penetration=surface-after.y;
+    if(penetration<=maxDepth+.015){
+      autoTerrainContact=penetration>.025;
+      return true;
+    }
+    // Reject the complete joint update when the bucket would pass its
+    // geometric penetration limit. Then move the same actuators in reverse
+    // to lift the tool clear; no teleportation or direct pose assignment.
+    for(let i=actions.length-1;i>=0;i--)actions[i].undo();
+    for(const action of actions)if(action.lift)action.lift();
+    autoTerrainContact=true;
+    autoStatus.textContent="Maastokosketus · kauhaa nostetaan";
+    return false;
+  }
   function autoWorkStep(dt){
     const info=vehicle.getWorkToolInfo(selectedStation);
     if(info.switching)return;
     if(info.tool==="none"){stopAutoToManual();autoStatus.textContent="Valitulla moduulilla ei ole työkalua";return;}
     if(selectedStation==="rear"){
       if(!vehicle.state.rearSupports)vehicle.setRearSupports(true);
-      // A repeated, bounded digging/picking stroke using the same joint actuators
-      // and limits as the manual controls.
-      const phase=(autoElapsed%4.8);
-      const direction=phase<2.4?1:-1;
-      vehicle.rotateDigger(direction*.12*dt);
-      vehicle.moveDiggerBoom((phase<2.4?-.24:.20)*dt);
-      vehicle.moveDiggerArm((phase<2.4?.30:-.24)*dt);
-      if(info.tool==="rearBucket")vehicle.moveDiggerBucket((phase<2.4?.34:-.30)*dt);
-      else if(info.tool==="grapple"){
-        vehicle.setWorkToolAdjustment("rear",phase<2.4?.08:.72);
-      }else if(info.tool==="forks"){
-        vehicle.setWorkToolAdjustment("rear",.5);
+      const phase=autoElapsed%4.8;
+      const lowering=phase<2.4;
+      const turn=(lowering?1:-1)*.12*dt;
+      const boom=(lowering?-.24:.20)*dt;
+      const arm=(lowering?.30:-.24)*dt;
+      const bucket=info.tool==="rearBucket"?(lowering?.34:-.30)*dt:0;
+      const actions=[
+        {apply:()=>vehicle.rotateDigger(turn),undo:()=>vehicle.rotateDigger(-turn)},
+        {apply:()=>vehicle.moveDiggerBoom(boom),undo:()=>vehicle.moveDiggerBoom(-boom),lift:()=>vehicle.moveDiggerBoom(Math.abs(boom)*1.5)},
+        {apply:()=>vehicle.moveDiggerArm(arm),undo:()=>vehicle.moveDiggerArm(-arm),lift:()=>vehicle.moveDiggerArm(-Math.sign(arm)*Math.abs(arm)*1.5)},
+        ...(info.tool==="rearBucket"?[{apply:()=>vehicle.moveDiggerBucket(bucket),undo:()=>vehicle.moveDiggerBucket(-bucket),lift:()=>vehicle.moveDiggerBucket(-Math.sign(bucket)*Math.abs(bucket)*1.5)}]:[])
+      ];
+      if(info.tool==="rearBucket"){
+        autoApplyTerrainLimited("rear",actions,.68);
+      }else{
+        for(const action of actions)action.apply();
+        if(info.tool==="grapple")vehicle.setWorkToolAdjustment("rear",lowering?.08:.72);
+        else if(info.tool==="forks")vehicle.setWorkToolAdjustment("rear",.5);
       }
     }else{
       if(!vehicle.state.frontSupports)vehicle.setFrontSupports(true);
-      const phase=(autoElapsed%3.8);
-      const direction=phase<1.9?1:-1;
-      vehicle.rotateCab(direction*.16*dt);
-      vehicle.moveLoader((phase<1.9?-.28:.22)*dt);
-      vehicle.extendLoader((phase<1.9?.20:-.16)*dt);
-      if(info.tool==="frontBucket")vehicle.tiltLoaderBucket((phase<1.9?.32:-.26)*dt);
-      else if(info.tool==="grapple")vehicle.setWorkToolAdjustment("front",phase<1.9?.08:.72);
-      else if(info.tool==="forks")vehicle.setWorkToolAdjustment("front",.5);
+      const phase=autoElapsed%3.8;
+      const lowering=phase<1.9;
+      const turn=(lowering?1:-1)*.16*dt;
+      const loader=(lowering?-.28:.22)*dt;
+      const extension=(lowering?.20:-.16)*dt;
+      const bucket=info.tool==="frontBucket"?(lowering?.32:-.26)*dt:0;
+      const actions=[
+        {apply:()=>vehicle.rotateCab(turn),undo:()=>vehicle.rotateCab(-turn)},
+        {apply:()=>vehicle.moveLoader(loader),undo:()=>vehicle.moveLoader(-loader),lift:()=>vehicle.moveLoader(Math.abs(loader)*1.5)},
+        {apply:()=>vehicle.extendLoader(extension),undo:()=>vehicle.extendLoader(-extension),lift:()=>vehicle.extendLoader(-Math.sign(extension)*Math.abs(extension)*1.5)},
+        ...(info.tool==="frontBucket"?[{apply:()=>vehicle.tiltLoaderBucket(bucket),undo:()=>vehicle.tiltLoaderBucket(-bucket),lift:()=>vehicle.tiltLoaderBucket(-Math.sign(bucket)*Math.abs(bucket)*1.5)}]:[])
+      ];
+      if(info.tool==="frontBucket"){
+        autoApplyTerrainLimited("front",actions,.88);
+      }else{
+        for(const action of actions)action.apply();
+        if(info.tool==="grapple")vehicle.setWorkToolAdjustment("front",lowering?.08:.72);
+        else if(info.tool==="forks")vehicle.setWorkToolAdjustment("front",.5);
+      }
     }
   }
   function autoUnload(dt){
