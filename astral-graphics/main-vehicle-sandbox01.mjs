@@ -743,6 +743,14 @@ try {
   let autoStatus=document.querySelector("#autoStatus");
   const autoButton=document.querySelector("#autoModeButton");
   const autoReticle=document.querySelector("#autoReticle");
+  const autoDebug=document.querySelector("#autoDebug");
+  const autoDebugEnabled=new URLSearchParams(window.location.search).get("pickDebug")==="1";
+  function debugPick(message){
+    if(!autoDebugEnabled)return;
+    autoDebug.hidden=false;
+    autoDebug.textContent=message;
+  }
+
   function refreshAutoUI(){
     autoButton.textContent=autoMode?"AUTOMAATTI":"MANUAALI";
     autoButton.setAttribute("aria-pressed",String(autoMode));
@@ -790,6 +798,7 @@ try {
     if(!gesture||event.pointerId!==gesture.id)return;
     autoGesture=null;
     // A short tap selects; a drag belongs exclusively to the camera.
+    if(autoDebugEnabled)debugPick("VAPAUTUS\\n"+event.pointerType+" moved="+gesture.moved+" point="+event.clientX.toFixed(1)+","+event.clientY.toFixed(1)+"\\nstate="+autoState);
     if(!gesture.moved&&autoMode&&(autoState==="idle"||autoState==="drop")){
       // The gesture was accepted only after pointerdown began on the canvas.
       // Do not re-check event.target: pointer capture may retarget pointerup.
@@ -858,16 +867,33 @@ try {
       [localX,localY]
     ];
     let point=null;
+    const rayReports=[];
     ground.computeWorldMatrix(true);
-    for(const [x,y] of candidates){
+    for(const [index,[x,y]] of candidates.entries()){
       const ray=scene.createPickingRay(x,y,Babylon.Matrix.Identity(),scene.activeCamera,false);
+      const origin=ray.origin,direction=ray.direction;
+      const meshHit=scene.pick(x,y,mesh=>mesh===ground,false,scene.activeCamera);
       point=intersectTerrainAlongRay(ray);
+      rayReports.push("ray"+index+" px="+x.toFixed(1)+","+y.toFixed(1)
+        +" dir="+direction.x.toFixed(3)+","+direction.y.toFixed(3)+","+direction.z.toFixed(3)
+        +" origin="+origin.x.toFixed(2)+","+origin.y.toFixed(2)+","+origin.z.toFixed(2)
+        +" mesh="+Boolean(meshHit?.hit)
+        +(meshHit?.pickedPoint?" @"+meshHit.pickedPoint.x.toFixed(2)+","+meshHit.pickedPoint.y.toFixed(2)+","+meshHit.pickedPoint.z.toFixed(2):"")
+        +" heightfield="+Boolean(point));
       if(point)break;
     }
     if(!point){
       autoStatus.textContent="Maastokohtaa ei löytynyt säteen ja maaston leikkauksesta";
+      debugPick("KOHDISTUS EPÄONNISTUI\\n"+rayReports.join("\\n")
+        +"\\nrender="+engine.getRenderWidth()+"x"+engine.getRenderHeight()
+        +" rect="+rect.width.toFixed(1)+"x"+rect.height.toFixed(1)
+        +" scale="+scaleX.toFixed(3)+","+scaleY.toFixed(3)
+        +" camera="+scene.activeCamera.position.x.toFixed(2)+","+scene.activeCamera.position.y.toFixed(2)+","+scene.activeCamera.position.z.toFixed(2));
       return;
     }
+    debugPick("MAASTO-OSUMA\\n"+rayReports.join("\\n")
+      +"\\npoint="+point.x.toFixed(2)+","+point.y.toFixed(2)+","+point.z.toFixed(2)
+      +"\\nstate="+autoState);
     if(autoState==="idle"){
       autoTarget=point;autoDrop=null;autoElapsed=0;autoState="travel";
       autoStatus.textContent="Työpiste valittu · siirrytään kohteeseen";
@@ -877,6 +903,13 @@ try {
     }
     refreshAutoUI();
   }
+  document.addEventListener("pointerdown",event=>{
+    if(!autoMode||(autoState!=="idle"&&autoState!=="drop"))return;
+    const rect=canvas.getBoundingClientRect();
+    const inside=event.clientX>=rect.left&&event.clientX<=rect.right&&event.clientY>=rect.top&&event.clientY<=rect.bottom;
+    const target=event.target?.id||event.target?.tagName||"unknown";
+    debugPick("PAINALLUS\\n"+event.pointerType+" id="+event.pointerId+" target="+target+" canvas="+inside+"\\nclient="+event.clientX.toFixed(1)+","+event.clientY.toFixed(1));
+  },{capture:true});
   canvas.addEventListener("pointerdown",event=>{
     if(!autoMode||(autoState!=="idle"&&autoState!=="drop")||event.target!==canvas)return;
     const rect=canvas.getBoundingClientRect();
