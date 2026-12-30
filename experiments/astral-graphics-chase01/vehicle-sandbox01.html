@@ -69,6 +69,9 @@ body.front-station #attachmentControl{bottom:max(112px,calc(env(safe-area-inset-
 #autoReticle::after{top:50%;left:-9px;width:56px;height:2px;transform:translateY(-50%)}
 #autoReticle span{position:absolute;inset:13px;border:2px solid #fff2a8;border-radius:50%;background:#d9a83d55}
 #autoReticle[aria-hidden="true"]{display:none}
+#autoReticle[aria-hidden="false"]{display:block}
+#autoDebug{position:fixed;left:8px;right:8px;bottom:8px;z-index:60;max-height:34vh;overflow:auto;margin:0;padding:9px;border:1px solid #ffd34e;border-radius:8px;background:#101817ed;color:#f5f2df;font:11px/1.35 ui-monospace,monospace;white-space:pre-wrap;pointer-events:none}
+#autoDebug[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -77,6 +80,7 @@ body.front-station #attachmentControl{bottom:max(112px,calc(env(safe-area-inset-
 <button id="autoModeButton" type="button" aria-pressed="false">MANUAALI</button>
 <div id="autoStatus" aria-live="polite">Manuaaliohjaus</div>
 <div id="autoReticle" aria-hidden="true"><span></span></div>
+<pre id="autoDebug" hidden></pre>
 <nav id="stationSwitch" aria-label="Ohjauspaikan ja moduulien valinta">
   <button class="station-button" type="button" data-station="rear" aria-pressed="true">TAKAPÄÄ</button>
   <button class="station-button" id="couplingButton" type="button">IRROTA</button>
