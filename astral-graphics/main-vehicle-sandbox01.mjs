@@ -739,7 +739,7 @@ try {
   // Automatic work cycle: all motion is issued through the same vehicle methods
   // used by the manual joysticks. Switching to manual freezes the current pose.
   let autoMode=false,autoState="idle",autoTarget=null,autoDrop=null,autoElapsed=0;
-  let autoSelectingPointerId=null;
+  let autoGesture=null;
   let autoStatus=document.querySelector("#autoStatus");
   const autoButton=document.querySelector("#autoModeButton");
   const autoReticle=document.querySelector("#autoReticle");
@@ -777,31 +777,33 @@ try {
     if(!autoMode||(autoState!=="idle"&&autoState!=="drop"))return;
     autoReticle.style.left=event.clientX+"px";
     autoReticle.style.top=event.clientY+"px";
-    // A pointer used to choose a work/dump point must not also rotate the camera.
-    if(autoSelectingPointerId!==null&&event.pointerId===autoSelectingPointerId){
-      event.preventDefault();
-      event.stopImmediatePropagation();
+    // Let Babylon receive pointer movement so camera drag remains available.
+    // A movement beyond the tap threshold turns this gesture into camera control.
+    if(autoGesture&&event.pointerId===autoGesture.id){
+      const dx=event.clientX-autoGesture.x,dy=event.clientY-autoGesture.y;
+      if(Math.hypot(dx,dy)>9)autoGesture.moved=true;
     }
   }
-  document.addEventListener("pointermove",updateAutoReticle,{capture:true,passive:false});
+  document.addEventListener("pointermove",updateAutoReticle,{capture:true,passive:true});
   document.addEventListener("pointerup",event=>{
-    if(event.pointerId===autoSelectingPointerId)autoSelectingPointerId=null;
+    const gesture=autoGesture;
+    if(!gesture||event.pointerId!==gesture.id)return;
+    autoGesture=null;
+    // A short tap selects; a drag belongs exclusively to the camera.
+    if(!gesture.moved&&event.target===canvas&&autoMode&&(autoState==="idle"||autoState==="drop")){
+      autoPick(event);
+    }
   },{capture:true});
   document.addEventListener("pointercancel",event=>{
-    if(event.pointerId===autoSelectingPointerId)autoSelectingPointerId=null;
+    if(event.pointerId===autoGesture?.id)autoGesture=null;
   },{capture:true});
   function autoPick(event){
     if(!autoMode||(autoState!=="idle"&&autoState!=="drop"))return;
-    // Only a direct terrain-surface press selects a point; joystick and UI
-    // presses must remain UI actions even though they sit over the canvas.
+    // Only a direct canvas tap selects a point; UI controls and joysticks are untouched.
     if(event.target!==canvas)return;
     const rect=canvas.getBoundingClientRect();
     if(event.clientX<rect.left||event.clientX>rect.right||event.clientY<rect.top||event.clientY>rect.bottom)return;
     updateAutoReticle(event);
-    autoSelectingPointerId=event.pointerId;
-    // Stop this same press from being consumed by Babylon's ArcRotateCamera.
-    event.preventDefault();
-    event.stopImmediatePropagation();
     const localX=event.clientX-rect.left;
     const localY=event.clientY-rect.top;
     const engine=scene.getEngine();
@@ -842,8 +844,15 @@ try {
     }
     refreshAutoUI();
   }
+  canvas.addEventListener("pointerdown",event=>{
+    if(!autoMode||(autoState!=="idle"&&autoState!=="drop")||event.target!==canvas)return;
+    const rect=canvas.getBoundingClientRect();
+    if(event.clientX<rect.left||event.clientX>rect.right||event.clientY<rect.top||event.clientY>rect.bottom)return;
+    autoGesture={id:event.pointerId,x:event.clientX,y:event.clientY,moved:false};
+    updateAutoReticle(event);
+    // Deliberately do not cancel or stop this event: camera controls need it.
+  },{capture:true});
   ground.isPickable=true;
-  canvas.addEventListener("pointerdown",autoPick,{capture:true});
   const autoForward=new Babylon.Vector3(0,0,1);
   function autoDriveToward(point,dt){
     const base=vehicle.state.connected?vehicle.root:vehicle[selectedStation];
