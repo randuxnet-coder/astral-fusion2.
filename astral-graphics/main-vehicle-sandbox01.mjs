@@ -867,11 +867,10 @@ try {
     }
     return null;
   }
-  // Rear excavator aiming is mirrored along the vehicle's longitudinal
-  // axis: reflect the selected world point in the root-local Z plane.
-  // Keep the front loader target and the user-picked dump point unchanged.
-  function autoMirrorRearWorkPoint(point){
-    if(selectedStation!=="rear")return point;
+  // The screen-to-ground target is mirrored along the vehicle's
+  // longitudinal axis for either working end. Reflect only the work target;
+  // the user-selected dump point remains the exact picked world position.
+  function autoMirrorWorkPoint(point){
     vehicle.root.computeWorldMatrix(true);
     const world=vehicle.root.getWorldMatrix();
     const inverse=world.clone();
@@ -945,7 +944,7 @@ try {
       +"\npoint="+point.x.toFixed(2)+","+point.y.toFixed(2)+","+point.z.toFixed(2)
       +"\nstate="+autoState);
     if(autoState==="idle"){
-      autoTarget=autoMirrorRearWorkPoint(point);autoDrop=null;autoElapsed=0;autoState="travel";
+      autoTarget=autoMirrorWorkPoint(point);autoDrop=null;autoElapsed=0;autoState="travel";
       autoStatus.textContent="Työpiste valittu · siirrytään kohteeseen";
     }else{
       autoDrop=point;autoElapsed=0;autoState="carry";
