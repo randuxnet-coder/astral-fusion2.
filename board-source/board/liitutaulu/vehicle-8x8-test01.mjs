@@ -580,6 +580,11 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
     const tool=state.activeTools[station]||"none";
     return {tool,switching:state.toolSwitching,owner:state.toolOwners,adjustment:tool==="grapple"?state.grappleOpening/.95:tool==="forks"?state.forkSpread:null};
   }
+  function getWorkToolNode(station){
+    if(station!=="front"&&station!=="rear")return null;
+    const type=state.activeTools[station];
+    return type?toolAssets[type]||null:null;
+  }
   function updateLift(){
     const total=.1+state.lift;
     const step=total/stageCount;
@@ -863,7 +868,7 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
   }
   updateLift();
   return Object.freeze({
-    root,front,rear,articulation,state,spec:VEHICLE_8X8_TEST01_SPEC,drive,driveRear,turn,turnRear,driveControl,setDriveTarget,setCenterMode,articulateJoint,toggleDisconnect,setSupports,setFrontSupports,setRearSupports,lift,setDozerHeight,rotatePlatform,tiltPlatform,extendPlatform,rotateCab,moveLoader,extendLoader,tiltLoaderBucket,rotateDigger,moveDiggerBoom,moveDiggerArm,extendDiggerBoom,extendDiggerArm,moveDiggerBucket,rotateDiggerRototilt,tiltDiggerRototilt,cycleWorkTool,getWorkToolInfo,setWorkToolAdjustment,scoopEarth,excavateEarth,dumpToPlatform,loadStone,resetMaterials,
+    root,front,rear,articulation,state,spec:VEHICLE_8X8_TEST01_SPEC,drive,driveRear,turn,turnRear,driveControl,setDriveTarget,setCenterMode,articulateJoint,toggleDisconnect,setSupports,setFrontSupports,setRearSupports,lift,setDozerHeight,rotatePlatform,tiltPlatform,extendPlatform,rotateCab,moveLoader,extendLoader,tiltLoaderBucket,rotateDigger,moveDiggerBoom,moveDiggerArm,extendDiggerBoom,extendDiggerArm,moveDiggerBucket,rotateDiggerRototilt,tiltDiggerRototilt,cycleWorkTool,getWorkToolInfo,getWorkToolNode,setWorkToolAdjustment,scoopEarth,excavateEarth,dumpToPlatform,loadStone,resetMaterials,
     dispose(){root.dispose();dirtHeap?.dispose();stonePile?.dispose();pallet?.dispose();},
   });
 }
