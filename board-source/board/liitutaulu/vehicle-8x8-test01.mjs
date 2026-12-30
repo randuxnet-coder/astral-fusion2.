@@ -300,13 +300,13 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
   const dipperLength = Math.hypot(dipperDy,dipperDz);
   const dipperAngle = Math.atan2(dipperDz,dipperDy);
   const dipperLink=bar("excavator-dipper",dipper,dipperLength,.24,0,dipperDy/2,dipperDz/2,0,paint);
-  dipperLink.rotation.set(dipperAngle+boomAngle,0,0);
+  dipperLink.rotation.set(dipperAngle,0,0);
   // Rototilt stack: fixed adapter, continuous rotary head, then independent tilt yoke.
   // The bucket curl remains its own final joint below the rototilt.
   // Second telescopic stage: dipper extension follows the dipper link axis.
   const dipperExtensionLength=dipperLength*.5;
   const dipperExtension=node("excavator-dipper-extension",dipper,0,dipperDy,dipperDz);
-  dipperExtension.rotation.x=dipperAngle+boomAngle;
+  dipperExtension.rotation.x=dipperAngle;
   const dipperExtensionSleeve=box("excavator-dipper-extension-sleeve",dipperExtension,.19,dipperExtensionLength,.19,0,0,0,steel);
   dipperExtensionSleeve.scaling.y=.001;
   const rototiltBase=node("excavator-rototilt-base",dipperExtension,0,0,0);
