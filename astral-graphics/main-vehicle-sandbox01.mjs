@@ -41,14 +41,51 @@ try {
   sun.position.set(8,16,-10);
   sun.intensity=1.05;
 
+  // Editable full-platform terrain. The 100 × 100 m surface is a 1 m grid.
+  const terrainSize=100,terrainSubdivisions=100,terrainHalf=terrainSize/2;
   const ground=Babylon.MeshBuilder.CreateGround(
-    "vehicle-only-flat-ground",{width:100,height:100,subdivisions:2},scene
+    "vehicle-diggable-platform",{width:terrainSize,height:terrainSize,subdivisions:terrainSubdivisions},scene
   );
   const groundMaterial=new Babylon.StandardMaterial("sandbox-ground-material",scene);
   groundMaterial.diffuseColor=new Babylon.Color3(.34,.38,.36);
   groundMaterial.specularColor=new Babylon.Color3(.04,.04,.04);
   ground.material=groundMaterial;
   ground.isPickable=false;
+  const terrainPositions=ground.getVerticesData("position");
+  const terrainIndices=ground.getIndices();
+  const terrainNormals=ground.getVerticesData("normal");
+  const terrainSoil=new Float32Array(terrainPositions.length/3);
+  let terrainDirty=false;
+  function terrainHeightAt(x,z){
+    const ix=Math.max(0,Math.min(terrainSubdivisions,Math.round((x+terrainHalf)/terrainSize*terrainSubdivisions)));
+    const iz=Math.max(0,Math.min(terrainSubdivisions,Math.round((z+terrainHalf)/terrainSize*terrainSubdivisions)));
+    return terrainSoil[iz*(terrainSubdivisions+1)+ix]||0;
+  }
+  function alterTerrain(x,z,radius,delta){
+    let changed=false;
+    for(let i=0;i<terrainPositions.length;i+=3){
+      const dx=terrainPositions[i]-x,dz=terrainPositions[i+2]-z;
+      const d=Math.hypot(dx,dz);
+      if(d>=radius)continue;
+      const weight=1-d/radius;
+      const next=Math.max(-3.5,Math.min(2.2,terrainPositions[i+1]+delta*weight*weight));
+      if(Math.abs(next-terrainPositions[i+1])>.00001){
+        terrainPositions[i+1]=next;
+        terrainSoil[i/3]=next;
+        changed=true;
+      }
+    }
+    if(changed)terrainDirty=true;
+    return changed;
+  }
+  function flushTerrain(){
+    if(!terrainDirty)return;
+    ground.updateVerticesData("position",terrainPositions);
+    Babylon.VertexData.ComputeNormals(terrainPositions,terrainIndices,terrainNormals);
+    ground.updateVerticesData("normal",terrainNormals);
+    ground.refreshBoundingInfo();
+    terrainDirty=false;
+  }
 
   // Only the 8×8 vehicle is created; all external worksite props are disabled.
   const vehicle=createVehicle8x8Test01(Babylon,scene,{
@@ -122,9 +159,54 @@ try {
       const guide2=guide.clone("gravel-bin-stack-guide-rear-"+i);
       guide2.parent=root;guide2.position.z=.83;
     }
-    cargoBins.push({root,width,depth,attachedTo:null,lifted:false,stored:[]});
+    cargoBins.push({root,width,depth,attachedTo:null,lifted:false,stored:[],storedSoil:0,soilPile:null});
   }
   const gravelDozer=scene.getTransformNodeByName("rear-dozer-blade-assembly");
+  const soilMaterial=new Babylon.StandardMaterial("excavated-platform-soil",scene);
+  soilMaterial.diffuseColor=new Babylon.Color3(.38,.29,.19);
+  soilMaterial.specularColor=new Babylon.Color3(.025,.025,.025);
+  const soilLoads={front:0,rear:0};
+  const soilPayloads={front:null,rear:null};
+  const soilLastPoints={dozer:null};
+  function updateSoilPayload(station,tool){
+    let payload=soilPayloads[station];
+    if(!payload||payload.parent!==tool){
+      if(payload)payload.dispose();
+      payload=Babylon.MeshBuilder.CreateSphere("soil-in-bucket-"+station,{diameter:.72,segments:10},scene);
+      payload.parent=tool;
+      payload.position.set(0,-.34,.34);
+      payload.material=soilMaterial;
+      soilPayloads[station]=payload;
+    }
+    const amount=soilLoads[station];
+    payload.setEnabled(amount>.015);
+    const scale=.25+Math.min(1.25,Math.sqrt(amount)*.58);
+    payload.scaling.set(scale,Math.max(.12,scale*.55),scale);
+  }
+  function depositSoil(station,tool){
+    const amount=soilLoads[station];
+    if(amount<=.015)return;
+    const forward=tool.getDirection(gravelForward).normalize();
+    const down=tool.getDirection(gravelDown).normalize();
+    const point=tool.getAbsolutePosition().add(forward.scale(.62)).add(down.scale(.24));
+    const target=findBinForStone(point);
+    if(target){
+      target.bin.storedSoil=(target.bin.storedSoil||0)+amount;
+      if(!target.bin.soilPile){
+        const pile=Babylon.MeshBuilder.CreateSphere("bin-soil-pile-"+cargoBins.indexOf(target.bin),{diameter:1,segments:12},scene);
+        pile.parent=target.bin.root;pile.position.set(0,.64,0);pile.material=soilMaterial;target.bin.soilPile=pile;
+      }
+      const scale=.35+Math.min(1.15,Math.sqrt(target.bin.storedSoil)*.18);
+      target.bin.soilPile.scaling.set(1.55*scale,.55*scale,1.35*scale);
+    }else{
+      const mound=Babylon.MeshBuilder.CreateSphere("dumped-platform-soil",{diameter:1,segments:12},scene);
+      mound.position.set(point.x,Math.max(.05,terrainHeightAt(point.x,point.z)+.18),point.z);
+      mound.scaling.set(.55+Math.sqrt(amount)*.34,.28+Math.sqrt(amount)*.12,.55+Math.sqrt(amount)*.34);
+      mound.material=soilMaterial;
+    }
+    soilLoads[station]=0;
+    updateSoilPayload(station,tool);
+  }
   const gravelForward=new Babylon.Vector3(0,0,1);
   const gravelDown=new Babylon.Vector3(0,-1,0);
   const inverseMatrix=new Babylon.Matrix();
@@ -226,8 +308,45 @@ try {
         const radius=type==="frontBucket"?1.5:type==="rearBucket"?.95:type==="grapple"?1.15:1.25;
         contacts.push({node:tool,point,radius,strength:7.8});
         activeTools.push({station,type,node:tool});
+        if(type==="frontBucket"||type==="rearBucket")updateSoilPayload(station,tool);
       }
     }
+    // Persistent bucket cuts and a simple blade windrow operate on the whole platform.
+    for(const item of activeTools){
+      if(item.type!=="frontBucket"&&item.type!=="rearBucket")continue;
+      const tool=item.node;
+      const forward=tool.getDirection(gravelForward).normalize();
+      const down=tool.getDirection(gravelDown).normalize();
+      const tip=tool.getAbsolutePosition().add(forward.scale(.58)).add(down.scale(.34));
+      const surface=terrainHeightAt(tip.x,tip.z);
+      const bucketAngle=item.station==="front"?vehicle.state.bucketAngle:vehicle.state.diggerBucket;
+      if(tip.y<surface+1.05&&soilLoads[item.station]<2.8){
+        const depthRate=.42*Math.max(.2,Math.min(1.0,Math.abs(bucketAngle)+.25));
+        if(alterTerrain(tip.x,tip.z,1.35,-depthRate*dt)){
+          soilLoads[item.station]=Math.min(2.8,soilLoads[item.station]+.34*dt);
+          updateSoilPayload(item.station,tool);
+        }
+      }
+      if((item.station==="front"&&Math.abs(vehicle.state.bucketAngle)>1.05)||
+         (item.station==="rear"&&Math.abs(vehicle.state.diggerBucket)>1.05)){
+        depositSoil(item.station,tool);
+      }
+    }
+    if(gravelDozer){
+      const p=gravelDozer.getAbsolutePosition();
+      const previous=soilLastPoints.dozer;
+      if(previous&&p.y<1.0){
+        const dx=p.x-previous.x,dz=p.z-previous.z;
+        const travel=Math.hypot(dx,dz);
+        if(travel>.006){
+          const nx=dx/travel,nz=dz/travel;
+          alterTerrain(p.x-nx*.48,p.z-nz*.48,1.05,-.10*Math.min(1,travel));
+          alterTerrain(p.x+nx*.72,p.z+nz*.72,1.25,.075*Math.min(1,travel));
+        }
+      }
+      soilLastPoints.dozer=p.clone();
+    }
+    flushTerrain();
     // Forks enter the open-ended channels; a lifted bin follows the fork carriage.
     for(const bin of cargoBins){
       if(bin.attachedTo){
