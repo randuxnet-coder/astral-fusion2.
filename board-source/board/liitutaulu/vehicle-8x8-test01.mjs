@@ -290,6 +290,7 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
   const boomExtensionSleeve=box("excavator-main-boom-extension-sleeve",boomExtension,.235,boomExtensionLength,.235,0,0,0,steel);
   boomExtensionSleeve.scaling.y=.001;
   const dipper=node("excavator-dipper-pivot",boomExtension,0,0,0);
+  dipper.rotation.x=-boomAngle;
   const dipperPin=cyl("excavator-boom-dipper-pin",boomExtension,.3,.92,0,0,0,yellow);
   dipperPin.rotation.z=Math.PI/2;
   // The dipper begins at that same pin and terminates at the rototilt hinge.
@@ -299,13 +300,13 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
   const dipperLength = Math.hypot(dipperDy,dipperDz);
   const dipperAngle = Math.atan2(dipperDz,dipperDy);
   const dipperLink=bar("excavator-dipper",dipper,dipperLength,.24,0,dipperDy/2,dipperDz/2,0,paint);
-  dipperLink.rotation.set(dipperAngle,0,0);
+  dipperLink.rotation.set(dipperAngle+boomAngle,0,0);
   // Rototilt stack: fixed adapter, continuous rotary head, then independent tilt yoke.
   // The bucket curl remains its own final joint below the rototilt.
   // Second telescopic stage: dipper extension follows the dipper link axis.
   const dipperExtensionLength=dipperLength*.5;
   const dipperExtension=node("excavator-dipper-extension",dipper,0,dipperDy,dipperDz);
-  dipperExtension.rotation.x=dipperAngle;
+  dipperExtension.rotation.x=dipperAngle+boomAngle;
   const dipperExtensionSleeve=box("excavator-dipper-extension-sleeve",dipperExtension,.19,dipperExtensionLength,.19,0,0,0,steel);
   dipperExtensionSleeve.scaling.y=.001;
   const rototiltBase=node("excavator-rototilt-base",dipperExtension,0,0,0);
@@ -816,7 +817,7 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
   }
   function rotateDigger(delta){if(!state.rearSupports)return false;state.diggerYaw+=delta;excavator.rotation.y=state.diggerYaw;return state.diggerYaw;}
   function moveDiggerBoom(delta){if(!state.rearSupports)return false;state.diggerBoom=Math.max(-1.35,Math.min(1.05,state.diggerBoom+delta));digBoom.rotation.x=state.diggerBoom;return state.diggerBoom;}
-  function moveDiggerArm(delta){if(!state.rearSupports)return false;state.diggerArm=Math.max(-1.25,Math.min(1.25,state.diggerArm+delta));dipper.rotation.x=state.diggerArm;return state.diggerArm;}
+  function moveDiggerArm(delta){if(!state.rearSupports)return false;state.diggerArm=Math.max(-1.25,Math.min(1.25,state.diggerArm+delta));dipper.rotation.x=-boomAngle+state.diggerArm;return state.diggerArm;}
   function extendDiggerBoom(delta){if(!state.rearSupports)return false;state.diggerBoomExtension=Math.max(0,Math.min(1,state.diggerBoomExtension+delta));const travel=boomExtensionLength*state.diggerBoomExtension;boomExtension.position.set(0,boomEnd.y,boomEnd.z);boomExtensionSleeve.position.y=travel/2;boomExtensionSleeve.scaling.y=Math.max(.001,state.diggerBoomExtension);dipper.position.y=travel;dipperPin.position.y=travel;return state.diggerBoomExtension;}
   function extendDiggerArm(delta){if(!state.rearSupports)return false;state.diggerArmExtension=Math.max(0,Math.min(1,state.diggerArmExtension+delta));const travel=dipperExtensionLength*state.diggerArmExtension;dipperExtension.position.set(0,dipperDy,dipperDz);dipperExtensionSleeve.position.y=travel/2;dipperExtensionSleeve.scaling.y=Math.max(.001,state.diggerArmExtension);rototiltBase.position.y=travel;return state.diggerArmExtension;}
   function moveDiggerBucket(delta){
