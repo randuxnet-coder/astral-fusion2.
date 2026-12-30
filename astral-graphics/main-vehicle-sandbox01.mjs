@@ -973,7 +973,13 @@ try {
     const delta=Math.atan2(Math.sin(desired-current),Math.cos(desired-current));
     vehicle.setDriveTarget(vehicle.state.connected?"combination":selectedStation);
     if(selectedStation==="rear")vehicle.setRearSupports(false);else vehicle.setFrontSupports(false);
-    vehicle.driveControl(Math.min(1,Math.max(.22,distance*.18)),Math.max(-1,Math.min(1,delta*1.5)),dt);
+    // Automatic steering must never enter the manual crab-walk branch
+    // (driveControl switches to crab mode above |steering| > .82).
+    const steering=Math.max(-.78,Math.min(.78,delta*1.5));
+    // Reduce forward speed while the vehicle is substantially misaligned.
+    const alignment=Math.max(.18,Math.cos(Math.min(Math.PI,Math.abs(delta))));
+    const throttle=Math.min(1,Math.max(.22,distance*.18))*alignment;
+    vehicle.driveControl(throttle,steering,dt);
     return false;
   }
   function autoHasLoad(){
