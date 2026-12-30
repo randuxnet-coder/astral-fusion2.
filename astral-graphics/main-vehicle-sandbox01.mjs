@@ -741,9 +741,12 @@ try {
   let autoMode=false,autoState="idle",autoTarget=null,autoDrop=null,autoElapsed=0;
   let autoStatus=document.querySelector("#autoStatus");
   const autoButton=document.querySelector("#autoModeButton");
+  const autoReticle=document.querySelector("#autoReticle");
   function refreshAutoUI(){
     autoButton.textContent=autoMode?"AUTOMAATTI":"MANUAALI";
     autoButton.setAttribute("aria-pressed",String(autoMode));
+    const selecting=autoMode&&(autoState==="idle"||autoState==="drop");
+    autoReticle.setAttribute("aria-hidden",String(!selecting));
     autoStatus.textContent=autoMode?({
       idle:"Valitse työpiste",
       travel:"Ajetaan työpisteelle",
@@ -769,8 +772,15 @@ try {
       document.documentElement.requestFullscreen().catch(()=>{});
     }
   });
+  function updateAutoReticle(event){
+    if(!autoMode||(autoState!=="idle"&&autoState!=="drop"))return;
+    autoReticle.style.left=event.clientX+"px";
+    autoReticle.style.top=event.clientY+"px";
+  }
+  document.addEventListener("pointermove",updateAutoReticle,{capture:true,passive:true});
   function autoPick(event){
     if(!autoMode)return;
+    updateAutoReticle(event);
     // The canvas may be covered by transparent touch/UI layers; accept the
     // pointer only when its coordinates fall inside the render surface.
     const rect=canvas.getBoundingClientRect();
