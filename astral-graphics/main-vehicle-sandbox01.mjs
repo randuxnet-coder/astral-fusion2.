@@ -72,13 +72,13 @@ try {
     const b=h(x0,z1)*(1-tx)+h(x1,z1)*tx;
     return a*(1-tz)+b*tz;
   }
-  function alterTerrain(x,z,radius,delta){
+  function alterTerrain(x,z,radiusX,delta,radiusZ=radiusX){
     let changed=false;
     for(let i=0;i<terrainPositions.length;i+=3){
-      const dx=terrainPositions[i]-x,dz=terrainPositions[i+2]-z;
+      const dx=(terrainPositions[i]-x)/radiusX,dz=(terrainPositions[i+2]-z)/radiusZ;
       const d=Math.hypot(dx,dz);
-      if(d>=radius)continue;
-      const weight=1-d/radius;
+      if(d>=1)continue;
+      const weight=1-d;
       const next=Math.max(-3.5,Math.min(2.2,terrainPositions[i+1]+delta*weight*weight));
       if(Math.abs(next-terrainPositions[i+1])>.00001){
         terrainPositions[i+1]=next;
@@ -360,7 +360,7 @@ try {
       }
       if(pass&&travel>.002&&touching&&soilLoads[item.station]<bucketCapacity){
         const bite=Math.min(pass.maxDepth-pass.cutDepth,travel*.72,.055);
-        if(bite>.001&&alterTerrain(tip.x,tip.z,biteRadiusX,-bite)){
+        if(bite>.001&&alterTerrain(tip.x,tip.z,biteRadiusX,-bite,biteRadiusZ)){
           // The wide loader bucket removes a much broader strip and carries proportionally more soil.
           const removedVolume=bite*biteWidth*(isLarge?1.0:.82);
           pass.cutDepth+=bite;
