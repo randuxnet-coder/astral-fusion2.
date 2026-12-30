@@ -105,10 +105,14 @@ test("loader and excavator moving members form continuous parented joint chains"
     const dipperDz=dipperExtension.position.z;
     assert.ok(Math.abs(dipperLink.position.y-dipperDy/2)<1e-9);
     assert.ok(Math.abs(dipperLink.position.z-dipperDz/2)<1e-9);
-    const boomExtensionFrame=scene.getTransformNodeByName("excavator-main-boom-extension");
-    const worldDipperAngle=boomExtensionFrame.rotation.x+dipper.rotation.x+dipperLink.rotation.x;
-    assert.ok(Math.abs(worldDipperAngle-(Math.atan2(dipperDz,dipperDy)+vehicle.state.diggerArm))<1e-9,"dipper link remains aligned in the excavator YZ plane through nested boom frames");
-    assert.ok(Math.abs(boomExtensionFrame.rotation.x+dipper.rotation.x+dipperExtension.rotation.x-(Math.atan2(dipperDz,dipperDy)+vehicle.state.diggerArm))<1e-9,"dipper extension and rototilt share the dipper axis");
+    const expectedDipperAngle=Math.atan2(dipperDz,dipperDy)+vehicle.state.diggerArm;
+    const expectedDipperAxis=new Babylon.Vector3(0,Math.cos(expectedDipperAngle),Math.sin(expectedDipperAngle));
+    dipperLink.computeWorldMatrix(true);
+    dipperExtension.computeWorldMatrix(true);
+    const actualLinkAxis=dipperLink.getDirection(new Babylon.Vector3(0,1,0));
+    const actualExtensionAxis=dipperExtension.getDirection(new Babylon.Vector3(0,1,0));
+    assert.ok(Babylon.Vector3.Dot(actualLinkAxis,expectedDipperAxis)>1-1e-9,"dipper link remains aligned in the excavator YZ plane through nested boom frames");
+    assert.ok(Babylon.Vector3.Dot(actualExtensionAxis,expectedDipperAxis)>1-1e-9,"dipper extension and rototilt share the dipper axis");
     assert.ok(Math.abs(dipperLink.rotation.z)<1e-9,"dipper swings in the YZ plane");
     assert.equal(parentOf("excavator-rototilt-rotor"),scene.getTransformNodeByName("excavator-rototilt-base"));
     assert.ok(Math.abs(scene.getTransformNodeByName("excavator-rototilt-rotor").rotation.y-Math.PI)<1e-9,"rototilt starts turned 180 degrees");
