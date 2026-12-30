@@ -176,7 +176,9 @@ try {
   soilMaterial.diffuseColor=new Babylon.Color3(.38,.29,.19);
   soilMaterial.specularColor=new Babylon.Color3(.025,.025,.025);
   const soilLoads={front:0,rear:0};
+  const soilCapacities={front:7.8,rear:2.8};
   const soilPayloads={front:null,rear:null};
+  const soilMounds=[];
   const soilLastPoints={dozer:null,front:null,rear:null};
   // One continuous digging pass is limited to the bucket's own depth.
   // Lifting clear of the surface resets the pass so the same hole can be deepened in layers.
@@ -193,8 +195,10 @@ try {
     }
     const amount=soilLoads[station];
     payload.setEnabled(amount>.015);
-    const scale=.25+Math.min(1.25,Math.sqrt(amount)*.58);
-    payload.scaling.set(scale,Math.max(.12,scale*.55),scale);
+    const capacity=soilCapacities[station];
+    const fill=Math.max(0,Math.min(1,amount/capacity));
+    payload.scaling.set(.30+fill*.78,.18+fill*.52,.30+fill*.72);
+    payload.position.y=-.43+fill*.16;
   }
   function depositSoil(station,tool){
     const amount=soilLoads[station];
@@ -214,8 +218,10 @@ try {
     }else{
       const mound=Babylon.MeshBuilder.CreateSphere("dumped-platform-soil",{diameter:1,segments:12},scene);
       mound.position.set(point.x,Math.max(.05,terrainHeightAt(point.x,point.z)+.18),point.z);
-      mound.scaling.set(.55+Math.sqrt(amount)*.34,.28+Math.sqrt(amount)*.12,.55+Math.sqrt(amount)*.34);
+      const volumeScale=Math.cbrt(Math.max(.08,amount));
+      mound.scaling.set(.62+volumeScale*.34,.24+volumeScale*.22,.62+volumeScale*.34);
       mound.material=soilMaterial;
+      soilMounds.push({mesh:mound,radius:Math.max(.72,mound.scaling.x*.9)});
     }
     soilLoads[station]=0;
     updateSoilPayload(station,tool);
@@ -336,22 +342,29 @@ try {
       const travel=previousTip?Math.min(.24,Babylon.Vector3.Distance(tip,previousTip)):0;
       soilLastPoints[item.station]=tip.clone();
       let pass=soilDigPass[item.station];
-      const bucketDepth=item.type==="frontBucket"?.88:.68;
+      const isLarge=item.type==="frontBucket";
+      const bucketDepth=isLarge?.88:.68;
+      const bucketCapacity=soilCapacities[item.station];
+      const biteWidth=isLarge?2.46:.90;
+      const biteRadiusX=isLarge?1.30:.52;
+      const biteRadiusZ=isLarge?.78:.48;
       // A clear lift ends the current pass. A new descent can then remove another layer.
       if(pass&&tip.y>pass.entryY+.38){
         soilDigPass[item.station]=null;
         pass=null;
       }
       const touching=tip.y<=surface+.10&&tip.y>=surface-bucketDepth-.04;
-      if(!pass&&touching&&soilLoads[item.station]<2.8){
+      if(!pass&&touching&&soilLoads[item.station]<bucketCapacity){
         pass={entryY:surface,cutDepth:0,maxDepth:bucketDepth};
         soilDigPass[item.station]=pass;
       }
-      if(pass&&travel>.002&&touching&&soilLoads[item.station]<2.8){
+      if(pass&&travel>.002&&touching&&soilLoads[item.station]<bucketCapacity){
         const bite=Math.min(pass.maxDepth-pass.cutDepth,travel*.72,.055);
-        if(bite>.001&&alterTerrain(tip.x,tip.z,.92,-bite)){
+        if(bite>.001&&alterTerrain(tip.x,tip.z,biteRadiusX,-bite)){
+          // The wide loader bucket removes a much broader strip and carries proportionally more soil.
+          const removedVolume=bite*biteWidth*(isLarge?1.0:.82);
           pass.cutDepth+=bite;
-          soilLoads[item.station]=Math.min(2.8,soilLoads[item.station]+bite*5.2);
+          soilLoads[item.station]=Math.min(bucketCapacity,soilLoads[item.station]+removedVolume*2.35);
           updateSoilPayload(item.station,tool);
         }
       }
@@ -372,6 +385,19 @@ try {
           const nx=dx/travel,nz=dz/travel;
           alterTerrain(p.x-nx*.48,p.z-nz*.48,1.05,-.10*Math.min(1,travel));
           alterTerrain(p.x+nx*.72,p.z+nz*.72,1.25,.075*Math.min(1,travel));
+          // Push already dumped earth piles as well as reshaping the loose ground.
+          for(const pile of soilMounds){
+            const relX=pile.mesh.position.x-p.x,relZ=pile.mesh.position.z-p.z;
+            const along=relX*nx+relZ*nz;
+            const across=Math.abs(relX*nz-relZ*nx);
+            const vertical=Math.abs(pile.mesh.position.y-p.y);
+            if(along>-.15&&along<2.1&&across<1.55+pile.radius*.25&&vertical<1.8){
+              const shove=Math.min(.18,travel*1.7);
+              pile.mesh.position.x+=nx*shove;
+              pile.mesh.position.z+=nz*shove;
+              pile.mesh.position.y=Math.max(.08,terrainHeightAt(pile.mesh.position.x,pile.mesh.position.z)+pile.mesh.scaling.y*.55);
+            }
+          }
         }
       }
       soilLastPoints.dozer=p.clone();
