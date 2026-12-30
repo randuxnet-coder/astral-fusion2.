@@ -164,16 +164,19 @@ try {
     const worldPosition=stone.mesh.getAbsolutePosition().clone();
     const target=findBinForStone(worldPosition);
     if(target){
-      stone.mesh.parent=target.bin.root;
-      stone.mesh.position.set(target.local.x,Math.max(.59, target.local.y),target.local.z);
-      stone.mesh.rotationQuaternion=null;
-      stone.mesh.rotation.set(0,0,0);
-      stone.velocity.set(0,0,0);
-      stone.carried=false;
-      stone.carrierStation=null;
-      stone.stored=true;
-      target.bin.stored.push(stone);
-      return;
+      const index=target.bin.stored.length;
+      if(index<48){
+        stone.mesh.parent=target.bin.root;
+        stone.mesh.position.set(((index%4)-1.5)*.42,.59+Math.floor(index/16)*.29,((Math.floor(index/4)%4)-1.5)*.42);
+        stone.mesh.rotationQuaternion=null;
+        stone.mesh.rotation.set(0,0,0);
+        stone.velocity.set(0,0,0);
+        stone.carried=false;
+        stone.carrierStation=null;
+        stone.stored=true;
+        target.bin.stored.push(stone);
+        return;
+      }
     }
     const worldForward=tool.getDirection(gravelForward).normalize();
     stone.mesh.parent=gravelRoot;
