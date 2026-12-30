@@ -876,7 +876,10 @@ try {
     const inverse=world.clone();
     inverse.invert();
     const local=Babylon.Vector3.TransformCoordinates(point,inverse);
-    local.z=-local.z;
+    // Reflect around the selected module pivot, not the articulation center.
+    // The front/rear module origins sit at +/-2.65 on the root-local Z axis.
+    const moduleZ=selectedStation==="front"?2.65:-2.65;
+    local.z=2*moduleZ-local.z;
     return Babylon.Vector3.TransformCoordinates(local,world);
   }
   function autoPick(event){
