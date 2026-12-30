@@ -327,6 +327,8 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
   box("excavator-rototilt-yoke-left",rototiltTilt,.13,.42,.3,-.48,-.02,0,dark);
   box("excavator-rototilt-yoke-right",rototiltTilt,.13,.42,.3,.48,-.02,0,dark);
   const bucket = node("excavator-bucket-pivot",rototiltTilt,0,0,0);
+  // Rotate only the bucket around its own hinge axis; the rototilt body stays fixed.
+  bucket.rotation.x=Math.PI;
   const excavatorBucketHingePin=cyl("excavator-bucket-hinge-pin",rototiltTilt,.2,1.0,0,0,0,yellow);
   excavatorBucketHingePin.rotation.z=Math.PI/2;
   // A real open excavator bucket: back, floor, cheeks and a narrow toothed edge.
