@@ -85,6 +85,24 @@ test("loader and excavator moving members form continuous parented joint chains"
     assert.equal(parentOf("front-loader-bucket-tool"),scene.getTransformNodeByName("front-loader-bucket-pivot"));
     assert.equal(parentOf("excavator-dipper-pivot"),scene.getTransformNodeByName("excavator-boom-pivot"));
     assert.equal(parentOf("excavator-rototilt-base"),scene.getTransformNodeByName("excavator-dipper-pivot"));
+    const boomPivot=scene.getTransformNodeByName("excavator-boom-pivot");
+    const mainBoom=scene.getMeshByName("excavator-main-boom");
+    const dipper=scene.getTransformNodeByName("excavator-dipper-pivot");
+    const dipperLink=scene.getMeshByName("excavator-dipper");
+    const rototiltBase=scene.getTransformNodeByName("excavator-rototilt-base");
+    // The link centre/angle must place both physical ends on their hinge datums.
+    const boomDy=dipper.position.y;
+    const boomDz=dipper.position.z;
+    assert.ok(Math.abs(mainBoom.position.y-boomDy/2)<1e-9);
+    assert.ok(Math.abs(mainBoom.position.z-boomDz/2)<1e-9);
+    assert.ok(Math.abs(mainBoom.rotation.x-Math.atan2(boomDz,boomDy))<1e-9);
+    assert.ok(Math.abs(mainBoom.rotation.z)<1e-9,"main boom swings in the YZ plane");
+    const dipperDy=rototiltBase.position.y;
+    const dipperDz=rototiltBase.position.z;
+    assert.ok(Math.abs(dipperLink.position.y-dipperDy/2)<1e-9);
+    assert.ok(Math.abs(dipperLink.position.z-dipperDz/2)<1e-9);
+    assert.ok(Math.abs(dipperLink.rotation.x-Math.atan2(dipperDz,dipperDy))<1e-9);
+    assert.ok(Math.abs(dipperLink.rotation.z)<1e-9,"dipper swings in the YZ plane");
     assert.equal(parentOf("excavator-rototilt-rotor"),scene.getTransformNodeByName("excavator-rototilt-base"));
     assert.equal(parentOf("excavator-rototilt-tilt-pivot"),scene.getTransformNodeByName("excavator-rototilt-rotor"));
     assert.equal(parentOf("excavator-bucket-pivot"),scene.getTransformNodeByName("excavator-rototilt-tilt-pivot"));
