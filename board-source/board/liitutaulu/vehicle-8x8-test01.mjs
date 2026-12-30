@@ -793,7 +793,7 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
   }
   function lift(delta){state.lift=Math.max(0,Math.min(12,state.lift+delta));updateLift();return state.lift;}
   // Blade height is an absolute actuator position, independent of the joysticks.
-  function setDozerHeight(height){state.dozerHeight=Math.max(.58,Math.min(1.55,height));dozer.position.y=state.dozerHeight;return state.dozerHeight;}
+  function setDozerHeight(height){state.dozerHeight=Math.max(.25,Math.min(1.55,height));dozer.position.y=state.dozerHeight;return state.dozerHeight;}
   function rotatePlatform(delta){state.platformYaw+=delta;platformTurn.rotation.y=state.platformYaw;return state.platformYaw;}
   function tiltPlatform(delta){state.platformTilt=Math.max(-.12,Math.min(.82,state.platformTilt+delta));platformTip.rotation.x=state.platformTilt;updatePlatformActuators();return state.platformTilt;}
   function extendPlatform(delta){
@@ -827,7 +827,7 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
   function extendDiggerArm(delta){if(!state.rearSupports)return false;state.diggerArmExtension=Math.max(0,Math.min(1,state.diggerArmExtension+delta));const travel=dipperExtensionLength*state.diggerArmExtension;dipperExtension.position.set(0,dipperDy,dipperDz);dipperExtensionSleeve.position.y=travel/2;dipperExtensionSleeve.scaling.y=Math.max(.001,state.diggerArmExtension);rototiltBase.position.y=travel;return state.diggerArmExtension;}
   function moveDiggerBucket(delta){
     if(!state.rearSupports)return false;
-    state.diggerBucket=Math.max(-1.65,Math.min(1.65,state.diggerBucket+delta));bucket.rotation.x=state.diggerBucket;return state.diggerBucket;
+    state.diggerBucket=Math.max(-1.65,Math.min(1.65,state.diggerBucket+delta));bucket.rotation.x=Math.PI+state.diggerBucket;return state.diggerBucket;
   }
   function rotateDiggerRototilt(delta){if(!state.rearSupports)return false;state.rototiltRotation+=delta;rototiltRotor.rotation.y=state.rototiltRotation;return state.rototiltRotation;}
   function tiltDiggerRototilt(delta){if(!state.rearSupports)return false;state.rototiltTilt=Math.max(-.78,Math.min(.78,state.rototiltTilt+delta));rototiltTilt.rotation.z=state.rototiltTilt;return state.rototiltTilt;}
