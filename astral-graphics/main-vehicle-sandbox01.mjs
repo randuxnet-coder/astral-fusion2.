@@ -373,9 +373,13 @@ try {
           updateSoilPayload(item.station,tool);
         }
       }
-      // A single ordinary curl-to-dump movement empties the load; no shaking loop required.
-      const dumpAngle=item.station==="front"?Math.abs(vehicle.state.bucketAngle):Math.abs(vehicle.state.diggerBucket);
-      if(dumpAngle>.72&&soilLoads[item.station]>.015){
+      // Empty on a moderate forward dump tilt, not only at the end of the control range.
+      // Front loader bucket tips directly; rear bucket also accounts for rototilt tilt.
+      const bucketDumpAngle=item.station==="front"
+        ? Math.max(0,vehicle.state.bucketAngle)
+        : Math.max(0,vehicle.state.diggerBucket)+Math.max(0,vehicle.state.rototiltTilt);
+      const dumpThreshold=item.station==="front"?.34:.30;
+      if(bucketDumpAngle>dumpThreshold&&soilLoads[item.station]>.015){
         depositSoil(item.station,tool);
         soilDigPass[item.station]=null;
       }
