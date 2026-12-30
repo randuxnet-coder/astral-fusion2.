@@ -277,11 +277,11 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
   // The main boom starts exactly at its base hinge and ends at the dipper pin.
   // Rotation.x (not rotation.z) swings a Y-aligned link through the YZ plane.
   const boomEnd = { y:1.55, z:-2.48 };
-  const boomDy = boomEnd.y - .72;
-  const boomDz = boomEnd.z - .18;
+  const boomDy = boomEnd.y;
+  const boomDz = boomEnd.z;
   const boomLength = Math.hypot(boomDy,boomDz);
   const boomAngle = Math.atan2(boomDz,boomDy);
-  const mainBoom = bar("excavator-main-boom",digBoom,boomLength,.3,0,boomDy/2,.72+boomDz/2,0,paint);
+  const mainBoom = bar("excavator-main-boom",digBoom,boomLength,.3,0,boomDy/2,boomDz/2,0,paint);
   mainBoom.rotation.set(boomAngle,0,0);
   const dipper = node("excavator-dipper-pivot",digBoom,0,boomEnd.y,boomEnd.z);
   const dipperPin=cyl("excavator-boom-dipper-pin",digBoom,.3,.92,0,boomEnd.y,boomEnd.z,yellow);
