@@ -735,6 +735,142 @@ try {
   }
   selectStation("rear");
 
+
+  // Automatic work cycle: all motion is issued through the same vehicle methods
+  // used by the manual joysticks. Switching to manual freezes the current pose.
+  let autoMode=false,autoState="idle",autoTarget=null,autoDrop=null,autoElapsed=0;
+  let autoStatus=document.querySelector("#autoStatus");
+  const autoButton=document.querySelector("#autoModeButton");
+  function refreshAutoUI(){
+    autoButton.textContent=autoMode?"AUTOMAATTI":"MANUAALI";
+    autoButton.setAttribute("aria-pressed",String(autoMode));
+    autoStatus.textContent=autoMode?({
+      idle:"Valitse työpiste",
+      travel:"Ajetaan työpisteelle",
+      work:"Työskentely",
+      drop:"Kuorma valmis · valitse purkupaikka",
+      carry:"Siirretään kuormaa",
+      unload:"Puretaan kuormaa"
+    }[autoState]||"Automaattiohjaus"): "Manuaaliohjaus";
+  }
+  function stopAutoToManual(){
+    autoMode=false;
+    autoState="idle";
+    autoTarget=null;autoDrop=null;autoElapsed=0;
+    refreshAutoUI();
+  }
+  autoButton.addEventListener("click",()=>{
+    if(autoMode){stopAutoToManual();return;}
+    autoMode=true;autoState="idle";autoTarget=null;autoDrop=null;autoElapsed=0;
+    refreshAutoUI();
+    // Fullscreen is requested from this explicit user gesture. Mobile browsers
+    // may still require an installed PWA to hide their browser chrome.
+    if(!document.fullscreenElement&&document.documentElement.requestFullscreen){
+      document.documentElement.requestFullscreen().catch(()=>{});
+    }
+  });
+  function autoPick(event){
+    if(!autoMode||event.target!==canvas)return;
+    const rect=canvas.getBoundingClientRect();
+    const pick=scene.pick(event.clientX-rect.left,event.clientY-rect.top,m=>m===ground);
+    if(!pick?.hit||!pick.pickedPoint)return;
+    const point=pick.pickedPoint.clone();
+    if(autoState==="idle"){
+      autoTarget=point;autoDrop=null;autoElapsed=0;autoState="travel";
+    }else if(autoState==="drop"){
+      autoDrop=point;autoElapsed=0;autoState="carry";
+    }
+    refreshAutoUI();
+  }
+  ground.isPickable=true;
+  canvas.addEventListener("pointerdown",autoPick);
+  const autoForward=new Babylon.Vector3(0,0,1);
+  function autoDriveToward(point,dt){
+    const base=vehicle.state.connected?vehicle.root:vehicle[selectedStation];
+    const pos=base.getAbsolutePosition();
+    const dx=point.x-pos.x,dz=point.z-pos.z;
+    const distance=Math.hypot(dx,dz);
+    const stopDistance=selectedStation==="front"?3.6:5.0;
+    if(distance<=stopDistance)return true;
+    const desired=Math.atan2(dx,dz);
+    const current=base.rotation.y;
+    const delta=Math.atan2(Math.sin(desired-current),Math.cos(desired-current));
+    vehicle.setDriveTarget(vehicle.state.connected?"combination":selectedStation);
+    if(selectedStation==="rear")vehicle.setRearSupports(false);else vehicle.setFrontSupports(false);
+    vehicle.driveControl(Math.min(1,Math.max(.22,distance*.18)),Math.max(-1,Math.min(1,delta*1.5)),dt);
+    return false;
+  }
+  function autoHasLoad(){
+    const info=vehicle.getWorkToolInfo(selectedStation);
+    if(info.tool==="frontBucket"||info.tool==="rearBucket")
+      return soilLoads[selectedStation]>=soilCapacities[selectedStation]*.94;
+    return gravel.some(s=>s.carried&&s.carrierStation===selectedStation);
+  }
+  function autoWorkStep(dt){
+    const info=vehicle.getWorkToolInfo(selectedStation);
+    if(info.switching||info.tool==="none")return;
+    if(selectedStation==="rear"){
+      if(!vehicle.state.rearSupports)vehicle.setRearSupports(true);
+      // A repeated, bounded digging/picking stroke using the same joint actuators
+      // and limits as the manual controls.
+      const phase=(autoElapsed%4.8);
+      const direction=phase<2.4?1:-1;
+      vehicle.rotateDigger(direction*.12*dt);
+      vehicle.moveDiggerBoom((phase<2.4?-.24:.20)*dt);
+      vehicle.moveDiggerArm((phase<2.4?.30:-.24)*dt);
+      if(info.tool==="rearBucket")vehicle.moveDiggerBucket((phase<2.4?.34:-.30)*dt);
+      else if(info.tool==="grapple"){
+        vehicle.setWorkToolAdjustment("rear",phase<2.4?.08:.72);
+      }else if(info.tool==="forks"){
+        vehicle.setWorkToolAdjustment("rear",.5);
+      }
+    }else{
+      if(!vehicle.state.frontSupports)vehicle.setFrontSupports(true);
+      const phase=(autoElapsed%3.8);
+      const direction=phase<1.9?1:-1;
+      vehicle.rotateCab(direction*.16*dt);
+      vehicle.moveLoader((phase<1.9?-.28:.22)*dt);
+      vehicle.extendLoader((phase<1.9?.20:-.16)*dt);
+      if(info.tool==="frontBucket")vehicle.tiltLoaderBucket((phase<1.9?.32:-.26)*dt);
+      else if(info.tool==="grapple")vehicle.setWorkToolAdjustment("front",phase<1.9?.08:.72);
+      else if(info.tool==="forks")vehicle.setWorkToolAdjustment("front",.5);
+    }
+  }
+  function autoUnload(dt){
+    const info=vehicle.getWorkToolInfo(selectedStation);
+    if(info.tool==="frontBucket")vehicle.tiltLoaderBucket(.72*dt);
+    else if(info.tool==="rearBucket")vehicle.moveDiggerBucket(.72*dt);
+    else if(info.tool==="grapple")vehicle.setWorkToolAdjustment(selectedStation,.95);
+    // Forks retain their load until a later release/drop implementation is available.
+    if(info.tool==="forks")return false;
+    return !autoHasLoad();
+  }
+  scene.onBeforeRenderObservable.add(()=>{
+    if(!autoMode||!(scene.getEngine().getDeltaTime()>0))return;
+    const dt=Math.min(.04,scene.getEngine().getDeltaTime()/1000);
+    if(autoState==="travel"&&autoTarget&&autoDriveToward(autoTarget,dt)){
+      autoElapsed=0;autoState="work";refreshAutoUI();
+    }else if(autoState==="work"){
+      autoElapsed+=dt;
+      autoWorkStep(dt);
+      if(autoHasLoad()){
+        autoState="drop";autoElapsed=0;refreshAutoUI();
+      }else if(autoElapsed>18){
+        // No material was captured: stop rather than falsely reporting a full load.
+        stopAutoToManual();
+        autoStatus.textContent="Kuormaa ei saatu · jatka manuaalisesti";
+      }
+    }else if(autoState==="carry"&&autoDrop&&autoDriveToward(autoDrop,dt)){
+      autoElapsed=0;autoState="unload";refreshAutoUI();
+    }else if(autoState==="unload"){
+      autoElapsed+=dt;
+      if(autoUnload(dt)||autoElapsed>3.5){
+        autoTarget=null;autoDrop=null;autoElapsed=0;autoState="idle";refreshAutoUI();
+      }
+    }
+  });
+  refreshAutoUI();
+
   attachAstralBrowserLifecycle(core);
   core.start();
 } catch(error) {
