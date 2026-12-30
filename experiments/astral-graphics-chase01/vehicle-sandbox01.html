@@ -59,11 +59,17 @@ body.front-station #attachmentControl{bottom:max(112px,calc(env(safe-area-inset-
 .joystick:after{height:1px;width:78%;top:50%;left:11%}
 .joystick-knob{position:absolute;z-index:1;width:42px;height:42px;border-radius:50%;border:2px solid #fff9;background:#d9a83ddd;box-shadow:0 2px 8px #0008;pointer-events:none;will-change:transform}
 .joystick-label{position:absolute;top:-18px;left:0;right:0;text-align:center;color:#182321;font-weight:700;text-shadow:0 1px 2px #fff}
+
+#autoModeButton{position:fixed;left:50%;top:max(62px,calc(env(safe-area-inset-top) + 62px));transform:translateX(-50%);z-index:12;border:1px solid #ffffff90;border-radius:10px;padding:9px 14px;background:#182321ed;color:#fff;font:800 10px/1 system-ui,sans-serif;letter-spacing:.04em}
+#autoModeButton[aria-pressed="true"]{background:#d9a83d;color:#182321}
+#autoStatus{position:fixed;left:50%;top:max(104px,calc(env(safe-area-inset-top) + 104px));transform:translateX(-50%);z-index:11;max-width:80vw;padding:6px 9px;border-radius:8px;background:#182321d9;color:#fff;font:700 9px/1.2 system-ui,sans-serif;text-align:center;pointer-events:none}
 </style>
 </head>
 <body>
 <canvas id="renderCanvas" aria-label="Yksittäinen 8×8-monitoimiajoneuvo tasaisella alustalla"></canvas>
 <div id="error" role="alert"></div>
+<button id="autoModeButton" type="button" aria-pressed="false">MANUAALI</button>
+<div id="autoStatus" aria-live="polite">Manuaaliohjaus</div>
 <nav id="stationSwitch" aria-label="Ohjauspaikan ja moduulien valinta">
   <button class="station-button" type="button" data-station="rear" aria-pressed="true">TAKAPÄÄ</button>
   <button class="station-button" id="couplingButton" type="button">IRROTA</button>
