@@ -54,12 +54,17 @@ try {
   const terrainPositions=ground.getVerticesData("position");
   const terrainIndices=ground.getIndices();
   const terrainNormals=ground.getVerticesData("normal");
-  const terrainSoil=new Float32Array(terrainPositions.length/3);
+  const terrainGrid=new Int32Array((terrainSubdivisions+1)*(terrainSubdivisions+1));
+  for(let i=0;i<terrainPositions.length;i+=3){
+    const ix=Math.max(0,Math.min(terrainSubdivisions,Math.round((terrainPositions[i]+terrainHalf)/terrainSize*terrainSubdivisions)));
+    const iz=Math.max(0,Math.min(terrainSubdivisions,Math.round((terrainPositions[i+2]+terrainHalf)/terrainSize*terrainSubdivisions)));
+    terrainGrid[iz*(terrainSubdivisions+1)+ix]=i/3;
+  }
   let terrainDirty=false;
   function terrainHeightAt(x,z){
     const ix=Math.max(0,Math.min(terrainSubdivisions,Math.round((x+terrainHalf)/terrainSize*terrainSubdivisions)));
     const iz=Math.max(0,Math.min(terrainSubdivisions,Math.round((z+terrainHalf)/terrainSize*terrainSubdivisions)));
-    return terrainSoil[iz*(terrainSubdivisions+1)+ix]||0;
+    return terrainPositions[terrainGrid[iz*(terrainSubdivisions+1)+ix]*3+1]||0;
   }
   function alterTerrain(x,z,radius,delta){
     let changed=false;
@@ -71,7 +76,6 @@ try {
       const next=Math.max(-3.5,Math.min(2.2,terrainPositions[i+1]+delta*weight*weight));
       if(Math.abs(next-terrainPositions[i+1])>.00001){
         terrainPositions[i+1]=next;
-        terrainSoil[i/3]=next;
         changed=true;
       }
     }
