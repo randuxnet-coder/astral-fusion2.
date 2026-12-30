@@ -42,7 +42,7 @@ try {
   sun.intensity=1.05;
 
   // Editable full-platform terrain. The 100 × 100 m surface is a 1 m grid.
-  const terrainSize=100,terrainSubdivisions=100,terrainHalf=terrainSize/2;
+  const terrainSize=100,terrainSubdivisions=200,terrainHalf=terrainSize/2;
   const ground=Babylon.MeshBuilder.CreateGround(
     "vehicle-diggable-platform",{width:terrainSize,height:terrainSize,subdivisions:terrainSubdivisions,updatable:true},scene
   );
@@ -62,9 +62,15 @@ try {
   }
   let terrainDirty=false;
   function terrainHeightAt(x,z){
-    const ix=Math.max(0,Math.min(terrainSubdivisions,Math.round((x+terrainHalf)/terrainSize*terrainSubdivisions)));
-    const iz=Math.max(0,Math.min(terrainSubdivisions,Math.round((z+terrainHalf)/terrainSize*terrainSubdivisions)));
-    return terrainPositions[terrainGrid[iz*(terrainSubdivisions+1)+ix]*3+1]||0;
+    const gx=Math.max(0,Math.min(terrainSubdivisions,(x+terrainHalf)/terrainSize*terrainSubdivisions));
+    const gz=Math.max(0,Math.min(terrainSubdivisions,(z+terrainHalf)/terrainSize*terrainSubdivisions));
+    const x0=Math.floor(gx),z0=Math.floor(gz);
+    const x1=Math.min(terrainSubdivisions,x0+1),z1=Math.min(terrainSubdivisions,z0+1);
+    const tx=gx-x0,tz=gz-z0;
+    const h=(ix,iz)=>terrainPositions[terrainGrid[iz*(terrainSubdivisions+1)+ix]*3+1]||0;
+    const a=h(x0,z0)*(1-tx)+h(x1,z0)*tx;
+    const b=h(x0,z1)*(1-tx)+h(x1,z1)*tx;
+    return a*(1-tz)+b*tz;
   }
   function alterTerrain(x,z,radius,delta){
     let changed=false;
@@ -172,6 +178,9 @@ try {
   const soilLoads={front:0,rear:0};
   const soilPayloads={front:null,rear:null};
   const soilLastPoints={dozer:null,front:null,rear:null};
+  // One continuous digging pass is limited to the bucket's own depth.
+  // Lifting clear of the surface resets the pass so the same hole can be deepened in layers.
+  const soilDigPass={front:null,rear:null};
   function updateSoilPayload(station,tool){
     let payload=soilPayloads[station];
     if(!payload||payload.parent!==tool){
@@ -324,18 +333,33 @@ try {
       const tip=tool.getAbsolutePosition().add(forward.scale(.58)).add(down.scale(.34));
       const surface=terrainHeightAt(tip.x,tip.z);
       const previousTip=soilLastPoints[item.station];
-      const travel=previousTip?Math.min(.12,Babylon.Vector3.Distance(tip,previousTip)):0;
+      const travel=previousTip?Math.min(.24,Babylon.Vector3.Distance(tip,previousTip)):0;
       soilLastPoints[item.station]=tip.clone();
-      if(travel>.002&&tip.y<surface+1.05&&soilLoads[item.station]<2.8){
-        const cutDepth=Math.min(.045,travel*.45);
-        if(alterTerrain(tip.x,tip.z,1.35,-cutDepth)){
-          soilLoads[item.station]=Math.min(2.8,soilLoads[item.station]+cutDepth*2.8);
+      let pass=soilDigPass[item.station];
+      const bucketDepth=item.type==="frontBucket"?.88:.68;
+      // A clear lift ends the current pass. A new descent can then remove another layer.
+      if(pass&&tip.y>pass.entryY+.38){
+        soilDigPass[item.station]=null;
+        pass=null;
+      }
+      const touching=tip.y<=surface+.10&&tip.y>=surface-bucketDepth-.04;
+      if(!pass&&touching&&soilLoads[item.station]<2.8){
+        pass={entryY:surface,cutDepth:0,maxDepth:bucketDepth};
+        soilDigPass[item.station]=pass;
+      }
+      if(pass&&travel>.002&&touching&&soilLoads[item.station]<2.8){
+        const bite=Math.min(pass.maxDepth-pass.cutDepth,travel*.72,.055);
+        if(bite>.001&&alterTerrain(tip.x,tip.z,.92,-bite)){
+          pass.cutDepth+=bite;
+          soilLoads[item.station]=Math.min(2.8,soilLoads[item.station]+bite*5.2);
           updateSoilPayload(item.station,tool);
         }
       }
-      if((item.station==="front"&&Math.abs(vehicle.state.bucketAngle)>1.05)||
-         (item.station==="rear"&&Math.abs(vehicle.state.diggerBucket)>1.05)){
+      // A single ordinary curl-to-dump movement empties the load; no shaking loop required.
+      const dumpAngle=item.station==="front"?Math.abs(vehicle.state.bucketAngle):Math.abs(vehicle.state.diggerBucket);
+      if(dumpAngle>.72&&soilLoads[item.station]>.015){
         depositSoil(item.station,tool);
+        soilDigPass[item.station]=null;
       }
     }
     if(gravelDozer){
