@@ -327,8 +327,8 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
   box("excavator-rototilt-yoke-left",rototiltTilt,.13,.42,.3,-.48,-.02,0,dark);
   box("excavator-rototilt-yoke-right",rototiltTilt,.13,.42,.3,.48,-.02,0,dark);
   const bucket = node("excavator-bucket-pivot",rototiltTilt,0,0,0);
-  // Rotate only the bucket around its own hinge axis; the rototilt body stays fixed.
-  bucket.rotation.x=Math.PI;
+  // The rototilt mounting roll already puts the bucket floor below the hinge.
+  // Keep the bucket pivot neutral; adding another half-turn flips the bucket upside down.
   const excavatorBucketHingePin=cyl("excavator-bucket-hinge-pin",rototiltTilt,.2,1.0,0,0,0,yellow);
   excavatorBucketHingePin.rotation.z=Math.PI/2;
   // A real open excavator bucket: back, floor, cheeks and a narrow toothed edge.
@@ -829,7 +829,7 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
   function extendDiggerArm(delta){if(!state.rearSupports)return false;state.diggerArmExtension=Math.max(0,Math.min(1,state.diggerArmExtension+delta));const travel=dipperExtensionLength*state.diggerArmExtension;dipperExtension.position.set(0,dipperDy,dipperDz);dipperExtensionSleeve.position.y=travel/2;dipperExtensionSleeve.scaling.y=Math.max(.001,state.diggerArmExtension);rototiltBase.position.y=travel;return state.diggerArmExtension;}
   function moveDiggerBucket(delta){
     if(!state.rearSupports)return false;
-    state.diggerBucket=Math.max(-1.65,Math.min(1.65,state.diggerBucket+delta));bucket.rotation.x=Math.PI+state.diggerBucket;return state.diggerBucket;
+    state.diggerBucket=Math.max(-1.65,Math.min(1.65,state.diggerBucket+delta));bucket.rotation.x=state.diggerBucket;return state.diggerBucket;
   }
   function rotateDiggerRototilt(delta){if(!state.rearSupports)return false;state.rototiltRotation+=delta;rototiltRotor.rotation.y=state.rototiltRotation;return state.rototiltRotation;}
   function tiltDiggerRototilt(delta){if(!state.rearSupports)return false;state.rototiltTilt=Math.max(-.78,Math.min(.78,state.rototiltTilt+delta));rototiltTilt.rotation.z=state.rototiltTilt;return state.rototiltTilt;}
