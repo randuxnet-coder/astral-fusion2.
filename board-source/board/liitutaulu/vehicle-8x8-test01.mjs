@@ -276,7 +276,7 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
   // Build both links in the excavator's vertical YZ working plane.
   // The main boom starts exactly at its base hinge and ends at the dipper pin.
   // Rotation.x (not rotation.z) swings a Y-aligned link through the YZ plane.
-  const boomEnd = { y:1.55, z:-2.12 };
+  const boomEnd = { y:1.55, z:-2.48 };
   const boomDy = boomEnd.y - .72;
   const boomDz = boomEnd.z - .18;
   const boomLength = Math.hypot(boomDy,boomDz);
@@ -287,7 +287,7 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
   const dipperPin=cyl("excavator-boom-dipper-pin",digBoom,.3,.92,0,boomEnd.y,boomEnd.z,yellow);
   dipperPin.rotation.z=Math.PI/2;
   // The dipper begins at that same pin and terminates at the rototilt hinge.
-  const dipperEnd = { y:.20, z:-2.25 };
+  const dipperEnd = { y:.20, z:-4.65 };
   const dipperDy = dipperEnd.y - boomEnd.y;
   const dipperDz = dipperEnd.z - boomEnd.z;
   const dipperLength = Math.hypot(dipperDy,dipperDz);
@@ -296,7 +296,7 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
   dipperLink.rotation.set(dipperAngle,0,0);
   // Rototilt stack: fixed adapter, continuous rotary head, then independent tilt yoke.
   // The bucket curl remains its own final joint below the rototilt.
-  const rototiltBase = node("excavator-rototilt-base",dipper,dipperDy,dipperDy*0+dipperDz,0);
+  const rototiltBase = node("excavator-rototilt-base",dipper,0,dipperDy,dipperDz);
   cyl("excavator-rototilt-fixed-collar",rototiltBase,.78,.2,0,0,0,dark);
   cyl("excavator-rototilt-bearing",rototiltBase,.64,.16,0,-.14,0,yellow);
   const rototiltRotor = node("excavator-rototilt-rotor",rototiltBase,0,-.23,0);
