@@ -798,7 +798,7 @@ try {
     if(!gesture||event.pointerId!==gesture.id)return;
     autoGesture=null;
     // A short tap selects; a drag belongs exclusively to the camera.
-    if(autoDebugEnabled)debugPick("VAPAUTUS\\n"+event.pointerType+" moved="+gesture.moved+" point="+event.clientX.toFixed(1)+","+event.clientY.toFixed(1)+"\\nstate="+autoState);
+    if(autoDebugEnabled)debugPick("VAPAUTUS\n"+event.pointerType+" moved="+gesture.moved+" point="+event.clientX.toFixed(1)+","+event.clientY.toFixed(1)+"\nstate="+autoState);
     if(!gesture.moved&&autoMode&&(autoState==="idle"||autoState==="drop")){
       // The gesture was accepted only after pointerdown began on the canvas.
       // Do not re-check event.target: pointer capture may retarget pointerup.
@@ -884,16 +884,16 @@ try {
     }
     if(!point){
       autoStatus.textContent="Maastokohtaa ei löytynyt säteen ja maaston leikkauksesta";
-      debugPick("KOHDISTUS EPÄONNISTUI\\n"+rayReports.join("\\n")
-        +"\\nrender="+engine.getRenderWidth()+"x"+engine.getRenderHeight()
+      debugPick("KOHDISTUS EPÄONNISTUI\n"+rayReports.join("\n")
+        +"\nrender="+engine.getRenderWidth()+"x"+engine.getRenderHeight()
         +" rect="+rect.width.toFixed(1)+"x"+rect.height.toFixed(1)
         +" scale="+scaleX.toFixed(3)+","+scaleY.toFixed(3)
         +" camera="+scene.activeCamera.position.x.toFixed(2)+","+scene.activeCamera.position.y.toFixed(2)+","+scene.activeCamera.position.z.toFixed(2));
       return;
     }
-    debugPick("MAASTO-OSUMA\\n"+rayReports.join("\\n")
-      +"\\npoint="+point.x.toFixed(2)+","+point.y.toFixed(2)+","+point.z.toFixed(2)
-      +"\\nstate="+autoState);
+    debugPick("MAASTO-OSUMA\n"+rayReports.join("\n")
+      +"\npoint="+point.x.toFixed(2)+","+point.y.toFixed(2)+","+point.z.toFixed(2)
+      +"\nstate="+autoState);
     if(autoState==="idle"){
       autoTarget=point;autoDrop=null;autoElapsed=0;autoState="travel";
       autoStatus.textContent="Työpiste valittu · siirrytään kohteeseen";
@@ -908,7 +908,7 @@ try {
     const rect=canvas.getBoundingClientRect();
     const inside=event.clientX>=rect.left&&event.clientX<=rect.right&&event.clientY>=rect.top&&event.clientY<=rect.bottom;
     const target=event.target?.id||event.target?.tagName||"unknown";
-    debugPick("PAINALLUS\\n"+event.pointerType+" id="+event.pointerId+" target="+target+" canvas="+inside+"\\nclient="+event.clientX.toFixed(1)+","+event.clientY.toFixed(1));
+    debugPick("PAINALLUS\n"+event.pointerType+" id="+event.pointerId+" target="+target+" canvas="+inside+"\nclient="+event.clientX.toFixed(1)+","+event.clientY.toFixed(1));
   },{capture:true});
   canvas.addEventListener("pointerdown",event=>{
     if(!autoMode||(autoState!=="idle"&&autoState!=="drop")||event.target!==canvas)return;
