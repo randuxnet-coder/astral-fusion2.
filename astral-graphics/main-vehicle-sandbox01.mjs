@@ -197,8 +197,11 @@ try {
     payload.setEnabled(amount>.015);
     const capacity=soilCapacities[station];
     const fill=Math.max(0,Math.min(1,amount/capacity));
-    payload.scaling.set(.30+fill*.78,.18+fill*.52,.30+fill*.72);
-    payload.position.y=-.43+fill*.16;
+    // Scale the visible load to the actual bucket cavity: the loader bucket is
+    // almost three times wider than the excavator bucket.
+    if(station==="front")payload.scaling.set(.45+fill*2.35,.20+fill*.95,.38+fill*1.35);
+    else payload.scaling.set(.28+fill*.92,.18+fill*.72,.28+fill*1.02);
+    payload.position.set(0,-.43+fill*.20,.34);
   }
   function depositSoil(station,tool){
     const amount=soilLoads[station];
@@ -364,7 +367,9 @@ try {
           // The wide loader bucket removes a much broader strip and carries proportionally more soil.
           const removedVolume=bite*biteWidth*(isLarge?1.0:.82);
           pass.cutDepth+=bite;
-          soilLoads[item.station]=Math.min(bucketCapacity,soilLoads[item.station]+removedVolume*2.35);
+          // A bite should produce a useful bucketful, not a barely visible dusting.
+          // Both buckets get a stronger fill rate; capacity still limits each pass.
+          soilLoads[item.station]=Math.min(bucketCapacity,soilLoads[item.station]+removedVolume*8.0);
           updateSoilPayload(item.station,tool);
         }
       }
@@ -482,10 +487,14 @@ try {
       mesh.position.x+=stone.velocity.x*dt;
       mesh.position.z+=stone.velocity.z*dt;
       stone.velocity.scaleInPlace(Math.exp(-2.6*dt));
-      const floor=stone.radius*.72;
-      if(stone.displaced){
-        if(mesh.position.y<floor)mesh.position.y=floor;
-        if(mesh.position.y>floor)mesh.position.y=Math.max(floor,mesh.position.y-1.8*dt);
+      const groundHeight=terrainHeightAt(worldPosition.x,worldPosition.z);
+      const floor=groundHeight+stone.radius*.72;
+      // When digging lowers the ground under the stockpile, loose stones fall
+      // into the cut instead of remaining suspended at the old ground height.
+      if(stone.displaced||groundHeight<-.025){
+        stone.displaced=true;
+        if(worldPosition.y<floor)mesh.position.y+=floor-worldPosition.y;
+        else if(worldPosition.y>floor)mesh.position.y=Math.max(floor,mesh.position.y-2.8*dt);
       }
     }
   });
