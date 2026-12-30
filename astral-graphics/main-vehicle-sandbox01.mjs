@@ -44,7 +44,7 @@ try {
   // Editable full-platform terrain. The 100 × 100 m surface is a 1 m grid.
   const terrainSize=100,terrainSubdivisions=100,terrainHalf=terrainSize/2;
   const ground=Babylon.MeshBuilder.CreateGround(
-    "vehicle-diggable-platform",{width:terrainSize,height:terrainSize,subdivisions:terrainSubdivisions},scene
+    "vehicle-diggable-platform",{width:terrainSize,height:terrainSize,subdivisions:terrainSubdivisions,updatable:true},scene
   );
   const groundMaterial=new Babylon.StandardMaterial("sandbox-ground-material",scene);
   groundMaterial.diffuseColor=new Babylon.Color3(.34,.38,.36);
