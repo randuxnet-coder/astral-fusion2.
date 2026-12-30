@@ -63,6 +63,12 @@ body.front-station #attachmentControl{bottom:max(112px,calc(env(safe-area-inset-
 #autoModeButton{position:fixed;left:50%;top:max(62px,calc(env(safe-area-inset-top) + 62px));transform:translateX(-50%);z-index:12;border:1px solid #ffffff90;border-radius:10px;padding:9px 14px;background:#182321ed;color:#fff;font:800 10px/1 system-ui,sans-serif;letter-spacing:.04em}
 #autoModeButton[aria-pressed="true"]{background:#d9a83d;color:#182321}
 #autoStatus{position:fixed;left:50%;top:max(104px,calc(env(safe-area-inset-top) + 104px));transform:translateX(-50%);z-index:11;max-width:80vw;padding:6px 9px;border-radius:8px;background:#182321d9;color:#fff;font:700 9px/1.2 system-ui,sans-serif;text-align:center;pointer-events:none}
+#autoReticle{position:fixed;left:50%;top:50%;z-index:30;width:42px;height:42px;transform:translate(-50%,-50%);pointer-events:none;border:2px solid #ffd34e;border-radius:50%;box-sizing:border-box;filter:drop-shadow(0 1px 3px #000);display:none}
+#autoReticle::before,#autoReticle::after{content:"";position:absolute;background:#fff2a8;box-shadow:0 0 3px #000}
+#autoReticle::before{left:50%;top:-9px;width:2px;height:56px;transform:translateX(-50%)}
+#autoReticle::after{top:50%;left:-9px;width:56px;height:2px;transform:translateY(-50%)}
+#autoReticle span{position:absolute;inset:13px;border:2px solid #fff2a8;border-radius:50%;background:#d9a83d55}
+#autoReticle[aria-hidden="true"]{display:none}
 </style>
 </head>
 <body>
@@ -70,6 +76,7 @@ body.front-station #attachmentControl{bottom:max(112px,calc(env(safe-area-inset-
 <div id="error" role="alert"></div>
 <button id="autoModeButton" type="button" aria-pressed="false">MANUAALI</button>
 <div id="autoStatus" aria-live="polite">Manuaaliohjaus</div>
+<div id="autoReticle" aria-hidden="true"><span></span></div>
 <nav id="stationSwitch" aria-label="Ohjauspaikan ja moduulien valinta">
   <button class="station-button" type="button" data-station="rear" aria-pressed="true">TAKAPÄÄ</button>
   <button class="station-button" id="couplingButton" type="button">IRROTA</button>
