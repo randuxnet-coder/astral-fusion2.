@@ -115,7 +115,9 @@ test("loader and excavator moving members form continuous parented joint chains"
     assert.ok(Babylon.Vector3.Dot(actualExtensionAxis,expectedDipperAxis)>1-1e-9,"dipper extension and rototilt share the dipper axis");
     assert.ok(Math.abs(dipperLink.rotation.z)<1e-9,"dipper swings in the YZ plane");
     assert.equal(parentOf("excavator-rototilt-rotor"),scene.getTransformNodeByName("excavator-rototilt-base"));
-    assert.ok(Math.abs(scene.getTransformNodeByName("excavator-rototilt-rotor").rotation.y-Math.PI)<1e-9,"rototilt starts turned 180 degrees");
+    const rototiltRotor=scene.getTransformNodeByName("excavator-rototilt-rotor");
+    assert.ok(Math.abs(rototiltRotor.rotation.y)<1e-9,"rototilt starts facing the machine");
+    assert.ok(Math.abs(rototiltRotor.rotation.x-(vehicle.state.diggerArm*-1-Math.atan2(dipperDz,dipperDy)))<1e-9,"rototilt compensates for dipper pitch so the bucket starts level");
     vehicle.setRearSupports(true);
     assert.equal(vehicle.extendDiggerBoom(.5),.5);
     assert.equal(vehicle.extendDiggerArm(.5),.5);
