@@ -735,6 +735,391 @@ try {
   }
   selectStation("rear");
 
+
+  // Automatic work cycle: all motion is issued through the same vehicle methods
+  // used by the manual joysticks. Switching to manual freezes the current pose.
+  let autoMode=false,autoState="idle",autoTarget=null,autoDrop=null,autoElapsed=0;
+  let autoGesture=null;
+  let autoStatus=document.querySelector("#autoStatus");
+  const autoButton=document.querySelector("#autoModeButton");
+  const autoReticle=document.querySelector("#autoReticle");
+  const autoDebug=document.querySelector("#autoDebug");
+  const autoDebugEnabled=new URLSearchParams(window.location.search).get("pickDebug")==="1";
+  function debugPick(message){
+    if(!autoDebugEnabled)return;
+    autoDebug.hidden=false;
+    autoDebug.textContent=message;
+  }
+
+  function refreshAutoUI(){
+    autoButton.textContent=autoMode?"AUTOMAATTI":"MANUAALI";
+    autoButton.setAttribute("aria-pressed",String(autoMode));
+    const selecting=autoMode&&(autoState==="idle"||autoState==="drop");
+    autoReticle.setAttribute("aria-hidden",String(!selecting));
+    autoStatus.textContent=autoMode?({
+      idle:"Valitse työpiste",
+      travel:"Ajetaan työpisteelle",
+      work:"Työskentely",
+      drop:"Kuorma valmis · valitse purkupaikka",
+      carry:"Siirretään kuormaa",
+      unload:"Puretaan kuormaa"
+    }[autoState]||"Automaattiohjaus"): "Manuaaliohjaus";
+  }
+  function stopAutoToManual(){
+    autoMode=false;
+    autoState="idle";
+    autoTarget=null;autoDrop=null;autoElapsed=0;
+    refreshAutoUI();
+  }
+  autoButton.addEventListener("click",()=>{
+    if(autoMode){stopAutoToManual();return;}
+    autoMode=true;autoState="idle";autoTarget=null;autoDrop=null;autoElapsed=0;
+    refreshAutoUI();
+    // Fullscreen is requested from this explicit user gesture. Mobile browsers
+    // may still require an installed PWA to hide their browser chrome.
+    if(!document.fullscreenElement&&document.documentElement.requestFullscreen){
+      document.documentElement.requestFullscreen().catch(()=>{});
+    }
+  });
+  function updateAutoReticle(event){
+    if(!autoMode||(autoState!=="idle"&&autoState!=="drop"))return;
+    autoReticle.style.left=event.clientX+"px";
+    autoReticle.style.top=event.clientY+"px";
+    // Let Babylon receive pointer movement so camera drag remains available.
+    // A movement beyond the tap threshold turns this gesture into camera control.
+    if(autoGesture&&event.pointerId===autoGesture.id){
+      const dx=event.clientX-autoGesture.x,dy=event.clientY-autoGesture.y;
+      const tapSlop=autoGesture.pointerType==="touch"?20:9;
+      if(Math.hypot(dx,dy)>tapSlop)autoGesture.moved=true;
+    }
+  }
+  document.addEventListener("pointermove",updateAutoReticle,{capture:true,passive:true});
+  document.addEventListener("pointerup",event=>{
+    const gesture=autoGesture;
+    if(!gesture||event.pointerId!==gesture.id)return;
+    autoGesture=null;
+    // A short tap selects; a drag belongs exclusively to the camera.
+    if(autoDebugEnabled)debugPick("VAPAUTUS\n"+event.pointerType+" moved="+gesture.moved+" point="+event.clientX.toFixed(1)+","+event.clientY.toFixed(1)+"\nstate="+autoState);
+    if(!gesture.moved&&autoMode&&(autoState==="idle"||autoState==="drop")){
+      // The gesture was accepted only after pointerdown began on the canvas.
+      // Do not re-check event.target: pointer capture may retarget pointerup.
+      autoPick(event);
+    }
+  },{capture:true});
+  document.addEventListener("pointercancel",event=>{
+    if(event.pointerId===autoGesture?.id)autoGesture=null;
+  },{capture:true});
+  // Build the camera ray by inverse-projecting CSS/render screen coordinates.
+  // This mirrors Liitutaulu's worldPoint() approach instead of Babylon createPickingRay().
+  function autoScreenRay(x,y,width,height){
+    const active=scene.activeCamera;
+    active.getViewMatrix(true);
+    active.getProjectionMatrix(true);
+    const identity=Babylon.Matrix.Identity();
+    const near=Babylon.Vector3.Unproject(
+      new Babylon.Vector3(x,y,0),width,height,identity,
+      active.getViewMatrix(),active.getProjectionMatrix()
+    );
+    const far=Babylon.Vector3.Unproject(
+      new Babylon.Vector3(x,y,1),width,height,identity,
+      active.getViewMatrix(),active.getProjectionMatrix()
+    );
+    const direction=far.subtract(near).normalize();
+    return {origin:near,direction};
+  }
+  // Intersect the inverse-projected camera ray with the editable heightfield.
+  function intersectTerrainAlongRay(ray){
+    const origin=ray.origin;
+    const direction=ray.direction.normalize();
+    const maxDistance=180;
+    const step=.25;
+    const signedHeight=(distance)=>{
+      const x=origin.x+direction.x*distance;
+      const y=origin.y+direction.y*distance;
+      const z=origin.z+direction.z*distance;
+      if(x< -terrainHalf||x>terrainHalf||z< -terrainHalf||z>terrainHalf)return null;
+      return {value:y-terrainHeightAt(x,z),x,y,z};
+    };
+    let previousDistance=0;
+    let previous=signedHeight(0);
+    for(let distance=step;distance<=maxDistance;distance+=step){
+      const current=signedHeight(distance);
+      if(!current){
+        previousDistance=distance;
+        previous=null;
+        continue;
+      }
+      if(previous&&previous.value>=0&&current.value<=0){
+        // Refine the first above-to-below crossing to sub-centimetre precision.
+        let low=previousDistance,high=distance;
+        for(let i=0;i<18;i++){
+          const middle=(low+high)*.5;
+          const sample=signedHeight(middle);
+          if(!sample)break;
+          if(sample.value>0)low=middle;
+          else high=middle;
+        }
+        const hit=signedHeight((low+high)*.5);
+        if(hit)return new Babylon.Vector3(hit.x,terrainHeightAt(hit.x,hit.z),hit.z);
+      }
+      previousDistance=distance;
+      previous=current;
+    }
+    return null;
+  }
+  // The screen-to-ground target is mirrored along the vehicle's
+  // longitudinal axis for either working end. Reflect only the work target;
+  // the user-selected dump point remains the exact picked world position.
+  function autoMirrorWorkPoint(point){
+    vehicle.root.computeWorldMatrix(true);
+    const world=vehicle.root.getWorldMatrix();
+    const inverse=world.clone();
+    inverse.invert();
+    const local=Babylon.Vector3.TransformCoordinates(point,inverse);
+    // Reflect around the selected module pivot, not the articulation center.
+    // The front/rear module origins sit at +/-2.65 on the root-local Z axis.
+    const moduleZ=selectedStation==="front"?2.65:-2.65;
+    local.z=2*moduleZ-local.z;
+    return Babylon.Vector3.TransformCoordinates(local,world);
+  }
+  function autoPick(event){
+    if(!autoMode||(autoState!=="idle"&&autoState!=="drop"))return;
+    // pointerdown already confirmed that this gesture began on the canvas.
+    const rect=canvas.getBoundingClientRect();
+    if(event.clientX<rect.left||event.clientX>rect.right||event.clientY<rect.top||event.clientY>rect.bottom)return;
+    updateAutoReticle(event);
+    const localX=event.clientX-rect.left;
+    const localY=event.clientY-rect.top;
+    const engine=scene.getEngine();
+    const scaleX=engine.getRenderWidth()/Math.max(1,rect.width);
+    const scaleY=engine.getRenderHeight()/Math.max(1,rect.height);
+    // Babylon's ray builder works in render-pixel coordinates. Keep CSS pixels
+    // as a fallback for engines whose active render size equals the CSS size.
+    const candidates=[
+      [localX*scaleX,localY*scaleY,engine.getRenderWidth(),engine.getRenderHeight()],
+      [localX,localY,rect.width,rect.height]
+    ];
+    let point=null;
+    const rayReports=[];
+    ground.computeWorldMatrix(true);
+    for(const [index,[x,y,width,height]] of candidates.entries()){
+      const ray=autoScreenRay(x,y,width,height);
+      const origin=ray.origin,direction=ray.direction;
+      // Keep native mesh picking as a diagnostic comparison only.
+      const meshHit=scene.pick(x,y,mesh=>mesh===ground,false,scene.activeCamera);
+      point=intersectTerrainAlongRay(ray);
+      rayReports.push("ray"+index+" px="+x.toFixed(1)+","+y.toFixed(1)
+        +" viewport="+width.toFixed(1)+"x"+height.toFixed(1)
+        +" dir="+direction.x.toFixed(3)+","+direction.y.toFixed(3)+","+direction.z.toFixed(3)
+        +" origin="+origin.x.toFixed(2)+","+origin.y.toFixed(2)+","+origin.z.toFixed(2)
+        +" mesh="+Boolean(meshHit?.hit)
+        +(meshHit?.pickedPoint?" @"+meshHit.pickedPoint.x.toFixed(2)+","+meshHit.pickedPoint.y.toFixed(2)+","+meshHit.pickedPoint.z.toFixed(2):"")
+        +" heightfield="+Boolean(point));
+      if(point)break;
+    }
+    // Fallback: use the platform's known datum plane (y=0) to get X/Z,
+    // then sample the editable terrain for the actual target height.
+    if(!point){
+      for(const [index,[x,y,width,height]] of candidates.entries()){
+        const ray=autoScreenRay(x,y,width,height);
+        const dy=ray.direction.y;
+        if(Math.abs(dy)<1e-6)continue;
+        const distance=-ray.origin.y/dy;
+        if(distance<0)continue;
+        const hitX=ray.origin.x+ray.direction.x*distance;
+        const hitZ=ray.origin.z+ray.direction.z*distance;
+        if(hitX< -terrainHalf||hitX>terrainHalf||hitZ< -terrainHalf||hitZ>terrainHalf)continue;
+        point=new Babylon.Vector3(hitX,terrainHeightAt(hitX,hitZ),hitZ);
+        rayReports.push("datum"+index+" t="+distance.toFixed(2)+" xz="+hitX.toFixed(2)+","+hitZ.toFixed(2));
+        break;
+      }
+    }
+    if(!point){
+      autoStatus.textContent="Maastokohtaa ei löytynyt · kokeile lähempää maaston keskustaa";
+      debugPick("KOHDISTUS EPÄONNISTUI\\n"+rayReports.join("\\n")
+        +"\\nrender="+engine.getRenderWidth()+"x"+engine.getRenderHeight()
+        +" rect="+rect.width.toFixed(1)+"x"+rect.height.toFixed(1)
+        +" scale="+scaleX.toFixed(3)+","+scaleY.toFixed(3)
+        +" camera="+scene.activeCamera.position.x.toFixed(2)+","+scene.activeCamera.position.y.toFixed(2)+","+scene.activeCamera.position.z.toFixed(2));
+      return;
+    }
+    debugPick("MAASTO-OSUMA\n"+rayReports.join("\n")
+      +"\npoint="+point.x.toFixed(2)+","+point.y.toFixed(2)+","+point.z.toFixed(2)
+      +"\nstate="+autoState);
+    if(autoState==="idle"){
+      autoTarget=autoMirrorWorkPoint(point);autoDrop=null;autoElapsed=0;autoState="travel";
+      autoStatus.textContent="Työpiste valittu · siirrytään kohteeseen";
+    }else{
+      autoDrop=autoMirrorWorkPoint(point);autoElapsed=0;autoState="carry";
+      autoStatus.textContent="Purkualue valittu · siirretään kuormaa";
+    }
+    refreshAutoUI();
+  }
+  document.addEventListener("pointerdown",event=>{
+    if(!autoMode||(autoState!=="idle"&&autoState!=="drop"))return;
+    const rect=canvas.getBoundingClientRect();
+    const inside=event.clientX>=rect.left&&event.clientX<=rect.right&&event.clientY>=rect.top&&event.clientY<=rect.bottom;
+    const target=event.target?.id||event.target?.tagName||"unknown";
+    debugPick("PAINALLUS\n"+event.pointerType+" id="+event.pointerId+" target="+target+" canvas="+inside+"\nclient="+event.clientX.toFixed(1)+","+event.clientY.toFixed(1));
+  },{capture:true});
+  document.addEventListener("pointerdown",event=>{
+    if(!autoMode||(autoState!=="idle"&&autoState!=="drop"))return;
+    // Use canvas geometry rather than event.target: transparent overlays and
+    // pointer retargeting can make a real canvas touch appear to target a child.
+    if(event.target?.closest?.("button,a,input,select,textarea,[role=button],.joystick,.control-pad"))return;
+    const rect=canvas.getBoundingClientRect();
+    if(event.clientX<rect.left||event.clientX>rect.right||event.clientY<rect.top||event.clientY>rect.bottom)return;
+    autoGesture={id:event.pointerId,x:event.clientX,y:event.clientY,moved:false,pointerType:event.pointerType};
+    updateAutoReticle(event);
+    // Do not cancel or stop this event: Babylon camera controls need it.
+  },{capture:true});
+  ground.isPickable=true;
+  const autoForward=new Babylon.Vector3(0,0,1);
+  function autoDriveToward(point,dt){
+    const base=vehicle.state.connected?vehicle.root:vehicle[selectedStation];
+    base.computeWorldMatrix(true);
+    const pos=base.getAbsolutePosition();
+    const dx=point.x-pos.x,dz=point.z-pos.z;
+    const distance=Math.hypot(dx,dz);
+    const stopDistance=selectedStation==="front"?3.6:5.0;
+    if(distance<=stopDistance)return true;
+    const desired=Math.atan2(dx,dz);
+    const current=base.rotation.y;
+    const delta=Math.atan2(Math.sin(desired-current),Math.cos(desired-current));
+    vehicle.setDriveTarget(vehicle.state.connected?"combination":selectedStation);
+    if(selectedStation==="rear")vehicle.setRearSupports(false);else vehicle.setFrontSupports(false);
+    // Automatic steering must never enter the manual crab-walk branch
+    // (driveControl switches to crab mode above |steering| > .82).
+    const steering=Math.max(-.78,Math.min(.78,delta*1.5));
+    // Reduce forward speed while the vehicle is substantially misaligned.
+    const alignment=Math.max(.18,Math.cos(Math.min(Math.PI,Math.abs(delta))));
+    const throttle=Math.min(1,Math.max(.22,distance*.18))*alignment;
+    vehicle.driveControl(throttle,steering,dt);
+    return false;
+  }
+  function autoHasLoad(){
+    const info=vehicle.getWorkToolInfo(selectedStation);
+    if(info.tool==="frontBucket"||info.tool==="rearBucket")
+      return soilLoads[selectedStation]>=soilCapacities[selectedStation]*.94;
+    return gravel.some(s=>s.carried&&s.carrierStation===selectedStation);
+  }
+  let autoTerrainContact=false;
+  function autoBucketTip(station){
+    const tool=vehicle.getWorkToolNode(station);
+    if(!tool)return null;
+    tool.computeWorldMatrix(true);
+    const forward=tool.getDirection(gravelForward).normalize();
+    const down=tool.getDirection(gravelDown).normalize();
+    return tool.getAbsolutePosition().add(forward.scale(.58)).add(down.scale(.34));
+  }
+  function autoApplyTerrainLimited(station,actions,maxDepth){
+    const before=autoBucketTip(station);
+    for(const action of actions)action.apply();
+    const after=autoBucketTip(station);
+    if(!before||!after)return true;
+    const surface=terrainHeightAt(after.x,after.z);
+    const penetration=surface-after.y;
+    if(penetration<=maxDepth+.015){
+      autoTerrainContact=penetration>.025;
+      return true;
+    }
+    // Reject the complete joint update when the bucket would pass its
+    // geometric penetration limit. Then move the same actuators in reverse
+    // to lift the tool clear; no teleportation or direct pose assignment.
+    for(let i=actions.length-1;i>=0;i--)actions[i].undo();
+    for(const action of actions)if(action.lift)action.lift();
+    autoTerrainContact=true;
+    autoStatus.textContent="Maastokosketus · kauhaa nostetaan";
+    return false;
+  }
+  function autoWorkStep(dt){
+    const info=vehicle.getWorkToolInfo(selectedStation);
+    if(info.switching)return;
+    if(info.tool==="none"){stopAutoToManual();autoStatus.textContent="Valitulla moduulilla ei ole työkalua";return;}
+    if(selectedStation==="rear"){
+      if(!vehicle.state.rearSupports)vehicle.setRearSupports(true);
+      const phase=autoElapsed%4.8;
+      const lowering=phase<2.4;
+      const turn=(lowering?1:-1)*.12*dt;
+      const boom=(lowering?-.24:.20)*dt;
+      const arm=(lowering?.30:-.24)*dt;
+      const bucket=info.tool==="rearBucket"?(lowering?.34:-.30)*dt:0;
+      const actions=[
+        {apply:()=>vehicle.rotateDigger(turn),undo:()=>vehicle.rotateDigger(-turn)},
+        {apply:()=>vehicle.moveDiggerBoom(boom),undo:()=>vehicle.moveDiggerBoom(-boom),lift:()=>vehicle.moveDiggerBoom(Math.abs(boom)*1.5)},
+        {apply:()=>vehicle.moveDiggerArm(arm),undo:()=>vehicle.moveDiggerArm(-arm),lift:()=>vehicle.moveDiggerArm(-Math.sign(arm)*Math.abs(arm)*1.5)},
+        ...(info.tool==="rearBucket"?[{apply:()=>vehicle.moveDiggerBucket(bucket),undo:()=>vehicle.moveDiggerBucket(-bucket),lift:()=>vehicle.moveDiggerBucket(-Math.sign(bucket)*Math.abs(bucket)*1.5)}]:[])
+      ];
+      if(info.tool==="rearBucket"){
+        autoApplyTerrainLimited("rear",actions,.68);
+      }else{
+        for(const action of actions)action.apply();
+        if(info.tool==="grapple")vehicle.setWorkToolAdjustment("rear",lowering?.08:.72);
+        else if(info.tool==="forks")vehicle.setWorkToolAdjustment("rear",.5);
+      }
+    }else{
+      if(!vehicle.state.frontSupports)vehicle.setFrontSupports(true);
+      const phase=autoElapsed%3.8;
+      const lowering=phase<1.9;
+      const turn=(lowering?1:-1)*.16*dt;
+      const loader=(lowering?-.28:.22)*dt;
+      const extension=(lowering?.20:-.16)*dt;
+      const bucket=info.tool==="frontBucket"?(lowering?.32:-.26)*dt:0;
+      const actions=[
+        {apply:()=>vehicle.rotateCab(turn),undo:()=>vehicle.rotateCab(-turn)},
+        {apply:()=>vehicle.moveLoader(loader),undo:()=>vehicle.moveLoader(-loader),lift:()=>vehicle.moveLoader(Math.abs(loader)*1.5)},
+        {apply:()=>vehicle.extendLoader(extension),undo:()=>vehicle.extendLoader(-extension),lift:()=>vehicle.extendLoader(-Math.sign(extension)*Math.abs(extension)*1.5)},
+        ...(info.tool==="frontBucket"?[{apply:()=>vehicle.tiltLoaderBucket(bucket),undo:()=>vehicle.tiltLoaderBucket(-bucket),lift:()=>vehicle.tiltLoaderBucket(-Math.sign(bucket)*Math.abs(bucket)*1.5)}]:[])
+      ];
+      if(info.tool==="frontBucket"){
+        autoApplyTerrainLimited("front",actions,.88);
+      }else{
+        for(const action of actions)action.apply();
+        if(info.tool==="grapple")vehicle.setWorkToolAdjustment("front",lowering?.08:.72);
+        else if(info.tool==="forks")vehicle.setWorkToolAdjustment("front",.5);
+      }
+    }
+  }
+  function autoUnload(dt){
+    const info=vehicle.getWorkToolInfo(selectedStation);
+    if(info.tool==="frontBucket")vehicle.tiltLoaderBucket(.72*dt);
+    else if(info.tool==="rearBucket")vehicle.moveDiggerBucket(.72*dt);
+    else if(info.tool==="grapple")vehicle.setWorkToolAdjustment(selectedStation,.95);
+    if(info.tool==="forks"){
+      const tool=vehicle.getWorkToolNode(selectedStation);
+      if(!tool)return false;
+      for(const stone of gravel){
+        if(stone.carried&&stone.carrierStation===selectedStation)releaseGravelStone(stone,tool);
+      }
+    }
+    return !autoHasLoad();
+  }
+  scene.onBeforeRenderObservable.add(()=>{
+    if(!autoMode||!(scene.getEngine().getDeltaTime()>0))return;
+    const dt=Math.min(.04,scene.getEngine().getDeltaTime()/1000);
+    if(autoState==="travel"&&autoTarget&&autoDriveToward(autoTarget,dt)){
+      autoElapsed=0;autoState="work";refreshAutoUI();
+    }else if(autoState==="work"){
+      autoElapsed+=dt;
+      autoWorkStep(dt);
+      if(autoHasLoad()){
+        autoState="drop";autoElapsed=0;refreshAutoUI();
+      }else if(autoElapsed>18){
+        // No material was captured: stop rather than falsely reporting a full load.
+        stopAutoToManual();
+        autoStatus.textContent="Kuormaa ei saatu · jatka manuaalisesti";
+      }
+    }else if(autoState==="carry"&&autoDrop&&autoDriveToward(autoDrop,dt)){
+      autoElapsed=0;autoState="unload";refreshAutoUI();
+    }else if(autoState==="unload"){
+      autoElapsed+=dt;
+      if(autoUnload(dt)||autoElapsed>3.5){
+        autoTarget=null;autoDrop=null;autoElapsed=0;autoState="idle";refreshAutoUI();
+      }
+    }
+  });
+  refreshAutoUI();
+
   attachAstralBrowserLifecycle(core);
   core.start();
 } catch(error) {

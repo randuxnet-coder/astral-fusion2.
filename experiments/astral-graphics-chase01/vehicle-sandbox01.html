@@ -59,11 +59,28 @@ body.front-station #attachmentControl{bottom:max(112px,calc(env(safe-area-inset-
 .joystick:after{height:1px;width:78%;top:50%;left:11%}
 .joystick-knob{position:absolute;z-index:1;width:42px;height:42px;border-radius:50%;border:2px solid #fff9;background:#d9a83ddd;box-shadow:0 2px 8px #0008;pointer-events:none;will-change:transform}
 .joystick-label{position:absolute;top:-18px;left:0;right:0;text-align:center;color:#182321;font-weight:700;text-shadow:0 1px 2px #fff}
+
+#autoModeButton{position:fixed;left:50%;top:max(62px,calc(env(safe-area-inset-top) + 62px));transform:translateX(-50%);z-index:12;border:1px solid #ffffff90;border-radius:10px;padding:9px 14px;background:#182321ed;color:#fff;font:800 10px/1 system-ui,sans-serif;letter-spacing:.04em}
+#autoModeButton[aria-pressed="true"]{background:#d9a83d;color:#182321}
+#autoStatus{position:fixed;left:50%;top:max(104px,calc(env(safe-area-inset-top) + 104px));transform:translateX(-50%);z-index:11;max-width:80vw;padding:6px 9px;border-radius:8px;background:#182321d9;color:#fff;font:700 9px/1.2 system-ui,sans-serif;text-align:center;pointer-events:none}
+#autoReticle{position:fixed;left:50%;top:50%;z-index:30;width:42px;height:42px;transform:translate(-50%,-50%);pointer-events:none;border:2px solid #ffd34e;border-radius:50%;box-sizing:border-box;filter:drop-shadow(0 1px 3px #000);display:none}
+#autoReticle::before,#autoReticle::after{content:"";position:absolute;background:#fff2a8;box-shadow:0 0 3px #000}
+#autoReticle::before{left:50%;top:-9px;width:2px;height:56px;transform:translateX(-50%)}
+#autoReticle::after{top:50%;left:-9px;width:56px;height:2px;transform:translateY(-50%)}
+#autoReticle span{position:absolute;inset:13px;border:2px solid #fff2a8;border-radius:50%;background:#d9a83d55}
+#autoReticle[aria-hidden="true"]{display:none}
+#autoReticle[aria-hidden="false"]{display:block}
+#autoDebug{position:fixed;left:8px;right:8px;bottom:8px;z-index:60;max-height:34vh;overflow:auto;margin:0;padding:9px;border:1px solid #ffd34e;border-radius:8px;background:#101817ed;color:#f5f2df;font:11px/1.35 ui-monospace,monospace;white-space:pre-wrap;pointer-events:none}
+#autoDebug[hidden]{display:none}
 </style>
 </head>
 <body>
 <canvas id="renderCanvas" aria-label="Yksittäinen 8×8-monitoimiajoneuvo tasaisella alustalla"></canvas>
 <div id="error" role="alert"></div>
+<button id="autoModeButton" type="button" aria-pressed="false">MANUAALI</button>
+<div id="autoStatus" aria-live="polite">Manuaaliohjaus</div>
+<div id="autoReticle" aria-hidden="true"><span></span></div>
+<pre id="autoDebug" hidden></pre>
 <nav id="stationSwitch" aria-label="Ohjauspaikan ja moduulien valinta">
   <button class="station-button" type="button" data-station="rear" aria-pressed="true">TAKAPÄÄ</button>
   <button class="station-button" id="couplingButton" type="button">IRROTA</button>
