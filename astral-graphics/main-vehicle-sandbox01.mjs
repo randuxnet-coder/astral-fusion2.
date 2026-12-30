@@ -122,7 +122,7 @@ try {
       const guide2=guide.clone("gravel-bin-stack-guide-rear-"+i);
       guide2.parent=root;guide2.position.z=.83;
     }
-    cargoBins.push({root,width,depth,attachedTo:null,stored:[]});
+    cargoBins.push({root,width,depth,attachedTo:null,lifted:false,stored:[]});
   }
   const gravelDozer=scene.getTransformNodeByName("rear-dozer-blade-assembly");
   const gravelForward=new Babylon.Vector3(0,0,1);
@@ -241,9 +241,11 @@ try {
           if(Math.abs(p.x-binPosition.x)<.45&&Math.abs(p.z-binPosition.z)<.45&&p.y>supportTop)
             supportTop=p.y+1.52;
         }
-        if(lower<=supportTop+.035){
+        if(binPosition.y>supportTop+.25)bin.lifted=true;
+        if(bin.lifted&&lower<=supportTop+.035){
           preserveWorldParent(bin.root,null);
           bin.attachedTo=null;
+          bin.lifted=false;
         }
       }else if(!vehicle.state.toolSwitching){
         for(const station of ["front","rear"]){
@@ -256,6 +258,7 @@ try {
           if(Math.abs(local.x)<.24&&local.y>-.98&&local.y<-.18&&local.z>.35&&local.z<1.95){
             preserveWorldParent(bin.root,fork);
             bin.attachedTo=fork;
+            bin.lifted=false;
             break;
           }
         }
