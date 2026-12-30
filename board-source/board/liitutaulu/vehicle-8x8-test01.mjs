@@ -289,8 +289,10 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
   boomExtension.rotation.x=boomAngle;
   const boomExtensionSleeve=box("excavator-main-boom-extension-sleeve",boomExtension,.235,boomExtensionLength,.235,0,0,0,steel);
   boomExtensionSleeve.scaling.y=.001;
+  const initialDiggerArmAngle=.35;
   const dipper=node("excavator-dipper-pivot",boomExtension,0,0,0);
-  dipper.rotation.x=-boomAngle;
+  // Cancel the main boom frame while applying the configured initial arm angle.
+  dipper.rotation.x=-boomAngle+initialDiggerArmAngle;
   const dipperPin=cyl("excavator-boom-dipper-pin",boomExtension,.3,.92,0,0,0,yellow);
   dipperPin.rotation.z=Math.PI/2;
   // The dipper begins at that same pin and terminates at the rototilt hinge.
@@ -437,7 +439,7 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
   const cargo = [];
   const cargoRoot = node("platform-test-cargo",platform,0,.18,0);
 
-  const state={connected:true,driveTarget:"combination",centerMode:"rototilt",supports:false,frontSupports:false,rearSupports:false,lift:0,platformYaw:0,platformTilt:0,platformExtension:0,cabYaw:0,loaderAngle:-.25,loaderExtension:0,bucketAngle:0,diggerYaw:0,diggerBoom:-.5,diggerArm:.35,diggerBoomExtension:0,diggerArmExtension:0,diggerBucket:0,rototiltRotation:Math.PI,rototiltTilt:0,articulationYaw:0,articulationPitch:0,articulationRoll:0,dozerHeight:.82,connectorDistance:.5,lastCouplingResult:"initially-connected",loaded:0,cargoCount:0,frontPos:{x:0,z:0},rearPos:{x:0,z:0},grappleOpening:.18,forkSpread:.5,activeTools:{front:"frontBucket",rear:"rearBucket"},toolOwners:{frontBucket:"front",rearBucket:"rear",grapple:null,forks:null},toolSwitching:false};
+  const state={connected:true,driveTarget:"combination",centerMode:"rototilt",supports:false,frontSupports:false,rearSupports:false,lift:0,platformYaw:0,platformTilt:0,platformExtension:0,cabYaw:0,loaderAngle:-.25,loaderExtension:0,bucketAngle:0,diggerYaw:0,diggerBoom:-.5,diggerArm:initialDiggerArmAngle,diggerBoomExtension:0,diggerArmExtension:0,diggerBucket:0,rototiltRotation:Math.PI,rototiltTilt:0,articulationYaw:0,articulationPitch:0,articulationRoll:0,dozerHeight:.82,connectorDistance:.5,lastCouplingResult:"initially-connected",loaded:0,cargoCount:0,frontPos:{x:0,z:0},rearPos:{x:0,z:0},grappleOpening:.18,forkSpread:.5,activeTools:{front:"frontBucket",rear:"rearBucket"},toolOwners:{frontBucket:"front",rearBucket:"rear",grapple:null,forks:null},toolSwitching:false};
   const bucketTools={frontBucket:frontBucketTool,rearBucket:rearBucketTool};
   const toolMounts={front:loaderTip,rear:bucket};
   const sharedTools={grapple:grappleTool,forks:forkTool};
