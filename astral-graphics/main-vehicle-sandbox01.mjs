@@ -85,7 +85,7 @@ try {
     stone.rotation.set(randomGravel()*Math.PI,randomGravel()*Math.PI,randomGravel()*Math.PI);
     stone.material=gravelMaterials[Math.floor(randomGravel()*gravelMaterials.length)];
     stone.isPickable=false;
-    gravel.push({mesh:stone,radius,velocity:new Babylon.Vector3(0,0,0)});
+    gravel.push({mesh:stone,radius,velocity:new Babylon.Vector3(0,0,0),displaced:false});
   }
   const gravelDozer=scene.getTransformNodeByName("rear-dozer-blade-assembly");
   const gravelBucket=scene.getTransformNodeByName("rear-excavator-bucket-tool");
@@ -113,6 +113,7 @@ try {
         if(distance<contact.radius&&dy<1.55){
           const falloff=1-distance/contact.radius;
           const inv=distance>.001?1/distance:0;
+          stone.displaced=true;
           stone.velocity.x+=(dx*inv)*contact.strength*falloff*dt;
           stone.velocity.z+=(dz*inv)*contact.strength*falloff*dt;
           if(contact.node&&Math.abs(dx)<.8)stone.velocity.z-=.7*falloff*dt;
@@ -122,8 +123,10 @@ try {
       mesh.position.z+=stone.velocity.z*dt;
       stone.velocity.scaleInPlace(Math.exp(-2.6*dt));
       const floor=stone.radius*.72;
-      if(mesh.position.y<floor)mesh.position.y=floor;
-      if(mesh.position.y>floor)mesh.position.y=Math.max(floor,mesh.position.y-1.8*dt);
+      if(stone.displaced){
+        if(mesh.position.y<floor)mesh.position.y=floor;
+        if(mesh.position.y>floor)mesh.position.y=Math.max(floor,mesh.position.y-1.8*dt);
+      }
     }
   });
 
