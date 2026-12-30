@@ -790,17 +790,59 @@ try {
     if(!gesture||event.pointerId!==gesture.id)return;
     autoGesture=null;
     // A short tap selects; a drag belongs exclusively to the camera.
-    if(!gesture.moved&&event.target===canvas&&autoMode&&(autoState==="idle"||autoState==="drop")){
+    if(!gesture.moved&&autoMode&&(autoState==="idle"||autoState==="drop")){
+      // The gesture was accepted only after pointerdown began on the canvas.
+      // Do not re-check event.target: pointer capture may retarget pointerup.
       autoPick(event);
     }
   },{capture:true});
   document.addEventListener("pointercancel",event=>{
     if(event.pointerId===autoGesture?.id)autoGesture=null;
   },{capture:true});
+  // Intersect a finite camera ray segment with the editable heightfield.
+  // This deliberately avoids relying on Babylon mesh picking for a deformed mesh.
+  function intersectTerrainAlongRay(ray){
+    const origin=ray.origin;
+    const direction=ray.direction.normalize();
+    const maxDistance=180;
+    const step=.25;
+    const signedHeight=(distance)=>{
+      const x=origin.x+direction.x*distance;
+      const y=origin.y+direction.y*distance;
+      const z=origin.z+direction.z*distance;
+      if(x< -terrainHalf||x>terrainHalf||z< -terrainHalf||z>terrainHalf)return null;
+      return {value:y-terrainHeightAt(x,z),x,y,z};
+    };
+    let previousDistance=0;
+    let previous=signedHeight(0);
+    for(let distance=step;distance<=maxDistance;distance+=step){
+      const current=signedHeight(distance);
+      if(!current){
+        previousDistance=distance;
+        previous=null;
+        continue;
+      }
+      if(previous&&previous.value>=0&&current.value<=0){
+        // Refine the first above-to-below crossing to sub-centimetre precision.
+        let low=previousDistance,high=distance;
+        for(let i=0;i<18;i++){
+          const middle=(low+high)*.5;
+          const sample=signedHeight(middle);
+          if(!sample)break;
+          if(sample.value>0)low=middle;
+          else high=middle;
+        }
+        const hit=signedHeight((low+high)*.5);
+        if(hit)return new Babylon.Vector3(hit.x,terrainHeightAt(hit.x,hit.z),hit.z);
+      }
+      previousDistance=distance;
+      previous=current;
+    }
+    return null;
+  }
   function autoPick(event){
     if(!autoMode||(autoState!=="idle"&&autoState!=="drop"))return;
-    // Only a direct canvas tap selects a point; UI controls and joysticks are untouched.
-    if(event.target!==canvas)return;
+    // pointerdown already confirmed that this gesture began on the canvas.
     const rect=canvas.getBoundingClientRect();
     if(event.clientX<rect.left||event.clientX>rect.right||event.clientY<rect.top||event.clientY>rect.bottom)return;
     updateAutoReticle(event);
@@ -809,32 +851,23 @@ try {
     const engine=scene.getEngine();
     const scaleX=engine.getRenderWidth()/Math.max(1,rect.width);
     const scaleY=engine.getRenderHeight()/Math.max(1,rect.height);
-    // Babylon versions/input backends differ in whether pick coordinates are
-    // expected in CSS pixels or render pixels. Try both coordinate spaces.
+    // Babylon's ray builder works in render-pixel coordinates. Keep CSS pixels
+    // as a fallback for engines whose active render size equals the CSS size.
     const candidates=[
       [localX*scaleX,localY*scaleY],
       [localX,localY]
     ];
-    let pick=null;
-    ground.isPickable=true;
+    let point=null;
     ground.computeWorldMatrix(true);
     for(const [x,y] of candidates){
-      const candidate=scene.pick(x,y,m=>m===ground,false,scene.activeCamera);
-      if(candidate?.hit&&candidate.pickedPoint){pick=candidate;break;}
+      const ray=scene.createPickingRay(x,y,Babylon.Matrix.Identity(),scene.activeCamera,false);
+      point=intersectTerrainAlongRay(ray);
+      if(point)break;
     }
-    // Fallback to an explicit camera ray against the terrain mesh.
-    if(!pick){
-      for(const [x,y] of candidates){
-        const ray=scene.createPickingRay(x,y,Babylon.Matrix.Identity(),scene.activeCamera,false);
-        const candidate=ground.intersects(ray,false);
-        if(candidate?.hit&&candidate.pickedPoint){pick=candidate;break;}
-      }
-    }
-    if(!pick?.hit||!pick.pickedPoint){
-      autoStatus.textContent="Maastokohtaa ei voitu valita · kokeile avointa maanpintaa";
+    if(!point){
+      autoStatus.textContent="Maastokohtaa ei löytynyt säteen ja maaston leikkauksesta";
       return;
     }
-    const point=pick.pickedPoint.clone();
     if(autoState==="idle"){
       autoTarget=point;autoDrop=null;autoElapsed=0;autoState="travel";
       autoStatus.textContent="Työpiste valittu · siirrytään kohteeseen";
