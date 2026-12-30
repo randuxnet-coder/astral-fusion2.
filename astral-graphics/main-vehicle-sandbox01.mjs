@@ -867,6 +867,19 @@ try {
     }
     return null;
   }
+  // Rear excavator aiming is mirrored along the vehicle's longitudinal
+  // axis: reflect the selected world point in the root-local Z plane.
+  // Keep the front loader target and the user-picked dump point unchanged.
+  function autoMirrorRearWorkPoint(point){
+    if(selectedStation!=="rear")return point;
+    vehicle.root.computeWorldMatrix(true);
+    const world=vehicle.root.getWorldMatrix();
+    const inverse=world.clone();
+    inverse.invert();
+    const local=Babylon.Vector3.TransformCoordinates(point,inverse);
+    local.z=-local.z;
+    return Babylon.Vector3.TransformCoordinates(local,world);
+  }
   function autoPick(event){
     if(!autoMode||(autoState!=="idle"&&autoState!=="drop"))return;
     // pointerdown already confirmed that this gesture began on the canvas.
@@ -932,7 +945,7 @@ try {
       +"\npoint="+point.x.toFixed(2)+","+point.y.toFixed(2)+","+point.z.toFixed(2)
       +"\nstate="+autoState);
     if(autoState==="idle"){
-      autoTarget=point;autoDrop=null;autoElapsed=0;autoState="travel";
+      autoTarget=autoMirrorRearWorkPoint(point);autoDrop=null;autoElapsed=0;autoState="travel";
       autoStatus.textContent="Työpiste valittu · siirrytään kohteeseen";
     }else{
       autoDrop=point;autoElapsed=0;autoState="carry";
