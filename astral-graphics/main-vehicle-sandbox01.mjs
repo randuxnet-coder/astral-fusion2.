@@ -56,6 +56,77 @@ try {
     position:{x:0,z:0}
   });
 
+  // A loose, sizeable crushed-stone stockpile. Every piece is an individual
+  // low-poly mesh so the blade and excavator bucket can push it around.
+  const gravelRoot=new Babylon.TransformNode("loose-gravel-stockpile",scene);
+  gravelRoot.position.set(.35,0,-8.25);
+  const gravelMaterials=[];
+  for(const [i,hex] of ["#777a78","#686d6b","#85847e","#5f6462","#918e86"].entries()){
+    const material=new Babylon.StandardMaterial("gravel-stone-material-"+i,scene);
+    const value=parseInt(hex.slice(1),16);
+    material.diffuseColor=new Babylon.Color3(((value>>16)&255)/255,((value>>8)&255)/255,(value&255)/255);
+    material.specularColor=new Babylon.Color3(.08,.08,.08);
+    gravelMaterials.push(material);
+  }
+  let gravelSeed=82471;
+  const randomGravel=()=>{gravelSeed=(gravelSeed*16807)%2147483647;return (gravelSeed-1)/2147483646;};
+  const gravel=[];
+  const gravelCount=220;
+  for(let i=0;i<gravelCount;i++){
+    const angle=randomGravel()*Math.PI*2;
+    const radial=Math.sqrt(randomGravel())*2.65;
+    const diameter=.13+Math.pow(randomGravel(),1.7)*.38;
+    const radius=diameter*.5;
+    const moundHeight=1.65*Math.max(0,1-radial/2.75);
+    const stone=Babylon.MeshBuilder.CreateSphere("loose-gravel-"+i,{diameter,segments:6},scene);
+    stone.parent=gravelRoot;
+    stone.position.set(Math.cos(angle)*radial,radius+randomGravel()*moundHeight,Math.sin(angle)*radial);
+    stone.scaling.set(.78+randomGravel()*.7,.62+randomGravel()*.5,.78+randomGravel()*.7);
+    stone.rotation.set(randomGravel()*Math.PI,randomGravel()*Math.PI,randomGravel()*Math.PI);
+    stone.material=gravelMaterials[Math.floor(randomGravel()*gravelMaterials.length)];
+    stone.isPickable=false;
+    gravel.push({mesh:stone,radius,velocity:new Babylon.Vector3(0,0,0)});
+  }
+  const gravelDozer=scene.getTransformNodeByName("rear-dozer-blade-assembly");
+  const gravelBucket=scene.getTransformNodeByName("rear-excavator-bucket-tool");
+  const gravelUp=new Babylon.Vector3(0,1,0);
+  const gravelForward=new Babylon.Vector3(0,0,1);
+  scene.onBeforeRenderObservable.add(()=>{
+    const dt=Math.min(.04,scene.getEngine().getDeltaTime()/1000);
+    if(!(dt>0))return;
+    const contacts=[];
+    if(gravelDozer)contacts.push({node:gravelDozer,offset:0,radius:1.75,strength:5.2});
+    if(gravelBucket&&vehicle.state.rearSupports){
+      const forward=gravelBucket.getDirection(gravelForward).normalize();
+      const down=gravelBucket.getDirection(new Babylon.Vector3(0,-1,0)).normalize();
+      const point=gravelBucket.getAbsolutePosition().add(forward.scale(.48)).add(down.scale(.28));
+      contacts.push({point,radius:1.05,strength:7.5});
+    }
+    for(const stone of gravel){
+      const mesh=stone.mesh;
+      for(const contact of contacts){
+        const center=contact.point||contact.node.getAbsolutePosition();
+        const dx=mesh.position.x+gravelRoot.position.x-center.x;
+        const dz=mesh.position.z+gravelRoot.position.z-center.z;
+        const dy=Math.abs(mesh.position.y-center.y);
+        const distance=Math.hypot(dx,dz);
+        if(distance<contact.radius&&dy<1.55){
+          const falloff=1-distance/contact.radius;
+          const inv=distance>.001?1/distance:0;
+          stone.velocity.x+=(dx*inv)*contact.strength*falloff*dt;
+          stone.velocity.z+=(dz*inv)*contact.strength*falloff*dt;
+          if(contact.node&&Math.abs(dx)<.8)stone.velocity.z-=.7*falloff*dt;
+        }
+      }
+      mesh.position.x+=stone.velocity.x*dt;
+      mesh.position.z+=stone.velocity.z*dt;
+      stone.velocity.scaleInPlace(Math.exp(-2.6*dt));
+      const floor=stone.radius*.72;
+      if(mesh.position.y<floor)mesh.position.y=floor;
+      if(mesh.position.y>floor)mesh.position.y=Math.max(floor,mesh.position.y-1.8*dt);
+    }
+  });
+
   // Two touch joysticks for the rear excavator. First input deploys rear stabilizers.
   function attachJoystick(id, onMove, knobTravel=34, deploySupports=false) {
     const pad=document.querySelector("#"+id);
