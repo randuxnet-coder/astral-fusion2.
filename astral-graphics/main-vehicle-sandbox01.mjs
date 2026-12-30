@@ -136,6 +136,12 @@ try {
     vehicle.moveDiggerBucket(x*1.5*dt);
     vehicle.moveDiggerBoom(-y*1.15*dt);
   },34,"rear");
+  // Small overlay joystick: horizontal controls the main boom extension; vertical controls the dipper extension.
+  // It sits over the centre of the large right joystick, leaving the large joystick usable around its edge.
+  attachJoystick("diggerExtensionStick",(x,y,dt)=>{
+    vehicle.extendDiggerBoom(x*.8*dt);
+    vehicle.extendDiggerArm(-y*.8*dt);
+  },18,"rear");
   // The small central joystick is dual-purpose: Shift selects driving or rototilt.
   const centerModeButton=document.querySelector("#centerModeButton");
   function refreshCenterMode(){
