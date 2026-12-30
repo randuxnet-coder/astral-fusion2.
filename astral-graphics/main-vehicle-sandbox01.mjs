@@ -87,6 +87,43 @@ try {
     stone.isPickable=false;
     gravel.push({mesh:stone,radius,velocity:new Babylon.Vector3(0,0,0),displaced:false,carried:false,carrierStation:null});
   }
+  // Stackable aggregate bins: raised fork tunnels, retaining sides and corner stack guides.
+  const cargoBins=[];
+  const binMaterial=new Babylon.StandardMaterial("aggregate-bin-steel",scene);
+  binMaterial.diffuseColor=new Babylon.Color3(.34,.39,.42);
+  binMaterial.specularColor=new Babylon.Color3(.18,.18,.18);
+  const binEdgeMaterial=new Babylon.StandardMaterial("aggregate-bin-edge",scene);
+  binEdgeMaterial.diffuseColor=new Babylon.Color3(.72,.58,.28);
+  for(let i=0;i<3;i++){
+    const root=new Babylon.TransformNode("stackable-gravel-bin-"+i,scene);
+    root.position.set(5.2+i*2.85,0,-8.25);
+    const width=2.35,depth=2.15;
+    const floor=Babylon.MeshBuilder.CreateBox("gravel-bin-floor-"+i,{width:2.12,height:.16,depth:1.94},scene);
+    floor.parent=root;floor.position.set(0,.48,0);floor.material=binMaterial;
+    const wall=(name,w,h,d,x,y,z)=>{
+      const part=Babylon.MeshBuilder.CreateBox(name,{width:w,height:h,depth:d},scene);
+      part.parent=root;part.position.set(x,y,z);part.material=binMaterial;return part;
+    };
+    wall("gravel-bin-left-wall-"+i,.12,.82,depth,-width/2,.97,0);
+    wall("gravel-bin-right-wall-"+i,.12,.82,depth,width/2,.97,0);
+    wall("gravel-bin-front-wall-"+i,width,.82,.12,0,.97,depth/2);
+    wall("gravel-bin-back-wall-"+i,width,.82,.12,0,.97,-depth/2);
+    // Two long skids create clear channels for the fork tines below the floor.
+    for(const side of [-1,1]){
+      const skid=wall("gravel-bin-fork-skid-"+i,.22,.32,depth+.08,side*.77,.16,0);
+      skid.material=binEdgeMaterial;
+      // Stacking feet sit directly over the skids; the next bin nests on these guides.
+      const foot=Babylon.MeshBuilder.CreateBox("gravel-bin-stack-foot-"+i,{width:.28,height:.16,depth:.28},scene);
+      foot.parent=root;foot.position.set(side*.77,.08,-.83);foot.material=binEdgeMaterial;
+      const foot2=foot.clone("gravel-bin-stack-foot-rear-"+i);
+      foot2.parent=root;foot2.position.z=.83;
+      const guide=Babylon.MeshBuilder.CreateCylinder("gravel-bin-stack-guide-"+i,{height:.12,diameter:.14,tessellation:8},scene);
+      guide.parent=root;guide.position.set(side*.77,1.43,-.83);guide.material=binEdgeMaterial;
+      const guide2=guide.clone("gravel-bin-stack-guide-rear-"+i);
+      guide2.parent=root;guide2.position.z=.83;
+    }
+    cargoBins.push({root,width,depth,attachedTo:null,stored:[]});
+  }
   const gravelDozer=scene.getTransformNodeByName("rear-dozer-blade-assembly");
   const gravelForward=new Babylon.Vector3(0,0,1);
   const gravelDown=new Babylon.Vector3(0,-1,0);
@@ -96,9 +133,48 @@ try {
     node.getWorldMatrix().invertToRef(inverseMatrix);
     return Babylon.Vector3.TransformCoordinates(worldPosition,inverseMatrix);
   }
+  function preserveWorldParent(node,parent){
+    node.computeWorldMatrix(true);
+    const world=node.getWorldMatrix().clone();
+    let local=world;
+    if(parent){
+      parent.computeWorldMatrix(true);
+      const inverse=parent.getWorldMatrix().clone();inverse.invert();
+      local=world.multiply(inverse);
+    }
+    const scale=new Babylon.Vector3(1,1,1),rotation=new Babylon.Quaternion(),position=new Babylon.Vector3();
+    local.decompose(scale,rotation,position);
+    node.parent=parent;
+    node.position.copyFrom(position);
+    node.scaling.copyFrom(scale);
+    node.rotationQuaternion=rotation;
+    node.rotation.set(0,0,0);
+  }
+  function findBinForStone(worldPosition){
+    for(const bin of cargoBins){
+      bin.root.computeWorldMatrix(true);
+      const local=worldToLocal(bin.root,worldPosition);
+      if(Math.abs(local.x)<bin.width/2-.16&&Math.abs(local.z)<bin.depth/2-.16&&local.y>.50&&local.y<1.55)
+        return {bin,local};
+    }
+    return null;
+  }
   function releaseGravelStone(stone,tool){
     stone.mesh.computeWorldMatrix(true);
     const worldPosition=stone.mesh.getAbsolutePosition().clone();
+    const target=findBinForStone(worldPosition);
+    if(target){
+      stone.mesh.parent=target.bin.root;
+      stone.mesh.position.set(target.local.x,Math.max(.59, target.local.y),target.local.z);
+      stone.mesh.rotationQuaternion=null;
+      stone.mesh.rotation.set(0,0,0);
+      stone.velocity.set(0,0,0);
+      stone.carried=false;
+      stone.carrierStation=null;
+      stone.stored=true;
+      target.bin.stored.push(stone);
+      return;
+    }
     const worldForward=tool.getDirection(gravelForward).normalize();
     stone.mesh.parent=gravelRoot;
     stone.mesh.position.copyFrom(worldToLocal(gravelRoot,worldPosition));
@@ -149,6 +225,39 @@ try {
         activeTools.push({station,type,node:tool});
       }
     }
+    // Forks enter the open-ended channels; a lifted bin follows the fork carriage.
+    for(const bin of cargoBins){
+      if(bin.attachedTo){
+        const tool=bin.attachedTo;
+        const binPosition=bin.root.getAbsolutePosition();
+        const lower=binPosition.y-.08;
+        let supportTop=0;
+        for(const other of cargoBins){
+          if(other===bin||other.attachedTo)continue;
+          const p=other.root.getAbsolutePosition();
+          if(Math.abs(p.x-binPosition.x)<.45&&Math.abs(p.z-binPosition.z)<.45&&p.y>supportTop)
+            supportTop=p.y+1.52;
+        }
+        if(lower<=supportTop+.035){
+          preserveWorldParent(bin.root,null);
+          bin.attachedTo=null;
+        }
+      }else if(!vehicle.state.toolSwitching){
+        for(const station of ["front","rear"]){
+          const type=vehicle.getWorkToolInfo(station).tool;
+          if(type!=="forks"||(station==="rear"&&!vehicle.state.rearSupports))continue;
+          const fork=vehicle.getWorkToolNode(station);
+          if(!fork)continue;
+          const local=worldToLocal(fork,bin.root.getAbsolutePosition());
+          // The fork carriage approaches from the open end; tines line up with both tunnels.
+          if(Math.abs(local.x)<.24&&local.y>-.98&&local.y<-.18&&local.z>.35&&local.z<1.95){
+            preserveWorldParent(bin.root,fork);
+            bin.attachedTo=fork;
+            break;
+          }
+        }
+      }
+    }
     // A closed grapple or a bucket/fork cavity can retain individual stones.
     for(const stone of gravel){
       if(stone.carried){
@@ -158,6 +267,7 @@ try {
         }
         continue;
       }
+      if(stone.stored)continue;
       const mesh=stone.mesh;
       const worldPosition=mesh.getAbsolutePosition();
       for(const contact of contacts){
