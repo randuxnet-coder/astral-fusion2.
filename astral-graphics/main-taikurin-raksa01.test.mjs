@@ -42,3 +42,66 @@ test("taikurin-raksa: kaivulaikun ja kojunvalinnan käyttämät Babylon-vakiot o
   assert.ok(Babylon.PointerEventTypes != null, "PointerEventTypes on nimiavaruudessa");
   assert.equal(typeof Babylon.PointerEventTypes.POINTERPICK, "number", "POINTERPICK on numero");
 });
+
+test("taikurin-raksa: kojun napautus osuu osumalaatikkoon (NullEngine-pick)", async () => {
+  // Selaintarkistus 2026-12-31: viisi kojunapautusta eivät valinneet mitään.
+  // Tämä testi todistaa poiminnan toimivan oikealla datalla: rakennetaan
+  // kojujen osumalaatikot kuten sivu, kohdistetaan kamera kojulle ja
+  // poimitaan sen ruutukoordinaateista. Tyhjän kohdan poiminta ei saa
+  // osua, jotta testi erottaa osuman ja ohilaukauksen.
+  await import("@babylonjs/core/Culling/ray.js");
+  const { Babylon } = await import("./BabylonRuntime.mjs");
+  const { NullEngine } = await import("@babylonjs/core/Engines/nullEngine.js");
+  const { Scene } = await import("@babylonjs/core/scene.js");
+  const { createSenatintori } = await import("../games/astral-world-senatintori01.mjs");
+  const engine = new NullEngine();
+  try {
+    const scene = new Scene(engine);
+    scene.useRightHandedSystem = true;
+    const camera = new Babylon.ArcRotateCamera("cam", -Math.PI / 2.8, Math.PI / 3.15, 76, new Babylon.Vector3(-3, 5, 1), scene);
+    scene.activeCamera = camera;
+    const world = createSenatintori({ variant: "day" });
+    const stalls = new Map();
+    for (const o of world.objects()) {
+      const m = /^market:stall:(\d+):/.exec(String(o.sourceId).replace(/^senatintori:/, ""));
+      if (!m) continue;
+      const n = Number(m[1]); const b = o.bounds;
+      const item = stalls.get(n) || { min: [Infinity, Infinity, Infinity], max: [-Infinity, -Infinity, -Infinity] };
+      for (let k = 0; k < 3; k++) { item.min[k] = Math.min(item.min[k], b.min[k]); item.max[k] = Math.max(item.max[k], b.max[k]); }
+      stalls.set(n, item);
+    }
+    assert.ok(stalls.size > 0, "kojuja löytyy karttadatasta");
+    for (const [n, b] of stalls) {
+      const mesh = Babylon.MeshBuilder.CreateBox("stall-target-" + n, { width: Math.max(3.5, b.max[0] - b.min[0] + 1), height: Math.max(2.5, b.max[1] - b.min[1] + .5), depth: Math.max(3.2, b.max[2] - b.min[2] + 1) }, scene);
+      mesh.position.set((b.min[0] + b.max[0]) / 2, (b.min[1] + b.max[1]) / 2, (b.min[2] + b.max[2]) / 2);
+      const hit = new Babylon.StandardMaterial("stall-hit-" + n, scene); hit.alpha = .015; hit.disableLighting = true; mesh.material = hit; mesh.isPickable = true; mesh.metadata = { raksaStall: n };
+    }
+    const pickAt = (x, y, z) => {
+      const center = new Babylon.Vector3(x, y, z);
+      camera.target = center.clone(); camera.radius = 30;
+      camera.computeWorldMatrix(true);
+      scene.render();
+      const proj = Babylon.Vector3.Project(center, Babylon.Matrix.Identity(), scene.getTransformMatrix(), camera.viewport.toGlobal(engine.getRenderWidth(), engine.getRenderHeight()));
+      return scene.pick(proj.x, proj.y);
+    };
+    for (const n of [0, 5]) {
+      const b = stalls.get(n);
+      const pick = pickAt((b.min[0] + b.max[0]) / 2, (b.min[1] + b.max[1]) / 2, (b.min[2] + b.max[2]) / 2);
+      assert.ok(pick?.hit, `kojun ${n} keskustan poiminta osuu`);
+      assert.equal(pick.pickedMesh?.name, "stall-target-" + n, `kojun ${n} osumalaatikko poimitaan`);
+      assert.equal(pick.pickedMesh?.metadata?.raksaStall, n, `kojun ${n} metadata on oikein`);
+    }
+    const miss = pickAt(100, 0, 100);
+    assert.ok(!miss?.hit, "tyhjän kohdan poiminta ei osu mihinkään");
+  } finally {
+    engine.dispose();
+  }
+});
+
+test("taikurin-raksa: napautuksen poimintadiag näkyy sivulla", () => {
+  // Valinnan vianmääritys vaatii, että sivu kertoo mitä napautus osui —
+  // muuten ohilaukaus ja tapahtumavian erottaminen on mahdotonta.
+  const source = readFileSync(raksaPath, "utf8");
+  assert.match(source, /Napautus osui: /, "poimintadiag kirjoittaa osutun meshin nimen");
+  assert.match(source, /ei mihinkään \(tyhjä kohta\)/, "tyhjä osuma kerrotaan erikseen");
+});

@@ -137,13 +137,19 @@ for(const o of objects){
 }
 let selectedStall=null;
 for(const [n,b] of stalls){
-  const mesh=Babylon.MeshBuilder.CreateBox("stall-target-"+n,{width:Math.max(2.5,b.max[0]-b.min[0]),height:Math.max(2,b.max[1]-b.min[1]),depth:Math.max(2.2,b.max[2]-b.min[2])},scene);
+  // Osumalaatikko hieman kojua isompi, jotta napautus osuu myös reunoilta
+  // (kojut ovat 5,6 m välein, joten laatikot eivät mene päällekkäin).
+  const mesh=Babylon.MeshBuilder.CreateBox("stall-target-"+n,{width:Math.max(3.5,b.max[0]-b.min[0]+1),height:Math.max(2.5,b.max[1]-b.min[1]+.5),depth:Math.max(3.2,b.max[2]-b.min[2]+1)},scene);
   mesh.position.set((b.min[0]+b.max[0])/2,(b.min[1]+b.max[1])/2,(b.min[2]+b.max[2])/2);
   const hit=new Babylon.StandardMaterial("stall-hit-"+n,scene);hit.alpha=.015;hit.disableLighting=true;mesh.material=hit;mesh.isPickable=true;mesh.metadata={raksaStall:n};
 }
 scene.onPointerObservable.add(info=>{
   if(info.type!==Babylon.PointerEventTypes.POINTERPICK)return;
-  const n=info.pickInfo?.pickedMesh?.metadata?.raksaStall;if(n===undefined)return;
+  // Diag: näytä aina mitä napautus osui, jotta valinnan toimivuus näkyy
+  // sivulla ilman konsolia (tyhjä osuma = napautus meni kojujen ohi).
+  const picked=info.pickInfo?.pickedMesh;
+  const n=picked?.metadata?.raksaStall;
+  if(n===undefined){$("targetInfo").textContent="Napautus osui: "+(picked?picked.name:"ei mihinkään (tyhjä kohta)");return;}
   selectedStall=n;$("targetInfo").textContent="Valittu työmaakohde: myyntikoju "+(n+1)+". Voit tarkastella ja huoltaa sitä.";
   status.textContent="Myyntikoju "+(n+1)+" valittu.";
 });
