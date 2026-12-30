@@ -114,8 +114,7 @@ test("loader and excavator moving members form continuous parented joint chains"
     assert.ok(Babylon.Vector3.Dot(actualLinkAxis,expectedDipperAxis)>1-1e-9,"dipper link remains aligned in the excavator YZ plane through nested boom frames");
     assert.ok(Babylon.Vector3.Dot(actualExtensionAxis,expectedDipperAxis)>1-1e-9,"dipper extension and rototilt share the dipper axis");
     assert.ok(Math.abs(dipperLink.rotation.z)<1e-9,"dipper swings in the YZ plane");
-    assert.equal(parentOf("excavator-rototilt-rotor"),scene.getTransformNodeByName("excavator-rototilt-base"));
-    const rototiltBase=scene.getTransformNodeByName("excavator-rototilt-base");
+    assert.equal(parentOf("excavator-rototilt-rotor"),rototiltBase);
     const rototiltRotor=scene.getTransformNodeByName("excavator-rototilt-rotor");
     assert.ok(Math.abs(rototiltBase.rotation.z-Math.PI)<1e-9,"the complete rototilt is rolled 180 degrees upright in its mounting");
     assert.ok(Math.abs(rototiltRotor.rotation.x)<1e-9&&Math.abs(rototiltRotor.rotation.y)<1e-9,"rotary head has no compensating flip; the whole device is correctly mounted");
