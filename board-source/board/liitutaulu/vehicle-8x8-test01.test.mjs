@@ -92,6 +92,10 @@ test("loader and excavator moving members form continuous parented joint chains"
     const dipper=scene.getTransformNodeByName("excavator-dipper-pivot");
     const dipperLink=scene.getMeshByName("excavator-dipper");
     const rototiltBase=scene.getTransformNodeByName("excavator-rototilt-base");
+    const bucketPivot=scene.getTransformNodeByName("excavator-bucket-pivot");
+    const bucketTool=scene.getTransformNodeByName("rear-excavator-bucket-tool");
+    assert.equal(bucketTool.parent,bucketPivot,"the bucket remains attached to its own hinge");
+    assert.ok(Math.abs(bucketPivot.rotation.x-Math.PI)<1e-9,"only the bucket is turned 180 degrees around its hinge axis");
     // The link centre/angle must place both physical ends on their hinge datums.
     const boomExtension=scene.getTransformNodeByName("excavator-main-boom-extension");
     const boomDy=boomExtension.position.y;
@@ -127,6 +131,11 @@ test("loader and excavator moving members form continuous parented joint chains"
     assert.ok(Babylon.Vector3.Dot(rototiltUp,expectedRototiltUp)>1-1e-9,"rototilt top/bottom axis is inverted relative to the dipper frame");
     assert.ok(Babylon.Vector3.Dot(rototiltForward,expectedRototiltForward)>1-1e-9,"rototilt forward working direction is preserved while the assembly is flipped");
     vehicle.setRearSupports(true);
+    vehicle.moveDiggerBucket(.2);
+    assert.ok(Math.abs(bucketPivot.rotation.x-(Math.PI+.2))<1e-9,"bucket curl is applied on top of the 180-degree mounting rotation");
+    const dozer=scene.getTransformNodeByName("rear-dozer-blade-assembly");
+    assert.equal(vehicle.setDozerHeight(-1),.25,"dozer blade has additional downward travel below the former limit");
+    assert.equal(dozer.position.y,.25);
     assert.equal(vehicle.extendDiggerBoom(.5),.5);
     assert.equal(vehicle.extendDiggerArm(.5),.5);
     assert.ok(scene.getTransformNodeByName("excavator-dipper-pivot").position.y>0,"main boom extension moves the dipper hinge");
