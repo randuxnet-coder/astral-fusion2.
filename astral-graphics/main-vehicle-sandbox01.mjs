@@ -56,8 +56,8 @@ try {
     position:{x:0,z:0}
   });
 
-  // A loose, sizeable crushed-stone stockpile. Every piece is an individual
-  // low-poly mesh so the blade and excavator bucket can push it around.
+  // A loose crushed-stone stockpile made from individual movable pieces.
+  // The pile is doubled to 440 stones; the low-poly meshes keep it lightweight.
   const gravelRoot=new Babylon.TransformNode("loose-gravel-stockpile",scene);
   gravelRoot.position.set(.35,0,-8.25);
   const gravelMaterials=[];
@@ -71,13 +71,13 @@ try {
   let gravelSeed=82471;
   const randomGravel=()=>{gravelSeed=(gravelSeed*16807)%2147483647;return (gravelSeed-1)/2147483646;};
   const gravel=[];
-  const gravelCount=220;
+  const gravelCount=440;
   for(let i=0;i<gravelCount;i++){
     const angle=randomGravel()*Math.PI*2;
-    const radial=Math.sqrt(randomGravel())*2.65;
+    const radial=Math.sqrt(randomGravel())*2.85;
     const diameter=.13+Math.pow(randomGravel(),1.7)*.38;
     const radius=diameter*.5;
-    const moundHeight=1.65*Math.max(0,1-radial/2.75);
+    const moundHeight=1.85*Math.max(0,1-radial/2.95);
     const stone=Babylon.MeshBuilder.CreateSphere("loose-gravel-"+i,{diameter,segments:6},scene);
     stone.parent=gravelRoot;
     stone.position.set(Math.cos(angle)*radial,radius+randomGravel()*moundHeight,Math.sin(angle)*radial);
@@ -85,40 +85,109 @@ try {
     stone.rotation.set(randomGravel()*Math.PI,randomGravel()*Math.PI,randomGravel()*Math.PI);
     stone.material=gravelMaterials[Math.floor(randomGravel()*gravelMaterials.length)];
     stone.isPickable=false;
-    gravel.push({mesh:stone,radius,velocity:new Babylon.Vector3(0,0,0),displaced:false});
+    gravel.push({mesh:stone,radius,velocity:new Babylon.Vector3(0,0,0),displaced:false,carried:false,carrierStation:null});
   }
   const gravelDozer=scene.getTransformNodeByName("rear-dozer-blade-assembly");
-  const gravelBucket=scene.getTransformNodeByName("rear-excavator-bucket-tool");
-  const gravelUp=new Babylon.Vector3(0,1,0);
   const gravelForward=new Babylon.Vector3(0,0,1);
+  const gravelDown=new Babylon.Vector3(0,-1,0);
+  const inverseMatrix=new Babylon.Matrix();
+  function worldToLocal(node,worldPosition){
+    node.computeWorldMatrix(true);
+    node.getWorldMatrix().invertToRef(inverseMatrix);
+    return Babylon.Vector3.TransformCoordinates(worldPosition,inverseMatrix);
+  }
+  function releaseGravelStone(stone,tool){
+    stone.mesh.computeWorldMatrix(true);
+    const worldPosition=stone.mesh.getAbsolutePosition().clone();
+    const worldForward=tool.getDirection(gravelForward).normalize();
+    stone.mesh.parent=gravelRoot;
+    stone.mesh.position.copyFrom(worldToLocal(gravelRoot,worldPosition));
+    stone.carried=false;
+    stone.carrierStation=null;
+    stone.displaced=true;
+    stone.velocity.copyFrom(worldForward.scale(.55));
+  }
+  function toolCaptureZone(type,local){
+    if(type==="frontBucket")return Math.abs(local.x)<1.02&&local.y>-.78&&local.y<-.12&&local.z>.08&&local.z<.92;
+    if(type==="rearBucket")return Math.abs(local.x)<.34&&local.y>-.56&&local.y<-.08&&local.z>.02&&local.z<.67;
+    if(type==="grapple")return Math.abs(local.x)<.42&&local.y>-1.18&&local.y<-.22&&local.z>.02&&local.z<.78;
+    if(type==="forks"){
+      const nearLeft=Math.abs(local.x+.4)<.24;
+      const nearRight=Math.abs(local.x-.4)<.24;
+      return (nearLeft||nearRight)&&local.y>-.68&&local.y<-.08&&local.z>.02&&local.z<1.72;
+    }
+    return false;
+  }
+  function canCaptureWithTool(type,local){
+    if(type==="grapple")return vehicle.state.grappleOpening<.42&&toolCaptureZone(type,local);
+    return toolCaptureZone(type,local);
+  }
+  function shouldReleaseToolLoad(station,type){
+    if(type==="grapple")return vehicle.state.grappleOpening>.62;
+    if(station==="front"&&type==="frontBucket")return Math.abs(vehicle.state.bucketAngle)>1.05;
+    if(station==="rear"&&(type==="rearBucket"||type==="frontBucket"))
+      return Math.abs(vehicle.state.diggerBucket)>1.05||Math.abs(vehicle.state.rototiltTilt)>.72;
+    return false;
+  }
   scene.onBeforeRenderObservable.add(()=>{
     const dt=Math.min(.04,scene.getEngine().getDeltaTime()/1000);
     if(!(dt>0))return;
     const contacts=[];
-    if(gravelDozer)contacts.push({node:gravelDozer,offset:0,radius:1.75,strength:5.2});
-    if(gravelBucket&&vehicle.state.rearSupports){
-      const forward=gravelBucket.getDirection(gravelForward).normalize();
-      const down=gravelBucket.getDirection(new Babylon.Vector3(0,-1,0)).normalize();
-      const point=gravelBucket.getAbsolutePosition().add(forward.scale(.48)).add(down.scale(.28));
-      contacts.push({point,radius:1.05,strength:7.5});
+    if(gravelDozer)contacts.push({node:gravelDozer,radius:1.9,strength:5.6});
+    const activeTools=[];
+    if(!vehicle.state.toolSwitching){
+      for(const station of ["front","rear"]){
+        if(station==="rear"&&!vehicle.state.rearSupports)continue;
+        const tool=vehicle.getWorkToolNode(station);
+        if(!tool)continue;
+        const type=vehicle.getWorkToolInfo(station).tool;
+        const forward=tool.getDirection(gravelForward).normalize();
+        const down=tool.getDirection(gravelDown).normalize();
+        const point=tool.getAbsolutePosition().add(forward.scale(type==="forks"?.48:.35)).add(down.scale(.18));
+        const radius=type==="frontBucket"?1.5:type==="rearBucket"?.95:type==="grapple"?1.15:1.25;
+        contacts.push({node:tool,point,radius,strength:7.8});
+        activeTools.push({station,type,node:tool});
+      }
     }
+    // A closed grapple or a bucket/fork cavity can retain individual stones.
     for(const stone of gravel){
+      if(stone.carried){
+        const carrier=activeTools.find(item=>item.station===stone.carrierStation);
+        if(carrier&&shouldReleaseToolLoad(carrier.station,carrier.type)){
+          releaseGravelStone(stone,carrier.node);
+        }
+        continue;
+      }
       const mesh=stone.mesh;
+      const worldPosition=mesh.getAbsolutePosition();
       for(const contact of contacts){
         const center=contact.point||contact.node.getAbsolutePosition();
-        const dx=mesh.position.x+gravelRoot.position.x-center.x;
-        const dz=mesh.position.z+gravelRoot.position.z-center.z;
-        const dy=Math.abs(mesh.position.y-center.y);
+        const dx=worldPosition.x-center.x;
+        const dz=worldPosition.z-center.z;
+        const dy=Math.abs(worldPosition.y-center.y);
         const distance=Math.hypot(dx,dz);
-        if(distance<contact.radius&&dy<1.55){
+        if(distance<contact.radius&&dy<1.65){
           const falloff=1-distance/contact.radius;
           const inv=distance>.001?1/distance:0;
           stone.displaced=true;
           stone.velocity.x+=(dx*inv)*contact.strength*falloff*dt;
           stone.velocity.z+=(dz*inv)*contact.strength*falloff*dt;
-          if(contact.node&&Math.abs(dx)<.8)stone.velocity.z-=.7*falloff*dt;
+          if(contact.node===gravelDozer&&Math.abs(dx)<.9)stone.velocity.z-=.8*falloff*dt;
         }
       }
+      for(const tool of activeTools){
+        const local=worldToLocal(tool.node,worldPosition);
+        if(canCaptureWithTool(tool.type,local)){
+          mesh.computeWorldMatrix(true);
+          mesh.parent=tool.node;
+          mesh.position.copyFrom(worldToLocal(tool.node,worldPosition));
+          stone.velocity.set(0,0,0);
+          stone.carried=true;
+          stone.carrierStation=tool.station;
+          break;
+        }
+      }
+      if(stone.carried)continue;
       mesh.position.x+=stone.velocity.x*dt;
       mesh.position.z+=stone.velocity.z*dt;
       stone.velocity.scaleInPlace(Math.exp(-2.6*dt));
