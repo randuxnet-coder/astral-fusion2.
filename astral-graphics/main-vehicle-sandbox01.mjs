@@ -883,10 +883,27 @@ try {
         +" heightfield="+Boolean(point));
       if(point)break;
     }
+    // Fallback: use the platform's known datum plane (y=0) to get X/Z,
+    // then sample the editable terrain for the actual target height.
     if(!point){
-      autoStatus.textContent="Maastokohtaa ei löytynyt säteen ja maaston leikkauksesta";
-      debugPick("KOHDISTUS EPÄONNISTUI\n"+rayReports.join("\n")
-        +"\nrender="+engine.getRenderWidth()+"x"+engine.getRenderHeight()
+      for(const [index,[x,y]] of candidates.entries()){
+        const ray=scene.createPickingRay(x,y,Babylon.Matrix.Identity(),scene.activeCamera,false);
+        const dy=ray.direction.y;
+        if(Math.abs(dy)<1e-6)continue;
+        const distance=-ray.origin.y/dy;
+        if(distance<0)continue;
+        const hitX=ray.origin.x+ray.direction.x*distance;
+        const hitZ=ray.origin.z+ray.direction.z*distance;
+        if(hitX< -terrainHalf||hitX>terrainHalf||hitZ< -terrainHalf||hitZ>terrainHalf)continue;
+        point=new Babylon.Vector3(hitX,terrainHeightAt(hitX,hitZ),hitZ);
+        rayReports.push("datum"+index+" t="+distance.toFixed(2)+" xz="+hitX.toFixed(2)+","+hitZ.toFixed(2));
+        break;
+      }
+    }
+    if(!point){
+      autoStatus.textContent="Maastokohtaa ei löytynyt · kokeile lähempää maaston keskustaa";
+      debugPick("KOHDISTUS EPÄONNISTUI\\n"+rayReports.join("\\n")
+        +"\\nrender="+engine.getRenderWidth()+"x"+engine.getRenderHeight()
         +" rect="+rect.width.toFixed(1)+"x"+rect.height.toFixed(1)
         +" scale="+scaleX.toFixed(3)+","+scaleY.toFixed(3)
         +" camera="+scene.activeCamera.position.x.toFixed(2)+","+scene.activeCamera.position.y.toFixed(2)+","+scene.activeCamera.position.z.toFixed(2));
