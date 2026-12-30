@@ -809,8 +809,25 @@ try {
   document.addEventListener("pointercancel",event=>{
     if(event.pointerId===autoGesture?.id)autoGesture=null;
   },{capture:true});
-  // Intersect a finite camera ray segment with the editable heightfield.
-  // This deliberately avoids relying on Babylon mesh picking for a deformed mesh.
+  // Build the camera ray by inverse-projecting CSS/render screen coordinates.
+  // This mirrors Liitutaulu's worldPoint() approach instead of Babylon createPickingRay().
+  function autoScreenRay(x,y,width,height){
+    const active=scene.activeCamera;
+    active.getViewMatrix(true);
+    active.getProjectionMatrix(true);
+    const identity=Babylon.Matrix.Identity();
+    const near=Babylon.Vector3.Unproject(
+      new Babylon.Vector3(x,y,0),width,height,identity,
+      active.getViewMatrix(),active.getProjectionMatrix()
+    );
+    const far=Babylon.Vector3.Unproject(
+      new Babylon.Vector3(x,y,1),width,height,identity,
+      active.getViewMatrix(),active.getProjectionMatrix()
+    );
+    const direction=far.subtract(near).normalize();
+    return {origin:near,direction};
+  }
+  // Intersect the inverse-projected camera ray with the editable heightfield.
   function intersectTerrainAlongRay(ray){
     const origin=ray.origin;
     const direction=ray.direction.normalize();
@@ -864,18 +881,20 @@ try {
     // Babylon's ray builder works in render-pixel coordinates. Keep CSS pixels
     // as a fallback for engines whose active render size equals the CSS size.
     const candidates=[
-      [localX*scaleX,localY*scaleY],
-      [localX,localY]
+      [localX*scaleX,localY*scaleY,engine.getRenderWidth(),engine.getRenderHeight()],
+      [localX,localY,rect.width,rect.height]
     ];
     let point=null;
     const rayReports=[];
     ground.computeWorldMatrix(true);
-    for(const [index,[x,y]] of candidates.entries()){
-      const ray=scene.createPickingRay(x,y,Babylon.Matrix.Identity(),scene.activeCamera,false);
+    for(const [index,[x,y,width,height]] of candidates.entries()){
+      const ray=autoScreenRay(x,y,width,height);
       const origin=ray.origin,direction=ray.direction;
+      // Keep native mesh picking as a diagnostic comparison only.
       const meshHit=scene.pick(x,y,mesh=>mesh===ground,false,scene.activeCamera);
       point=intersectTerrainAlongRay(ray);
       rayReports.push("ray"+index+" px="+x.toFixed(1)+","+y.toFixed(1)
+        +" viewport="+width.toFixed(1)+"x"+height.toFixed(1)
         +" dir="+direction.x.toFixed(3)+","+direction.y.toFixed(3)+","+direction.z.toFixed(3)
         +" origin="+origin.x.toFixed(2)+","+origin.y.toFixed(2)+","+origin.z.toFixed(2)
         +" mesh="+Boolean(meshHit?.hit)
@@ -886,8 +905,8 @@ try {
     // Fallback: use the platform's known datum plane (y=0) to get X/Z,
     // then sample the editable terrain for the actual target height.
     if(!point){
-      for(const [index,[x,y]] of candidates.entries()){
-        const ray=scene.createPickingRay(x,y,Babylon.Matrix.Identity(),scene.activeCamera,false);
+      for(const [index,[x,y,width,height]] of candidates.entries()){
+        const ray=autoScreenRay(x,y,width,height);
         const dy=ray.direction.y;
         if(Math.abs(dy)<1e-6)continue;
         const distance=-ray.origin.y/dy;
