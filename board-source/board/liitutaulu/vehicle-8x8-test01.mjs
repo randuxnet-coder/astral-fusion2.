@@ -108,6 +108,12 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
 
   // Five-section telescopic handler boom: one fixed outer shell and four nested extensions.
   const loader = node("front-telescopic-boom-pivot",frontTurret,0,1.42,-.75);
+  const loaderPivotPin=cyl("front-loader-boom-pivot-pin",frontTurret,.26,1.18,0,1.42,-.75,yellow);
+  loaderPivotPin.rotation.z=Math.PI/2;
+  for(const side of [-1,1]){
+    const bushing=cyl("front-loader-boom-pivot-bushing",frontTurret,.38,.16,side*.54,1.42,-.75,dark);
+    bushing.rotation.z=Math.PI/2;
+  }
   const loaderOuter = node("front-telescopic-boom-outer",loader,0,0,0);
   box("front-boom-outer-shell",loaderOuter,.72,.58,3.25,0,0,1.48,paint);
   box("front-boom-wear-plate-left",loaderOuter,.08,.62,2.9,-.39,0,1.48,dark);
@@ -127,6 +133,8 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
     telescopicParent=stage;
   }
   const loaderTip = node("front-loader-bucket-pivot",telescopicParent,0,0,2.35);
+  const frontBucketHingePin=cyl("front-loader-bucket-hinge-pin",loaderTip,.2,1.22,0,0,0,yellow);
+  frontBucketHingePin.rotation.z=Math.PI/2;
   // Wider front loading bucket with a broad cutting edge and matching side cheeks.
   const frontBucketTool=node("front-loader-bucket-tool",loaderTip,0,0,0);
   box("front-bucket-quick-coupler-plate",frontBucketTool,1.05,.28,.16,0,.22,-.16,dark);
@@ -153,25 +161,78 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
   supportSet(rear,[[-1.22,-1.72],[1.22,-1.72],[-1.22,1.72],[1.22,1.72]],"rear");
   for(const s of supports)s.jack.position.y=.05;
 
-  // Rear scissor lift: eight X stages, rotating deck, 12 m nominal travel.
+  // Rear scissor lift: eight mechanically linked X stages, rotating base,
+  // fixed upper carriage and an independently hinged tipping deck.
   const liftBase = node("scissor-lift-base",rear,0,1.55,.8);
   box("scissor-base-frame",liftBase,2.45,.22,2.65,0,0,0,dark);
-  // The bearing sits between the fixed lift base and the complete rotating
-  // scissor assembly, so the crossed arms and the deck turn together.
   cyl("platform-bearing",liftBase,1.6,.24,0,.12,0,steel);
   const platformTurn = node("rotating-platform-turntable",liftBase,0,.24,0);
-  const stages = [];
-  const stageCount = 8, beamLength = 2.8;
-  for(let i=0;i<stageCount;i++){
-    const pair = [
-      bar("scissor-stage-"+i+"-a",platformTurn,beamLength,.12,0,0,0,.2,steel),
-      bar("scissor-stage-"+i+"-b",platformTurn,beamLength,.12,0,0,0,-.2,steel)
-    ];
-    stages.push(pair);
-  }
-  // The deck sits on a separate tipping hinge, above the rotating scissor stack.
-  const platformTip = node("scissor-platform-tipping-hinge",platformTurn,0,.2,0);
+  const stageCount = 8, beamLength = 2.8, scissorBaseY = .18;
+  const stages = [], scissorEndPins = [], scissorCrossPins = [];
+  const scissorSideOffsets = [-.78,.78];
+  const liftTopFrame = node("scissor-lift-top-frame",platformTurn,0,.3,0);
+  // The upper carriage is attached to the top scissor pivots. The tipping
+  // deck hinges on this carriage, so tipping never disconnects the lift arms.
+  const platformTip = node("scissor-platform-tipping-hinge",liftTopFrame,0,0,0);
   const platform = node("scissor-platform",platformTip,0,0,0);
+  for(let i=0;i<stageCount;i++){
+    const members=[];
+    for(const z of scissorSideOffsets){
+      members.push({
+        mesh:bar("scissor-stage-"+i+"-a-"+(z<0?"left":"right"),platformTurn,beamLength,.14,0,0,z,0,steel),
+        z,diagonal:"a"
+      });
+      members.push({
+        mesh:bar("scissor-stage-"+i+"-b-"+(z<0?"left":"right"),platformTurn,beamLength,.14,0,0,z,0,steel),
+        z,diagonal:"b"
+      });
+      const crossPin=cyl("scissor-stage-"+i+"-cross-pin-"+(z<0?"left":"right"),platformTurn,.2,.3,0,0,z,yellow);
+      crossPin.rotation.x=Math.PI/2;
+      scissorCrossPins.push({mesh:crossPin,index:i});
+    }
+    stages.push(members);
+  }
+  // Shared end pins join each stage to the next. The top pair belongs to the
+  // upper carriage; the bottom and intermediate pins belong to the turntable.
+  for(let level=0;level<=stageCount;level++){
+    for(const side of [-1,1]){
+      const parent=level===stageCount?liftTopFrame:platformTurn;
+      const pin=cyl("scissor-end-pin-"+level+"-"+(side<0?"left":"right"),parent,.2,2.0,0,0,0,yellow);
+      pin.rotation.x=Math.PI/2;
+      scissorEndPins.push({mesh:pin,level,side,top:level===stageCount});
+    }
+  }
+  // The tipping hinge is a real cross-shaft between the upper carriage and
+  // deck, with twin hydraulic rams whose rod ends follow deck pitch.
+  const tipHingePin=cyl("scissor-platform-tip-hinge-pin",liftTopFrame,.22,2.95,0,0,0,yellow);
+  tipHingePin.rotation.z=Math.PI/2;
+  for(const side of [-1,1]){
+    box("scissor-tip-hinge-cheek",liftTopFrame,.16,.42,.34,side*1.18,0,0,dark);
+  }
+  const platformActuators=[];
+  for(const side of [-1,1]){
+    const sleeve=cyl("scissor-tip-hydraulic-sleeve-"+(side<0?"left":"right"),liftTopFrame,.22,1,side*.9,-.08,-.9,dark);
+    const rod=cyl("scissor-tip-hydraulic-rod-"+(side<0?"left":"right"),liftTopFrame,.105,1,side*.9,-.08,.9,steel);
+    platformActuators.push({side,sleeve,rod});
+  }
+  function alignCylinderBetween(mesh,start,end){
+    const dx=end.x-start.x,dy=end.y-start.y,dz=end.z-start.z;
+    const length=Math.max(.001,Math.hypot(dx,dy,dz));
+    mesh.position.set((start.x+end.x)/2,(start.y+end.y)/2,(start.z+end.z)/2);
+    mesh.scaling.y=length;
+    mesh.rotation.x=Math.atan2(dz,dy);
+    mesh.rotation.z=-Math.atan2(dx,Math.hypot(dy,dz));
+  }
+  function updatePlatformActuators(){
+    const pitch=platformTip.rotation.x, c=Math.cos(pitch), s=Math.sin(pitch);
+    for(const actuator of platformActuators){
+      const start=new V(actuator.side*.9,-.08,-.9);
+      const end=new V(actuator.side*.9,-.08*c-.9*s,-.08*s+.9*c);
+      const split=V.Lerp(start,end,.68);
+      alignCylinderBetween(actuator.sleeve,start,split);
+      alignCylinderBetween(actuator.rod,split,end);
+    }
+  }
   roundedBox("platform-deck",platform,2.8,.18,2.45,0,0,0,paint,.065);
   // Two sliding side wings widen the work deck independently of the tipping hinge.
   const platformWingLeft=node("platform-extension-left",platform,-1.15,-.005,0);
@@ -210,17 +271,55 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
   cyl("excavator-turntable",excavator,1.35,.34,0,0,0,steel);
   roundedBox("excavator-counterweight",excavator,1.45,.8,1.1,0,.52,-.55,paint,.17);
   const digBoom = node("excavator-boom-pivot",excavator,0,.72,.18);
-  bar("excavator-main-boom",digBoom,2.1,.3,0,.9,1.55,-.52,paint);
-  const dipper = node("excavator-dipper-pivot",digBoom,0,1.8,1.55);
-  cyl("excavator-boom-dipper-pin",digBoom,.3,.92,0,1.8,1.55,yellow).rotation.z=Math.PI/2;
-  bar("excavator-dipper",dipper,1.62,.24,0,-.81,1.45,.35,paint);
+  const excavatorBoomHingePin=cyl("excavator-boom-hinge-pin",excavator,.3,1.08,0,.72,.18,yellow);
+  excavatorBoomHingePin.rotation.z=Math.PI/2;
+  // Build both links in the excavator's vertical YZ working plane.
+  // The main boom starts exactly at its base hinge and ends at the dipper pin.
+  // Rotation.x (not rotation.z) swings a Y-aligned link through the YZ plane.
+  const boomEnd = { y:1.55, z:-2.48 };
+  const boomDy = boomEnd.y;
+  const boomDz = boomEnd.z;
+  const boomLength = Math.hypot(boomDy,boomDz);
+  const boomAngle = Math.atan2(boomDz,boomDy);
+  const mainBoom = bar("excavator-main-boom",digBoom,boomLength,.3,0,boomDy/2,boomDz/2,0,paint);
+  mainBoom.rotation.set(boomAngle,0,0);
+  // First telescopic stage: one nested extension inside the main boom.
+  const boomExtensionLength=boomLength*.5;
+  const boomExtension=node("excavator-main-boom-extension",digBoom,0,boomEnd.y,boomEnd.z);
+  boomExtension.rotation.x=boomAngle;
+  const boomExtensionSleeve=box("excavator-main-boom-extension-sleeve",boomExtension,.235,boomExtensionLength,.235,0,0,0,steel);
+  boomExtensionSleeve.scaling.y=.001;
+  const initialDiggerArmAngle=.35;
+  const dipper=node("excavator-dipper-pivot",boomExtension,0,0,0);
+  // Cancel the main boom frame while applying the configured initial arm angle.
+  dipper.rotation.x=-boomAngle+initialDiggerArmAngle;
+  const dipperPin=cyl("excavator-boom-dipper-pin",boomExtension,.3,.92,0,0,0,yellow);
+  dipperPin.rotation.z=Math.PI/2;
+  // The dipper begins at that same pin and terminates at the rototilt hinge.
+  const dipperEnd = { y:.20, z:-4.65 };
+  const dipperDy = dipperEnd.y - boomEnd.y;
+  const dipperDz = dipperEnd.z - boomEnd.z;
+  const dipperLength = Math.hypot(dipperDy,dipperDz);
+  const dipperAngle = Math.atan2(dipperDz,dipperDy);
+  const dipperLink=bar("excavator-dipper",dipper,dipperLength,.24,0,dipperDy/2,dipperDz/2,0,paint);
+  dipperLink.rotation.set(dipperAngle,0,0);
   // Rototilt stack: fixed adapter, continuous rotary head, then independent tilt yoke.
   // The bucket curl remains its own final joint below the rototilt.
-  const rototiltBase = node("excavator-rototilt-base",dipper,0,-1.62,1.45);
+  // Second telescopic stage: dipper extension follows the dipper link axis.
+  const dipperExtensionLength=dipperLength*.5;
+  const dipperExtension=node("excavator-dipper-extension",dipper,0,dipperDy,dipperDz);
+  dipperExtension.rotation.x=dipperAngle;
+  const dipperExtensionSleeve=box("excavator-dipper-extension-sleeve",dipperExtension,.19,dipperExtensionLength,.19,0,0,0,steel);
+  dipperExtensionSleeve.scaling.y=.001;
+  const rototiltBase=node("excavator-rototilt-base",dipperExtension,0,0,0);
+  // The revised dipper link uses a different local frame from v0.16.
+  // A half-turn about local Z restores the inverted top/bottom orientation
+  // while keeping the forward axis aligned with the dipper. The rotary head
+  // retains its separate 180-degree working-direction offset below.
+  rototiltBase.rotation.set(0,0,Math.PI);
   cyl("excavator-rototilt-fixed-collar",rototiltBase,.78,.2,0,0,0,dark);
   cyl("excavator-rototilt-bearing",rototiltBase,.64,.16,0,-.14,0,yellow);
   const rototiltRotor = node("excavator-rototilt-rotor",rototiltBase,0,-.23,0);
-  // Default working orientation: rotate the rototilt head by 180 degrees.
   rototiltRotor.rotation.y=Math.PI;
   cyl("excavator-rototilt-rotary-housing",rototiltRotor,.7,.24,0,0,0,steel);
   const rototiltTilt = node("excavator-rototilt-tilt-pivot",rototiltRotor,0,-.13,0);
@@ -229,6 +328,10 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
   box("excavator-rototilt-yoke-left",rototiltTilt,.13,.42,.3,-.48,-.02,0,dark);
   box("excavator-rototilt-yoke-right",rototiltTilt,.13,.42,.3,.48,-.02,0,dark);
   const bucket = node("excavator-bucket-pivot",rototiltTilt,0,0,0);
+  // The rototilt mounting roll already puts the bucket floor below the hinge.
+  // Keep the bucket pivot neutral; adding another half-turn flips the bucket upside down.
+  const excavatorBucketHingePin=cyl("excavator-bucket-hinge-pin",rototiltTilt,.2,1.0,0,0,0,yellow);
+  excavatorBucketHingePin.rotation.z=Math.PI/2;
   // A real open excavator bucket: back, floor, cheeks and a narrow toothed edge.
   const rearBucketTool=node("rear-excavator-bucket-tool",bucket,0,0,0);
   box("rear-bucket-quick-coupler-plate",rearBucketTool,.78,.26,.16,0,.2,-.16,dark);
@@ -342,7 +445,7 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
   const cargo = [];
   const cargoRoot = node("platform-test-cargo",platform,0,.18,0);
 
-  const state={connected:true,driveTarget:"combination",centerMode:"rototilt",supports:false,frontSupports:false,rearSupports:false,lift:0,platformYaw:0,platformTilt:0,platformExtension:0,cabYaw:0,loaderAngle:-.25,loaderExtension:0,bucketAngle:0,diggerYaw:0,diggerBoom:-.5,diggerArm:.35,diggerBucket:0,rototiltRotation:Math.PI,rototiltTilt:0,articulationYaw:0,articulationPitch:0,articulationRoll:0,dozerHeight:.82,connectorDistance:.5,lastCouplingResult:"initially-connected",loaded:0,cargoCount:0,frontPos:{x:0,z:0},rearPos:{x:0,z:0},grappleOpening:.18,forkSpread:.5,activeTools:{front:"frontBucket",rear:"rearBucket"},toolOwners:{frontBucket:"front",rearBucket:"rear",grapple:null,forks:null},toolSwitching:false};
+  const state={connected:true,driveTarget:"combination",centerMode:"rototilt",supports:false,frontSupports:false,rearSupports:false,lift:0,platformYaw:0,platformTilt:0,platformExtension:0,cabYaw:0,loaderAngle:-.25,loaderExtension:0,bucketAngle:0,diggerYaw:0,diggerBoom:-.5,diggerArm:initialDiggerArmAngle,diggerBoomExtension:0,diggerArmExtension:0,diggerBucket:0,rototiltRotation:0,rototiltTilt:0,articulationYaw:0,articulationPitch:0,articulationRoll:0,dozerHeight:.82,connectorDistance:.5,lastCouplingResult:"initially-connected",loaded:0,cargoCount:0,frontPos:{x:0,z:0},rearPos:{x:0,z:0},grappleOpening:.18,forkSpread:.5,activeTools:{front:"frontBucket",rear:"rearBucket"},toolOwners:{frontBucket:"front",rearBucket:"rear",grapple:null,forks:null},toolSwitching:false};
   const bucketTools={frontBucket:frontBucketTool,rearBucket:rearBucketTool};
   const toolMounts={front:loaderTip,rear:bucket};
   const sharedTools={grapple:grappleTool,forks:forkTool};
@@ -421,11 +524,12 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
         updateLift();
         platformTurn.rotation.y=state.platformYaw;
         platformTip.rotation.x=state.platformTilt;
+        updatePlatformActuators();
         platformWingLeft.position.x=-1.15-state.platformExtension;
         platformWingRight.position.x=1.15+state.platformExtension;
         if(t>=1){
           state.lift=0;state.platformYaw=0;state.platformTilt=0;state.platformExtension=0;
-          updateLift();platformTurn.rotation.y=0;platformTip.rotation.x=0;
+          updateLift();platformTurn.rotation.y=0;platformTip.rotation.x=0;updatePlatformActuators();
           platformWingLeft.position.x=-1.15;platformWingRight.position.x=1.15;
           scene.onBeforeRenderObservable.remove(observer);
           resolve(true);
@@ -476,18 +580,33 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
     const tool=state.activeTools[station]||"none";
     return {tool,switching:state.toolSwitching,owner:state.toolOwners,adjustment:tool==="grapple"?state.grappleOpening/.95:tool==="forks"?state.forkSpread:null};
   }
+  function getWorkToolNode(station){
+    if(station!=="front"&&station!=="rear")return null;
+    const type=state.activeTools[station];
+    return type?toolAssets[type]||null:null;
+  }
   function updateLift(){
     const total=.1+state.lift;
     const step=total/stageCount;
-    const angle=Math.asin(Math.max(.04,Math.min(.86,step/beamLength)));
+    const ratio=Math.max(.001,Math.min(.86,step/beamLength));
+    const angle=Math.asin(ratio);
+    const halfSpan=beamLength*Math.cos(angle)/2;
     for(let i=0;i<stageCount;i++){
-      const y=.18+(i+.5)*step;
-      stages[i][0].position.set(-beamLength*Math.cos(angle)/2,y,0);
-      stages[i][0].rotation.z=-angle;
-      stages[i][1].position.set(beamLength*Math.cos(angle)/2,y,0);
-      stages[i][1].rotation.z=angle;
+      const y=scissorBaseY+(i+.5)*step;
+      for(const member of stages[i]){
+        member.mesh.position.set(0,y,member.z);
+        member.mesh.rotation.z=member.diagonal==="a"?-(Math.PI/2-angle):(Math.PI/2-angle);
+      }
     }
-    platform.position.y=total+.15;
+    for(const pin of scissorCrossPins){
+      pin.mesh.position.set(0,scissorBaseY+(pin.index+.5)*step,pin.mesh.position.z);
+    }
+    for(const pin of scissorEndPins){
+      const y=pin.top?-.02:scissorBaseY+pin.level*step;
+      pin.mesh.position.set(pin.side*halfSpan,y,0);
+    }
+    liftTopFrame.position.y=total+.2;
+    updatePlatformActuators();
   }
   // Connected mode moves and turns the common root, preserving the fixed
   // articulation geometry. Only a physically detached rear module can drive alone.
@@ -682,9 +801,9 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
   }
   function lift(delta){state.lift=Math.max(0,Math.min(12,state.lift+delta));updateLift();return state.lift;}
   // Blade height is an absolute actuator position, independent of the joysticks.
-  function setDozerHeight(height){state.dozerHeight=Math.max(.58,Math.min(1.55,height));dozer.position.y=state.dozerHeight;return state.dozerHeight;}
+  function setDozerHeight(height){state.dozerHeight=Math.max(.25,Math.min(1.55,height));dozer.position.y=state.dozerHeight;return state.dozerHeight;}
   function rotatePlatform(delta){state.platformYaw+=delta;platformTurn.rotation.y=state.platformYaw;return state.platformYaw;}
-  function tiltPlatform(delta){state.platformTilt=Math.max(-.12,Math.min(.82,state.platformTilt+delta));platformTip.rotation.x=state.platformTilt;return state.platformTilt;}
+  function tiltPlatform(delta){state.platformTilt=Math.max(-.12,Math.min(.82,state.platformTilt+delta));platformTip.rotation.x=state.platformTilt;updatePlatformActuators();return state.platformTilt;}
   function extendPlatform(delta){
     state.platformExtension=Math.max(0,Math.min(.9,state.platformExtension+delta));
     platformWingLeft.position.x=-1.15-state.platformExtension;
@@ -711,12 +830,14 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
   }
   function rotateDigger(delta){if(!state.rearSupports)return false;state.diggerYaw+=delta;excavator.rotation.y=state.diggerYaw;return state.diggerYaw;}
   function moveDiggerBoom(delta){if(!state.rearSupports)return false;state.diggerBoom=Math.max(-1.35,Math.min(1.05,state.diggerBoom+delta));digBoom.rotation.x=state.diggerBoom;return state.diggerBoom;}
-  function moveDiggerArm(delta){if(!state.rearSupports)return false;state.diggerArm=Math.max(-1.25,Math.min(1.25,state.diggerArm+delta));dipper.rotation.x=state.diggerArm;return state.diggerArm;}
+  function moveDiggerArm(delta){if(!state.rearSupports)return false;state.diggerArm=Math.max(-1.25,Math.min(1.25,state.diggerArm+delta));dipper.rotation.x=-boomAngle+state.diggerArm;return state.diggerArm;}
+  function extendDiggerBoom(delta){if(!state.rearSupports)return false;state.diggerBoomExtension=Math.max(0,Math.min(1,state.diggerBoomExtension+delta));const travel=boomExtensionLength*state.diggerBoomExtension;boomExtension.position.set(0,boomEnd.y,boomEnd.z);boomExtensionSleeve.position.y=travel/2;boomExtensionSleeve.scaling.y=Math.max(.001,state.diggerBoomExtension);dipper.position.y=travel;dipperPin.position.y=travel;return state.diggerBoomExtension;}
+  function extendDiggerArm(delta){if(!state.rearSupports)return false;state.diggerArmExtension=Math.max(0,Math.min(1,state.diggerArmExtension+delta));const travel=dipperExtensionLength*state.diggerArmExtension;dipperExtension.position.set(0,dipperDy,dipperDz);dipperExtensionSleeve.position.y=travel/2;dipperExtensionSleeve.scaling.y=Math.max(.001,state.diggerArmExtension);rototiltBase.position.y=travel;return state.diggerArmExtension;}
   function moveDiggerBucket(delta){
     if(!state.rearSupports)return false;
     state.diggerBucket=Math.max(-1.65,Math.min(1.65,state.diggerBucket+delta));bucket.rotation.x=state.diggerBucket;return state.diggerBucket;
   }
-  function rotateDiggerRototilt(delta){if(!state.rearSupports)return false;state.rototiltRotation+=delta;rototiltRotor.rotation.y=state.rototiltRotation;return state.rototiltRotation;}
+  function rotateDiggerRototilt(delta){if(!state.rearSupports)return false;state.rototiltRotation+=delta;rototiltRotor.rotation.y=Math.PI+state.rototiltRotation;return state.rototiltRotation;}
   function tiltDiggerRototilt(delta){if(!state.rearSupports)return false;state.rototiltTilt=Math.max(-.78,Math.min(.78,state.rototiltTilt+delta));rototiltTilt.rotation.z=state.rototiltTilt;return state.rototiltTilt;}
   function scoopEarth(){
     if(!earth||!state.rearSupports||state.loaded>=3.5)return false;
@@ -747,7 +868,7 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
   }
   updateLift();
   return Object.freeze({
-    root,front,rear,articulation,state,spec:VEHICLE_8X8_TEST01_SPEC,drive,driveRear,turn,turnRear,driveControl,setDriveTarget,setCenterMode,articulateJoint,toggleDisconnect,setSupports,setFrontSupports,setRearSupports,lift,setDozerHeight,rotatePlatform,tiltPlatform,extendPlatform,rotateCab,moveLoader,extendLoader,tiltLoaderBucket,rotateDigger,moveDiggerBoom,moveDiggerArm,moveDiggerBucket,rotateDiggerRototilt,tiltDiggerRototilt,cycleWorkTool,getWorkToolInfo,setWorkToolAdjustment,scoopEarth,excavateEarth,dumpToPlatform,loadStone,resetMaterials,
+    root,front,rear,articulation,state,spec:VEHICLE_8X8_TEST01_SPEC,drive,driveRear,turn,turnRear,driveControl,setDriveTarget,setCenterMode,articulateJoint,toggleDisconnect,setSupports,setFrontSupports,setRearSupports,lift,setDozerHeight,rotatePlatform,tiltPlatform,extendPlatform,rotateCab,moveLoader,extendLoader,tiltLoaderBucket,rotateDigger,moveDiggerBoom,moveDiggerArm,extendDiggerBoom,extendDiggerArm,moveDiggerBucket,rotateDiggerRototilt,tiltDiggerRototilt,cycleWorkTool,getWorkToolInfo,getWorkToolNode,setWorkToolAdjustment,scoopEarth,excavateEarth,dumpToPlatform,loadStone,resetMaterials,
     dispose(){root.dispose();dirtHeap?.dispose();stonePile?.dispose();pallet?.dispose();},
   });
 }
