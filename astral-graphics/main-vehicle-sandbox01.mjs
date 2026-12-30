@@ -947,7 +947,7 @@ try {
       autoTarget=autoMirrorWorkPoint(point);autoDrop=null;autoElapsed=0;autoState="travel";
       autoStatus.textContent="Työpiste valittu · siirrytään kohteeseen";
     }else{
-      autoDrop=point;autoElapsed=0;autoState="carry";
+      autoDrop=autoMirrorWorkPoint(point);autoElapsed=0;autoState="carry";
       autoStatus.textContent="Purkualue valittu · siirretään kuormaa";
     }
     refreshAutoUI();
