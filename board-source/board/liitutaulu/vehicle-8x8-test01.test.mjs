@@ -105,7 +105,10 @@ test("loader and excavator moving members form continuous parented joint chains"
     const dipperDz=dipperExtension.position.z;
     assert.ok(Math.abs(dipperLink.position.y-dipperDy/2)<1e-9);
     assert.ok(Math.abs(dipperLink.position.z-dipperDz/2)<1e-9);
-    assert.ok(Math.abs(dipper.rotation.x+dipperLink.rotation.x-Math.atan2(dipperDz,dipperDy))<1e-9);
+    const boomExtensionFrame=scene.getTransformNodeByName("excavator-main-boom-extension");
+    const worldDipperAngle=boomExtensionFrame.rotation.x+dipper.rotation.x+dipperLink.rotation.x;
+    assert.ok(Math.abs(worldDipperAngle-(Math.atan2(dipperDz,dipperDy)+vehicle.state.diggerArm))<1e-9,"dipper link remains aligned in the excavator YZ plane through nested boom frames");
+    assert.ok(Math.abs(boomExtensionFrame.rotation.x+dipper.rotation.x+dipperExtension.rotation.x-(Math.atan2(dipperDz,dipperDy)+vehicle.state.diggerArm))<1e-9,"dipper extension and rototilt share the dipper axis");
     assert.ok(Math.abs(dipperLink.rotation.z)<1e-9,"dipper swings in the YZ plane");
     assert.equal(parentOf("excavator-rototilt-rotor"),scene.getTransformNodeByName("excavator-rototilt-base"));
     assert.ok(Math.abs(scene.getTransformNodeByName("excavator-rototilt-rotor").rotation.y-Math.PI)<1e-9,"rototilt starts turned 180 degrees");
