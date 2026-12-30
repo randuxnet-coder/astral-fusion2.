@@ -123,6 +123,8 @@ test("loader and excavator moving members form continuous parented joint chains"
     assert.ok(Math.abs(rototiltBase.rotation.x)<1e-9&&Math.abs(rototiltBase.rotation.y)<1e-9&&Math.abs(rototiltBase.rotation.z)<1e-9,"rototilt base remains aligned with the dipper as in the known-working baseline");
     assert.ok(Math.abs(rototiltRotor.rotation.y-Math.PI)<1e-9,"the 180-degree working-direction offset belongs to the rotary head, not the complete device");
     const totalDipperPitch=vehicle.state.diggerArm+Math.atan2(dipperDz,dipperDy);
+    // Rototilt controls are intentionally interlocked until the rear stabilizers are deployed.
+    vehicle.setRearSupports(true);
     vehicle.rotateDiggerRototilt(.25);
     assert.ok(Math.abs(rototiltRotor.rotation.y-(Math.PI+.25))<1e-9,"rotary control preserves the baseline half-turn offset");
     vehicle.tiltDiggerRototilt(.2);
@@ -134,7 +136,6 @@ test("loader and excavator moving members form continuous parented joint chains"
     const expectedRototiltForward=new Babylon.Vector3(0,-Math.sin(totalDipperPitch),Math.cos(totalDipperPitch));
     assert.ok(Babylon.Vector3.Dot(rototiltUp,expectedRototiltUp)>1-1e-9,"rototilt top/bottom axis is inverted relative to the dipper frame");
     assert.ok(Babylon.Vector3.Dot(rototiltForward,expectedRototiltForward)>1-1e-9,"rototilt forward working direction is preserved while the assembly is flipped");
-    vehicle.setRearSupports(true);
     vehicle.moveDiggerBucket(.2);
     assert.ok(Math.abs(bucketPivot.rotation.x-.2)<1e-9,"bucket curl rotates only the bucket around its own hinge");
     const dozer=scene.getTransformNodeByName("rear-dozer-blade-assembly");
