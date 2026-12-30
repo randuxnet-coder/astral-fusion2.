@@ -777,13 +777,34 @@ try {
     if(event.clientX<rect.left||event.clientX>rect.right||event.clientY<rect.top||event.clientY>rect.bottom)return;
     if(autoState!=="idle"&&autoState!=="drop")return;
     event.preventDefault();
-    const scaleX=scene.getEngine().getRenderWidth()/rect.width;
-    const scaleY=scene.getEngine().getRenderHeight()/rect.height;
-    const px=(event.clientX-rect.left)*scaleX;
-    const py=(event.clientY-rect.top)*scaleY;
-    const pick=scene.pick(px,py,m=>m===ground,false,scene.activeCamera);
+    const localX=event.clientX-rect.left;
+    const localY=event.clientY-rect.top;
+    const engine=scene.getEngine();
+    const scaleX=engine.getRenderWidth()/Math.max(1,rect.width);
+    const scaleY=engine.getRenderHeight()/Math.max(1,rect.height);
+    // Babylon versions/input backends differ in whether pick coordinates are
+    // expected in CSS pixels or render pixels. Try both coordinate spaces.
+    const candidates=[
+      [localX*scaleX,localY*scaleY],
+      [localX,localY]
+    ];
+    let pick=null;
+    ground.isPickable=true;
+    ground.computeWorldMatrix(true);
+    for(const [x,y] of candidates){
+      const candidate=scene.pick(x,y,m=>m===ground,false,scene.activeCamera);
+      if(candidate?.hit&&candidate.pickedPoint){pick=candidate;break;}
+    }
+    // Fallback to an explicit camera ray against the terrain mesh.
+    if(!pick){
+      for(const [x,y] of candidates){
+        const ray=scene.createPickingRay(x,y,Babylon.Matrix.Identity(),scene.activeCamera,false);
+        const candidate=ground.intersects(ray,false);
+        if(candidate?.hit&&candidate.pickedPoint){pick=candidate;break;}
+      }
+    }
     if(!pick?.hit||!pick.pickedPoint){
-      autoStatus.textContent="Maastokohtaa ei voitu valita · kosketa maata";
+      autoStatus.textContent="Maastokohtaa ei voitu valita · kokeile avointa maanpintaa";
       return;
     }
     const point=pick.pickedPoint.clone();
