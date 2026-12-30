@@ -312,14 +312,14 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
   const dipperExtensionSleeve=box("excavator-dipper-extension-sleeve",dipperExtension,.19,dipperExtensionLength,.19,0,0,0,steel);
   dipperExtensionSleeve.scaling.y=.001;
   const rototiltBase=node("excavator-rototilt-base",dipperExtension,0,0,0);
-  // The complete rototilt is mounted upside down in the dipper frame.
-  // Roll the entire device 180 degrees around its longitudinal Z axis:
-  // this swaps its top/bottom while preserving the forward working direction.
-  rototiltBase.rotation.z=Math.PI;
+  // Preserve the known-working v0.16 rototilt mounting: the base stays
+  // aligned with the dipper; only the rotary head carries the 180-degree
+  // working-direction offset. This keeps both rotary and tilt axes independent.
+  rototiltBase.rotation.set(0,0,0);
   cyl("excavator-rototilt-fixed-collar",rototiltBase,.78,.2,0,0,0,dark);
   cyl("excavator-rototilt-bearing",rototiltBase,.64,.16,0,-.14,0,yellow);
   const rototiltRotor = node("excavator-rototilt-rotor",rototiltBase,0,-.23,0);
-  rototiltRotor.rotation.set(0,0,0);
+  rototiltRotor.rotation.y=Math.PI;
   cyl("excavator-rototilt-rotary-housing",rototiltRotor,.7,.24,0,0,0,steel);
   const rototiltTilt = node("excavator-rototilt-tilt-pivot",rototiltRotor,0,-.13,0);
   // Cross-pin and twin yoke cheeks make the tilt axis visible.
@@ -831,7 +831,7 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
     if(!state.rearSupports)return false;
     state.diggerBucket=Math.max(-1.65,Math.min(1.65,state.diggerBucket+delta));bucket.rotation.x=state.diggerBucket;return state.diggerBucket;
   }
-  function rotateDiggerRototilt(delta){if(!state.rearSupports)return false;state.rototiltRotation+=delta;rototiltRotor.rotation.y=state.rototiltRotation;return state.rototiltRotation;}
+  function rotateDiggerRototilt(delta){if(!state.rearSupports)return false;state.rototiltRotation+=delta;rototiltRotor.rotation.y=Math.PI+state.rototiltRotation;return state.rototiltRotation;}
   function tiltDiggerRototilt(delta){if(!state.rearSupports)return false;state.rototiltTilt=Math.max(-.78,Math.min(.78,state.rototiltTilt+delta));rototiltTilt.rotation.z=state.rototiltTilt;return state.rototiltTilt;}
   function scoopEarth(){
     if(!earth||!state.rearSupports||state.loaded>=3.5)return false;
