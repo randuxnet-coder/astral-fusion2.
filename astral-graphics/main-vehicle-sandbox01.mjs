@@ -770,23 +770,38 @@ try {
     }
   });
   function autoPick(event){
-    if(!autoMode||event.target!==canvas)return;
+    if(!autoMode)return;
+    // The canvas may be covered by transparent touch/UI layers; accept the
+    // pointer only when its coordinates fall inside the render surface.
     const rect=canvas.getBoundingClientRect();
-    const pick=scene.pick(event.clientX-rect.left,event.clientY-rect.top,m=>m===ground);
-    if(!pick?.hit||!pick.pickedPoint)return;
+    if(event.clientX<rect.left||event.clientX>rect.right||event.clientY<rect.top||event.clientY>rect.bottom)return;
+    if(autoState!=="idle"&&autoState!=="drop")return;
+    event.preventDefault();
+    const scaleX=scene.getEngine().getRenderWidth()/rect.width;
+    const scaleY=scene.getEngine().getRenderHeight()/rect.height;
+    const px=(event.clientX-rect.left)*scaleX;
+    const py=(event.clientY-rect.top)*scaleY;
+    const pick=scene.pick(px,py,m=>m===ground,false,scene.activeCamera);
+    if(!pick?.hit||!pick.pickedPoint){
+      autoStatus.textContent="Maastokohtaa ei voitu valita · kosketa maata";
+      return;
+    }
     const point=pick.pickedPoint.clone();
     if(autoState==="idle"){
       autoTarget=point;autoDrop=null;autoElapsed=0;autoState="travel";
-    }else if(autoState==="drop"){
+      autoStatus.textContent="Työpiste valittu · siirrytään kohteeseen";
+    }else{
       autoDrop=point;autoElapsed=0;autoState="carry";
+      autoStatus.textContent="Purkualue valittu · siirretään kuormaa";
     }
     refreshAutoUI();
   }
   ground.isPickable=true;
-  canvas.addEventListener("pointerdown",autoPick);
+  canvas.addEventListener("pointerdown",autoPick,{capture:true});
   const autoForward=new Babylon.Vector3(0,0,1);
   function autoDriveToward(point,dt){
     const base=vehicle.state.connected?vehicle.root:vehicle[selectedStation];
+    base.computeWorldMatrix(true);
     const pos=base.getAbsolutePosition();
     const dx=point.x-pos.x,dz=point.z-pos.z;
     const distance=Math.hypot(dx,dz);
