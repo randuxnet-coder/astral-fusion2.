@@ -739,6 +739,7 @@ try {
   // Automatic work cycle: all motion is issued through the same vehicle methods
   // used by the manual joysticks. Switching to manual freezes the current pose.
   let autoMode=false,autoState="idle",autoTarget=null,autoDrop=null,autoElapsed=0;
+  let autoSelectingPointerId=null;
   let autoStatus=document.querySelector("#autoStatus");
   const autoButton=document.querySelector("#autoModeButton");
   const autoReticle=document.querySelector("#autoReticle");
@@ -776,17 +777,31 @@ try {
     if(!autoMode||(autoState!=="idle"&&autoState!=="drop"))return;
     autoReticle.style.left=event.clientX+"px";
     autoReticle.style.top=event.clientY+"px";
+    // A pointer used to choose a work/dump point must not also rotate the camera.
+    if(autoSelectingPointerId!==null&&event.pointerId===autoSelectingPointerId){
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    }
   }
-  document.addEventListener("pointermove",updateAutoReticle,{capture:true,passive:true});
+  document.addEventListener("pointermove",updateAutoReticle,{capture:true,passive:false});
+  document.addEventListener("pointerup",event=>{
+    if(event.pointerId===autoSelectingPointerId)autoSelectingPointerId=null;
+  },{capture:true});
+  document.addEventListener("pointercancel",event=>{
+    if(event.pointerId===autoSelectingPointerId)autoSelectingPointerId=null;
+  },{capture:true});
   function autoPick(event){
-    if(!autoMode)return;
-    updateAutoReticle(event);
-    // The canvas may be covered by transparent touch/UI layers; accept the
-    // pointer only when its coordinates fall inside the render surface.
+    if(!autoMode||(autoState!=="idle"&&autoState!=="drop"))return;
+    // Only a direct terrain-surface press selects a point; joystick and UI
+    // presses must remain UI actions even though they sit over the canvas.
+    if(event.target!==canvas)return;
     const rect=canvas.getBoundingClientRect();
     if(event.clientX<rect.left||event.clientX>rect.right||event.clientY<rect.top||event.clientY>rect.bottom)return;
-    if(autoState!=="idle"&&autoState!=="drop")return;
+    updateAutoReticle(event);
+    autoSelectingPointerId=event.pointerId;
+    // Stop this same press from being consumed by Babylon's ArcRotateCamera.
     event.preventDefault();
+    event.stopImmediatePropagation();
     const localX=event.clientX-rect.left;
     const localY=event.clientY-rect.top;
     const engine=scene.getEngine();
