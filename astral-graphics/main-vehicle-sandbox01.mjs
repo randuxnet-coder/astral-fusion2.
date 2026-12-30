@@ -175,7 +175,7 @@ try {
   const dozerHeightValue=document.querySelector("#dozerHeightValue");
   function updateDozerHeight(){
     const normalized=Number(dozerHeightSlider.value)/100;
-    const height=.58+normalized*.97;
+    const height=.25+normalized*1.30;
     vehicle.setDozerHeight(height);
     dozerHeightValue.textContent=normalized<.34?"ALHAALLA":normalized>.72?"YLHÄÄLLÄ":"KESKELLÄ";
   }
