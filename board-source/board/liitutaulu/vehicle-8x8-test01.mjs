@@ -312,10 +312,11 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
   const dipperExtensionSleeve=box("excavator-dipper-extension-sleeve",dipperExtension,.19,dipperExtensionLength,.19,0,0,0,steel);
   dipperExtensionSleeve.scaling.y=.001;
   const rototiltBase=node("excavator-rototilt-base",dipperExtension,0,0,0);
-  // Preserve the known-working v0.16 rototilt mounting: the base stays
-  // aligned with the dipper; only the rotary head carries the 180-degree
-  // working-direction offset. This keeps both rotary and tilt axes independent.
-  rototiltBase.rotation.set(0,0,0);
+  // The revised dipper link uses a different local frame from v0.16.
+  // A half-turn about local Z restores the inverted top/bottom orientation
+  // while keeping the forward axis aligned with the dipper. The rotary head
+  // retains its separate 180-degree working-direction offset below.
+  rototiltBase.rotation.set(0,0,Math.PI);
   cyl("excavator-rototilt-fixed-collar",rototiltBase,.78,.2,0,0,0,dark);
   cyl("excavator-rototilt-bearing",rototiltBase,.64,.16,0,-.14,0,yellow);
   const rototiltRotor = node("excavator-rototilt-rotor",rototiltBase,0,-.23,0);
