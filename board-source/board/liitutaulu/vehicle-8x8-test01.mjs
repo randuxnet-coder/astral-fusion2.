@@ -312,14 +312,14 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
   const dipperExtensionSleeve=box("excavator-dipper-extension-sleeve",dipperExtension,.19,dipperExtensionLength,.19,0,0,0,steel);
   dipperExtensionSleeve.scaling.y=.001;
   const rototiltBase=node("excavator-rototilt-base",dipperExtension,0,0,0);
+  // The complete rototilt is mounted upside down in the dipper frame.
+  // Roll the entire device 180 degrees around its longitudinal Z axis:
+  // this swaps its top/bottom while preserving the forward working direction.
+  rototiltBase.rotation.z=Math.PI;
   cyl("excavator-rototilt-fixed-collar",rototiltBase,.78,.2,0,0,0,dark);
   cyl("excavator-rototilt-bearing",rototiltBase,.64,.16,0,-.14,0,yellow);
   const rototiltRotor = node("excavator-rototilt-rotor",rototiltBase,0,-.23,0);
-  // Re-level the bucket at the end of the angled dipper and face its mouth
-  // toward the machine (+Z), rather than pitching it toward the sky.
-  const initialRototiltPitch=-(initialDiggerArmAngle+dipperAngle);
-  rototiltRotor.rotation.x=initialRototiltPitch;
-  rototiltRotor.rotation.y=0;
+  rototiltRotor.rotation.set(0,0,0);
   cyl("excavator-rototilt-rotary-housing",rototiltRotor,.7,.24,0,0,0,steel);
   const rototiltTilt = node("excavator-rototilt-tilt-pivot",rototiltRotor,0,-.13,0);
   // Cross-pin and twin yoke cheeks make the tilt axis visible.
