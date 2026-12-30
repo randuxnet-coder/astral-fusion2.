@@ -273,13 +273,15 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
   const digBoom = node("excavator-boom-pivot",excavator,0,.72,.18);
   const excavatorBoomHingePin=cyl("excavator-boom-hinge-pin",excavator,.3,1.08,0,.72,.18,yellow);
   excavatorBoomHingePin.rotation.z=Math.PI/2;
-  bar("excavator-main-boom",digBoom,2.1,.3,0,.9,1.55,-.52,paint);
-  const dipper = node("excavator-dipper-pivot",digBoom,0,1.8,1.55);
-  cyl("excavator-boom-dipper-pin",digBoom,.3,.92,0,1.8,1.55,yellow).rotation.z=Math.PI/2;
-  bar("excavator-dipper",dipper,1.62,.24,0,-.81,1.45,.35,paint);
+  // Lengthened main boom reaches the dipper hinge without a visible unsupported gap.
+  bar("excavator-main-boom",digBoom,2.8,.3,0,1.175,1.55,-.52,paint);
+  const dipper = node("excavator-dipper-pivot",digBoom,0,2.35,1.55);
+  cyl("excavator-boom-dipper-pin",digBoom,.3,.92,0,2.35,1.55,yellow).rotation.z=Math.PI/2;
+  // The longer dipper terminates at the rototilt base, keeping the tool chain continuous.
+  bar("excavator-dipper",dipper,2.25,.24,0,-1.125,1.45,.35,paint);
   // Rototilt stack: fixed adapter, continuous rotary head, then independent tilt yoke.
   // The bucket curl remains its own final joint below the rototilt.
-  const rototiltBase = node("excavator-rototilt-base",dipper,0,-1.62,1.45);
+  const rototiltBase = node("excavator-rototilt-base",dipper,0,-2.25,1.45);
   cyl("excavator-rototilt-fixed-collar",rototiltBase,.78,.2,0,0,0,dark);
   cyl("excavator-rototilt-bearing",rototiltBase,.64,.16,0,-.14,0,yellow);
   const rototiltRotor = node("excavator-rototilt-rotor",rototiltBase,0,-.23,0);
