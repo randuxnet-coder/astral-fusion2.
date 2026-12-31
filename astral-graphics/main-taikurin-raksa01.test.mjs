@@ -110,6 +110,8 @@ test("taikurin-raksa: napautuksen poimintadiag näkyy sivulla", () => {
   assert.match(source, /suora pick/, "diag tekee suoran scene.pick-kutsun InputManagerin ohi");
   assert.match(source, /createPickingRay/, "diag mittaa poimintasäteen napautushetkellä");
   assert.match(source, /distS0/, "diag näyttää säteen etäisyyden kojun 0 keskustaan");
+  assert.match(source, /ray: \(virhe: /, "säteen laskennan virhe näytetään omana kenttänään eikä peitä suoraa pickiä");
+  assert.match(source, /\(virhe: "\+String\(e\?\./, "mittausten virheviestit tallennetaan erikseen");
   assert.match(source, /_checkForPicking/, "diag näyttää napautushetken picking-tilan");
   assert.match(source, /ei mihinkään \(tyhjä kohta\)/, "tyhjä osuma kerrotaan erikseen");
   assert.match(source, /Valittu työmaakohde: myyntikoju /, "kojun valinta kirjoitetaan targetInfoon");

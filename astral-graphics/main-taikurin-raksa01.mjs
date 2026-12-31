@@ -173,10 +173,17 @@ for(const [n,b] of stalls){
   const picked=info.pickInfo?.pickedMesh;
   const n=picked?.metadata?.raksaStall;
   let direct="(ei mitattu)",rayInfo="";
+  const rect=canvas.getBoundingClientRect();
+  const x=(info.event?.clientX??0)-rect.left, y=(info.event?.clientY??0)-rect.top;
+  // Mittaukset erillisissä try/catch-lohkoissa: selaimessa 2026-12-31
+  // (preview 555fc726) säteen laskenta heitti virheen joka tapilla, ja
+  // yksi yhteinen catch peitti sekä suoran pickin tuloksen ("(virhe)")
+  // että koko säteentiedon. Nyt kumpikin mittaus raportoi oman
+  // tuloksensa tai oman virheviestinsä, eikä toisen virhe peitä toista.
   try{
-   const rect=canvas.getBoundingClientRect();
-   const x=(info.event?.clientX??0)-rect.left, y=(info.event?.clientY??0)-rect.top;
    direct=scene.pick(x,y)?.pickedMesh?.name??"ei mitään";
+  }catch(e){direct="(virhe: "+String(e?.message||e).slice(0,80)+")";}
+  try{
    const ray=scene.createPickingRay(x,y);
    const s0=scene.getMeshByName("stall-target-0");
    const c=s0?.getAbsolutePosition();
@@ -189,7 +196,7 @@ for(const [n,b] of stalls){
    const cam=scene.activeCamera,eng=scene.getEngine();
    const camR=cam&&cam.radius!==undefined?cam.radius.toFixed(1):"?";
    rayInfo=" · ray "+ray.origin.x.toFixed(1)+","+ray.origin.y.toFixed(1)+","+ray.origin.z.toFixed(1)+"→"+ray.direction.x.toFixed(2)+","+ray.direction.y.toFixed(2)+","+ray.direction.z.toFixed(2)+" · distS0="+d+" · camR="+camR+" · "+eng.getRenderWidth()+"x"+eng.getRenderHeight()+" s="+eng.getHardwareScalingLevel();
-  }catch{direct="(virhe)";}
+  }catch(e){rayInfo=" · ray: (virhe: "+String(e?.message||e).slice(0,80)+")";}
   pointerDiag.textContent=(pointerTypeNames.get(info.type)??info.type)+": "+(picked?picked.name:"ei mitään")+(n!==undefined?" (koju "+(n+1)+")":"")+" · suora pick: "+direct+rayInfo+" · "+diagCounts();
   if(info.type===Babylon.PointerEventTypes.POINTERPICK&&n!==undefined){
     selectedStall=n;$("targetInfo").textContent="Valittu työmaakohde: myyntikoju "+(n+1)+". Voit tarkastella ja huoltaa sitä.";
