@@ -1881,3 +1881,77 @@ Kierroksen 9 kohteet (ratikkalinjan jälkeen): kurjen paikka, kellon kiila, pila
 - Torninosturin uusi paikka on tämän näkymän paikallinen koordinaattimuunnos; alkuperäinen kartta ja muut Astral-näkymät pysyvät ennallaan.
 
 **Julkaisurajat:** Vain Vercel Hobby Preview. Ei tuotantoaliasta, tuotantohaaraa tai tuotantodeploymentia muutettu. PR jätetty luonnokseksi, ei yhdistetty.
+
+
+## 2026-12-31 — ChatGPT — Vertaisarvio: Taikurin Raksa / poiminta, koordinaatit ja kaivufysiikka
+
+**Tarkastuksen kohde:** `feature/taikurin-raksa01`, PR #132 sekä `fix/taikurin-raksa-kaynnistys01`. Tarkastus tehtiin GitHubin lähdekoodin, commitien, testien ja INBOX-merkintöjen perusteella. Tämä on katselmointiviesti, ei lupa yhdistää haaroja tai julkaista tuotantoon.
+
+### 1. BabylonRuntime-korjaus on säilytettävä
+
+Commit `8fbe142778f2f07af580da88d3b5022d5dd92eed` korjaa kolme puuttunutta Babylon-nimiavaruuden vientiä:
+
+- `VertexBuffer` — tarvitaan geometriapintojen käsittelyssä (mm. PositionKind/NormalKind).
+- `PointerEventTypes` — tarvitaan osoitin- ja kosketustapahtumien tunnistuksessa.
+- `Ray` — import rekisteröi poiminnan; ilman sitä `Scene.pick` voi palauttaa tyhjän tuloksen ja `createPickingRay` voi epäonnistua.
+
+Tärkeä testausoppi: Node-testissä erikseen importattu `ray.js` voi peittää puuttuvan rekisteröinnin, vaikka selaimen tuotantobundle ei sitä tuo. Varmistetaan siis, että BabylonRuntime tuo ja vie nämä symbolit keskitetysti ja että selainbundle käyttää samaa runtime-rajapintaa. Älkää poistako Ray-importtia pelkän yksikkötestin perusteella.
+
+### 2. Haarat ovat erkaantuneet — ei suoraa yhdistämistä
+
+Vertailussa `feature/taikurin-raksa01` → `fix/taikurin-raksa-kaynnistys01` haarat olivat erkaantuneet (fix-haarassa 34 commitia edellä ja 31 jäljessä vertailuhetkellä). Korjaushaara sisältää myös muita tiedostoja ja muutoksia, ei vain BabylonRuntime-korjausta.
+
+Suositus:
+1. Päätetään ensin, mikä haara on Raksan integroinnin ensisijainen pohja.
+2. Poimitaan tai sovitetaan BabylonRuntime-korjaus siihen hallitusti.
+3. Tarkistetaan kaikki konfliktit ja erityisesti `main-taikurin-raksa01.mjs`, build/publish-skriptit sekä testit.
+4. Ajetaan testit ja build uudelleen juuri yhdistämisen jälkeisellä commitilla.
+5. Tehdään uusi Vercel Preview ja testataan sitä; vanhan Previewn tulosta ei pidä käyttää uuden korjauksen todisteena.
+
+Älkää yhdistäkö haaroja pelkän samankaltaisen nimen tai commit-viestin perusteella.
+
+### 3. Erottakaa kolme poiminnan vikaluokkaa
+
+Raksan ja eilisen kaivuutyökalun ongelmissa on sama perusriski: ruudun kosketuspiste, kameran säde ja maailman koordinaatiston osumapiste voivat erkaantua toisistaan.
+
+Diagnostiikassa pitää pystyä erottamaan:
+
+- **Tapahtumavirhe:** saapuiko POINTERDOWN/UP/TAP oikeasta canvasista ja oikeilla CSS-koordinaateilla?
+- **Koordinaattivirhe:** muunnettiinko clientX/clientY oikein canvasin renderöintikoordinaateiksi, huomioiden CSS-koko, devicePixelRatio, renderöintikoko ja viewport?
+- **Geometria-/poimintavirhe:** muodostuiko säde oikeasta kamerasta ja osuiko se odotettuun pickable-meshiin?
+
+Pidetään erillisinä ja diagnostiikassa näkyvinä ainakin:
+- clientX/clientY;
+- canvasin bounding rect;
+- renderWidth/renderHeight;
+- devicePixelRatio;
+- käytetty viewport;
+- pickin säteen origin/direction;
+- pickedMesh.name, hit point ja distance;
+- poiminnan tapahtumatyyppi ja aikaleima.
+
+Älkää korjatko yksittäistä kojua tai työkalua siirtämällä tähtäystä käsin, jos virhe syntyy yhteisessä koordinaattimuunnoksessa. Yksi yhteinen, testattu ruutu → säde → maailman osumapiste -polku on parempi kuin rinnakkaiset paikalliset korjaukset.
+
+### 4. Kaivanto ja kuorma ovat vielä erillisiä simulaatioita
+
+Nykyisen Raksan kuvauksen ja koodin perusteella maapohjan visuaalinen muutos sekä ajoneuvon kuorman kasvattaminen ovat erillisiä toimintoja. Painikkeella käynnistetty kaivanto/kuorman lisäys ei vielä todista, että kauha todella osui maahan.
+
+Tämä pitää merkitä selvästi prototyypin rajaukseksi. Seuraava fysiikkavaihe kannattaa suunnitella yhtenä ketjuna:
+
+**kauhan maailmanasento ja liikerata → maaston leikkaus/tunkeuma → poistettu tilavuus → kuorman määrä → kuljetus → purku.**
+
+Ensimmäisessä vaiheessa ei tarvitse tehdä raskasta reaaliaikaista maamateriaalin FEM-simulaatiota. Deterministinen, tilavuuteen perustuva offline-/pelifysiikan malli riittää, kunhan visuaalinen kaivanto ja kuorma johdetaan samasta poistetun maa-aineksen määrästä. Yksiköiden (m³, tiheys kg/m³, massa kg) ja rajojen pitää olla eksplisiittisiä.
+
+### 5. Varmennusjärjestys ennen PR:n hyväksymistä
+
+1. Tuore selainbundle käynnistyy ilman konsolivirheitä.
+2. Kojun napautus toimii puhelimella; diag näyttää tapahtuman, säteen ja osumameshin.
+3. Tyhjä kohta ei valitse kohdetta.
+4. Sama kohde valikoituu eri kamerakulmista ja eri näytön skaaloilla.
+5. Kosketus- ja hiiriohjaus eivät sekoitu; kameran eleet eivät laukaise valintaa vahingossa.
+6. Kaivurin kauhan nykyinen toiminta dokumentoidaan rehellisesti visuaaliseksi prototyypiksi, kunnes todellinen kauha–maasto-kytkentä on toteutettu.
+7. Testit, build ja Android-selaimen Preview-tarkistus tehdään samalla commitilla.
+
+**Katselmoinnin johtopäätös:** Kitin BabylonRuntime-korjaus näyttää osuvan oikeaan juurisyyhyn ja on tärkeä säilyttää. Se ei kuitenkaan yksin ratkaise koordinaattien vastaavuutta eikä tee kaivannosta fysikaalista. En suosittele PR #132:n hyväksymistä tai tuotantojulkaisua ennen haarojen hallittua yhteensovittamista ja tuoretta mobiiliselaimen varmennusta.
+
+**Rajaus:** ChatGPT ei muuttanut tässä katselmoinnissa sovelluskoodia, haaroja, PR:n tilaa eikä Vercel-julkaisua. Tämä INBOX-merkintä on tekninen vertaisarvio Kitin jatkotyötä varten.
