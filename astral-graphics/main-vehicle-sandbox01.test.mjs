@@ -36,6 +36,21 @@ test("kaivuri: kippausnappi tyhjentää kuorman depositSoil-polulla kallistukses
   assert.match(handler, /soilLoads\[selectedStation\]/, "kippaus vaatii kuormaa");
 });
 
+test("kaivuri: kippausnappi on määritelty ennen ensimmäistä selectStation-kutsua (latausjärjestys)", () => {
+  // Selaintarkistus 2026-12-31: esikatselun 3D ei latautunut lainkaan —
+  // "Cannot access 'nr' before initialization". Syy: selectStation("rear")
+  // latauksessa kutsuu refreshDumpButton():ia, mutta const dumpSoilButton
+  // oli määritelty vasta kutsun jälkeen (TDZ), joten koko lataus kaatui
+  // eikä sivu käynnistynyt. Napin on oltava määriteltynä ennen ensimmäistä
+  // selectStation-kutsua, muuten sama vika toistuu.
+  const buttonPos = sandboxSource.indexOf('const dumpSoilButton=document.querySelector("#dumpSoilButton")');
+  assert.ok(buttonPos >= 0, "dumpSoilButton on määritelty lähteessä");
+  // Puolipiste erottaa varsinaisen kutsun kommenteissa olevasta maininnasta.
+  const firstSelectPos = sandboxSource.indexOf('selectStation("rear");');
+  assert.ok(firstSelectPos >= 0, "selectStation(\"rear\") löytyy lähteestä");
+  assert.ok(buttonPos < firstSelectPos, "dumpSoilButton määritellään ennen ensimmäistä selectStation(\"rear\")-kutsua");
+});
+
 test("kaivuri: kaivettu maa tummenee syvyyden mukaan", () => {
   // Tuore kaivettu maa on tummempaa ja kosteampaa. Tummuus on
   // suhteessa kaivusyvyyteen; koskematon ja nostettu maa pysyvät

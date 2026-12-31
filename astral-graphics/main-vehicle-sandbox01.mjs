@@ -752,13 +752,15 @@ try {
   for(const button of stationButtons){
     button.addEventListener("click",()=>selectStation(button.dataset.station));
   }
-  selectStation("rear");
-
   // Manual soil dump: the tilt-based dump exists (bucketDumpAngle > .34/.30),
   // but in practice a manual bucket turn does not reach it, so the load
   // stays stuck in the bucket. This button dumps the selected station's
   // load through the same depositSoil path regardless of tilt angle.
   // Tilt dumping is kept as is.
+  // HUOM: tämän lohkon on oltava ENNEN selectStation("rear")-kutsua —
+  // selectStation kutsuu refreshDumpButton():ia, ja jos dumpSoilButton
+  // on vielä TDZ:ssa, lataus kaatuu ("Cannot access ... before
+  // initialization") eikä 3D käynnisty lainkaan.
   const dumpSoilButton=document.querySelector("#dumpSoilButton");
   let dumpButtonState="";
   function refreshDumpButton(){
@@ -779,6 +781,7 @@ try {
     refreshDumpButton();
   });
   refreshDumpButton();
+  selectStation("rear");
 
 
   // Automatic work cycle: all motion is issued through the same vehicle methods
