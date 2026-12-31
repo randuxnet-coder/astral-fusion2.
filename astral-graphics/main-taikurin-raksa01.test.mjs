@@ -180,6 +180,15 @@ test("taikurin-raksa: ohjaimet ovat Kaivurin joystickit + nouseva valikko, laati
   assert.match(source, /front-loader-bucket-tool/, "diag lukee etukauhan maailmanpaikan");
   assert.match(source, /setMenu\(/, "valikon avaus/sulku on koodissa");
   assert.ok(!source.includes("[data-drive]"), "vanha data-drive-käsittelijä on poistettu");
+  // Ajodiag (2026-12-31): keskimmäinen joystick AJO-tilassa ei
+  // liikuttanut konetta selaintarkistuksessa (63 s täysi veto),
+  // vaikka kytkentä on hiekkalaatikon oma. Diag näyttää tikun
+  // akselin, tilan (drive/rototilt), koneen juuren paikan ja
+  // ajokohteen, jotta näkyy tuleeko veto perille ja liikkuuko juuri.
+  assert.match(source, /id="driveDiag"/, "ajodiag-elementti on koodissa");
+  assert.match(source, /centerMode/, "diag näyttää keskisauvan tilan");
+  assert.match(source, /vehicle\.root\?\.position/, "diag lukee koneen juuren paikan");
+  assert.match(source, /driveTarget/, "diag näyttää ajokohteen");
 });
 
 test("taikurin-raksa: takapään joystickit, tilapainikkeet ja liukukytkimet ovat hiekkalaatikon kaavalla", () => {
@@ -305,6 +314,19 @@ test("taikurin-raksa: kaivulaikku on aito muokattava korkeuskenttä", async () =
   assert.equal(dugTerrainShade(0.5), 1, "nostettu maa ei tummene");
 });
 
+test("taikurin-raksa: kaivu täyttää valitun aseman kauhan, jotta KIPPAÄ MAA aktivoituu", () => {
+  // Selaintarkistus 2026-12-31: "Kauha maa" näytti 0,7 m³ mutta
+  // KIPPAÄ MAA pysyi pois käytöstä — kaksi eri kuormajärjestelmää.
+  // Nappi lukee soilLoads-kuormaa, jota täytti vain kauhan fyysinen
+  // leikkaus; digPatchStep madalsi laikun täyttämättä kuormaa.
+  const source = readFileSync(raksaPath, "utf8");
+  const step = source.slice(source.indexOf("function digPatchStep()"), source.indexOf("function resetPatchSurface()"));
+  assert.match(step, /soilLoads\[selectedStation\]/, "kaivu täyttää valitun aseman kuorman");
+  assert.match(step, /removedVolume\*8\.0/, "kaivu käyttää leikkauksen kaavaa (tilavuus × 8.0)");
+  assert.match(step, /soilCapacities\[selectedStation\]/, "kuorma rajataan kapasiteettiin");
+  assert.match(step, /updateSoilPayload\(selectedStation/, "maapallo kauhassa päivittyy kaivussa");
+});
+
 test("taikurin-raksa: laikun korkeuskenttä madaltuu ja korkeus näytteistyy (NullEngine)", async () => {
   // Sama kaava kuin sivulla: 8×8 m laikku, 0,25 m hila, alterTerrain
   // falloffilla ja bilineaarinen terrainHeightAt. Todistaa että
@@ -362,4 +384,61 @@ test("taikurin-raksa: laikun korkeuskenttä madaltuu ja korkeus näytteistyy (Nu
   } finally {
     engine.dispose();
   }
+});
+
+test("taikurin-raksa: liikkuva ratikka (Linja 2) ajaa silmukkaa eikä törmää työmaahan", async () => {
+  const source = readFileSync(raksaPath, "utf8");
+  // Porttaus pääkartasta: sama liikelogiikka + vaunumalli.
+  assert.match(source, /createTramRun/, "ratikan ajo createTramRunilla");
+  assert.match(source, /createVaunu/, "vaunut createVaunulla");
+  assert.match(source, /raksa-tram-/, "vaunujen juuret ovat Raksan nimillä");
+  assert.match(source, /stepTrams\(\)/, "ratikan askel ajetaan");
+  assert.match(source, /setInterval\(\(\)=>\{stepTrams\(\)/, "ratikka + kello päivittyvät 100 ms välein");
+  assert.match(source, /rotation\.y=-pose\.headingRad/, "vaunun keula osoittaa kulkusuuntaan");
+  // Nouseminen EI kuulu tähän työhön (rajaus).
+  assert.ok(!source.includes("Nouse ratikkaan"), "nousunappia ei ole portattu (rajaus)");
+  // Toiminnallinen törmäystarkistus oikealla silmukkamoduulilla:
+  // silmukka 705,2 m, 5 pysäkkiä; vapaa väli radasta nosturiin
+  // (puomi ~30 m huomioitu), kasaan, lavoihin ja laikkuun.
+  const { positionAt, LOOP_LENGTH, LOOP_STOPS } = await import("../games/senatintori-ratikka-silmukka01.mjs");
+  assert.ok(Math.abs(LOOP_LENGTH - 705.2) < 1, `silmukka ${LOOP_LENGTH.toFixed(1)} m`);
+  assert.equal(LOOP_STOPS.length, 5, "5 pysäkkiä");
+  const obstacles = [
+    ["nosturi (-30,-25) + puomi ~30 m", -30, -25, 30, 30],
+    ["kivikasa (-14,25)", -14, 25, 2.85, 5],
+    ["lavat (-4.3,25)", -4.3, 25, 4, 5],
+    ["kaivulaikku (-5,15)", -5, 15, 4, 5],
+  ];
+  for (const [label, ox, oz, r, minFree] of obstacles) {
+    let free = Infinity;
+    for (let s = 0; s < LOOP_LENGTH; s += 0.5) {
+      const p = positionAt(s);
+      free = Math.min(free, Math.hypot(p.x - ox, p.z - oz) - r);
+    }
+    assert.ok(free > minFree, `${label}: vapaa väli radasta ${free.toFixed(1)} m (vaaditaan > ${minFree} m)`);
+  }
+});
+
+test("taikurin-raksa: kellon viisarit seuraavat laitteen paikallista aikaa", async () => {
+  const source = readFileSync(raksaPath, "utf8");
+  // Porttaus pääkartasta: sama taulujen luku + viisarien rakennus.
+  assert.match(source, /clockHandAngles/, "viisarien kulmat pääkartan kaavalla");
+  assert.match(source, /clockFaceFrame/, "taulujen kehykset pääkartan kaavalla");
+  assert.match(source, /SENATINTORI_CLOCK_HANDS/, "viisarien mitat pääkartasta");
+  assert.match(source, /senatintori:cathedral:clock-face/, "taulut luetaan kirjastosta");
+  assert.match(source, /applyClockHands\(\)/, "viisarit asetetaan");
+  // Raksassa ei ole kohtauksen kelloa (ei dayNightia), joten
+  // viisarit seuraavat laitteen paikallista aikaa — kiinteä
+  // 12:00 jättäisi ne väärään aikaan.
+  assert.match(source, /raksaClockHour/, "kellonaika lasketaan paikallisesta ajasta");
+  assert.match(source, /new Date\(\)/, "aika luetaan laitteelta");
+  assert.ok(!source.includes("createSenatintoriDayNight"), "dayNight-kelloa ei tuotu (ei päiväkiertoa Raksassa)");
+  // Toiminnallinen tarkistus: klo 3:00 minuuttiviisari on ylhäällä
+  // (0 rad) ja tuntiviisari osoittaa oikealle (PI/2).
+  const { clockHandAngles } = await import("../games/senatintori-karttapohja-adapter01.mjs");
+  const at3 = clockHandAngles(3);
+  assert.ok(Math.abs(at3.minuteAngle - 0) < 1e-9, "klo 3:00 minuuttiviisari ylhäällä");
+  assert.ok(Math.abs(at3.hourAngle - Math.PI / 2) < 1e-9, "klo 3:00 tuntiviisari oikealla");
+  const at1230 = clockHandAngles(12.5);
+  assert.ok(Math.abs(at1230.minuteAngle - Math.PI) < 1e-9, "klo 12:30 minuuttiviisari alhaalla");
 });

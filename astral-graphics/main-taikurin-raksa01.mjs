@@ -2,7 +2,9 @@ import { Babylon } from "./BabylonRuntime.mjs";
 import { createAstralGraphicsCore, attachAstralBrowserLifecycle } from "./AstralGraphicsCore.mjs";
 import { createSenaatintoriGraphicsScene } from "./SenaatintoriGraphicsScene.mjs";
 import { createSenatintori } from "../games/astral-world-senatintori01.mjs";
-import { batchLibraryFaces, karttapohjaMaterialSpec } from "../games/senatintori-karttapohja-adapter01.mjs";
+import { batchLibraryFaces, karttapohjaMaterialSpec, SENATINTORI_CLOCK_HANDS, clockFaceFrame, clockHandAngles, clockHandWorldDirection } from "../games/senatintori-karttapohja-adapter01.mjs";
+import { LOOP_LENGTH, createTramRun } from "../games/senatintori-ratikka-silmukka01.mjs";
+import { createVaunu, DOOR_LEAF_SLIDE_M } from "../games/senatintori-ratikka-vaunu01.mjs";
 import { createVehicle8x8Test01 } from "../board-source/board/liitutaulu/vehicle-8x8-test01.mjs";
 import { dugTerrainShade } from "./sandboxTerrainShade.mjs";
 import { createTaikuriRoadster, stepRoadsterState } from "./TaikuriRoadster01.mjs";
@@ -69,6 +71,217 @@ for(const bucket of batched.buckets){
   material.specularColor=new Babylon.Color3(...spec.specularColor);material.specularPower=spec.specularPower;
   material.alpha=spec.alpha;material.backFaceCulling=spec.backFaceCulling;mesh.material=material;mesh.isPickable=false;
 }
+
+// Raitiovaunut (pääkartta, Linja 2): kaksi vaunua (vihreä 2A,
+// keltainen 2B) puolen silmukan välein, sama liike kuin
+// pääkartassa (createTramRun + positionAt, ~705 m silmukka,
+// 5 pysäkkiä, ~2 min vuoroväli, vastapäivään). Rata ja pysäkit
+// ovat kirjaston geometriaa ja näkyvät jo karttaerissä
+// (3008 raidekasvoa + 480 pysäkkikasvoa Node-tarkistuksessa).
+// RAJAUS: ratikkaan nouseminen EI kuulu tähän työhön —
+// taikuri on Raksassa jalassa, eikä nousunappia / istumista
+// ole portattu. Törmäykset mitattu Node-kokeella (2026-12-31):
+// vapaa väli radasta nosturiin 38,1 m (puomin ~30 m ulottuma
+// huomioitu), kivikasaan 15,8 m, lavoihin 14,6 m,
+// kaivulaikkuun 24,6 m — mikään ei ole radalla.
+const tramMaterials=new Map();
+function tramMaterial(key,rgb,emissive=0){
+  const cacheKey=key+":"+rgb.join(",")+":"+emissive;
+  let mat=tramMaterials.get(cacheKey);
+  if(!mat){
+    mat=new Babylon.StandardMaterial("raksa-tram-mat-"+key,scene);
+    mat.diffuseColor=new Babylon.Color3(rgb[0],rgb[1],rgb[2]);
+    mat.specularColor=new Babylon.Color3(.05,.05,.05);
+    if(emissive>0)mat.emissiveColor=new Babylon.Color3(rgb[0]*emissive,rgb[1]*emissive,rgb[2]*emissive);
+    mat.backFaceCulling=false;
+    if(key==="window"){
+      mat.alpha=.3;
+      mat.specularColor=new Babylon.Color3(.5,.5,.5);
+      mat.specularPower=64;
+    }
+    tramMaterials.set(cacheKey,mat);
+  }
+  return mat;
+}
+const trams=[];
+for(const [key,startS] of [["A",0],["B",LOOP_LENGTH/2]]){
+  const vaunu=createVaunu({key});
+  const root=new Babylon.TransformNode("raksa-tram-"+key,scene);
+  root.metadata={astral:{tram:key}};
+  const doorMeshes=[];
+  for(const part of vaunu.parts){
+    const mesh=Babylon.MeshBuilder.CreateBox("raksa-tram-"+key+"-"+part.id,{width:part.size[0],height:part.size[1],depth:part.size[2]},scene);
+    mesh.position=new Babylon.Vector3(part.center[0],part.center[1],part.center[2]);
+    mesh.parent=root;
+    mesh.isPickable=false;
+    mesh.material=tramMaterial(part.kind,part.color,part.emissive??0);
+    mesh.metadata={astral:{tram:key,tramPart:part.id}};
+    if(part.door)doorMeshes.push({mesh,closedX:part.door.closedX,slide:part.door.leaf*DOOR_LEAF_SLIDE_M,offset:0});
+  }
+  trams.push({key,tramId:vaunu.tramId,run:createTramRun(startS),root,doorMeshes,vaunu});
+}
+let tramLastTick=Date.now();
+function stepTrams(){
+  const now=Date.now();
+  // dt-raja 5 s (pääkartta, korjauskierros 3, kohta f): 0,5 s
+  // katkaisi ratikan ajan taustalla (ajastin kuristuu ~1 s
+  // välein), joten ratikka kulki puolella nopeudella.
+  const dt=Math.min(Math.max((now-tramLastTick)/1000,0),5);
+  tramLastTick=now;
+  for(const tram of trams){
+    tram.run.step(dt);
+    const pose=tram.run.pose();
+    tram.root.position=new Babylon.Vector3(pose.x,0,pose.z);
+    tram.root.rotation.y=-pose.headingRad;
+    // Ovet: auki pysähdyksessä, kiinni ajossa; liuku pehmenee.
+    const target=tram.run.phase==="dwell"?1:0;
+    for(const door of tram.doorMeshes){
+      const want=door.slide*target;
+      door.offset+=(want-door.offset)*.25;
+      if(Math.abs(door.offset-want)<.005)door.offset=want;
+      door.mesh.position.x=door.closedX+door.offset;
+    }
+  }
+}
+stepTrams();
+
+// Kellon viisarit (pääkartta): dynaamiset meshit kirjaston
+// kellotaulujen (4 kpl) päällä, päivitetään joka tick.
+// HUOM: Raksassa ei ole kohtauksen kelloa (ei dayNightia,
+// ei päiväkiertoa), joten kiinteä 12:00 jättäisi viisarit
+// väärään aikaan — Mika on huomauttanut väärästä ajasta
+// ennenkin, ja hän oli oikeassa. Viisarit seuraavat siksi
+// laitteen paikallista aikaa (Date); kun päiväkierto
+// toteutetaan, viisarit kytketään kohtauksen tuntiin kuten
+// pääkartassa (dayNight.hour). Taustavalorengas (halo) on
+// kiinteästi päivän himmeä (emissiivisyys 0,15, pääkartan
+// päiväarvo) — yöhehkua ei Raksassa ole.
+// Staattiset 10:10-viisarit (laji "clock-hand") jäävät jo
+// pois karttaeristä adapterin oletuspoissululla
+// (KARTTAPOHJA_EXCLUDED_KINDS), joten tuplaviisareita ei tule.
+function boxVertexData(width,height,depth){
+  const w=width/2,h=height/2,d=depth/2;
+  const corners=[
+    [-w,-h,-d],[w,-h,-d],[w,h,-d],[-w,h,-d],
+    [-w,-h,d],[w,-h,d],[w,h,d],[-w,h,d],
+  ];
+  const quads=[
+    [0,1,2,3,[0,0,-1]],[5,4,7,6,[0,0,1]],
+    [4,0,3,7,[-1,0,0]],[1,5,6,2,[1,0,0]],
+    [3,2,6,7,[0,1,0]],[4,5,1,0,[0,-1,0]],
+  ];
+  const positions=[],normals=[],indices=[];
+  for(const [a,b,c,e,n] of quads){
+    const base=positions.length/3;
+    for(const vi of [a,b,c,e]){
+      positions.push(...corners[vi]);
+      normals.push(...n);
+    }
+    indices.push(base,base+1,base+2,base,base+2,base+3);
+  }
+  return {positions,normals,indices};
+}
+const clockFaceObjects=objects.filter((o)=>o.sourceId.startsWith("senatintori:cathedral:clock-face"));
+const clockFaces=[];
+if(clockFaceObjects.length===0){
+  console.warn("Taikurin Raksa: kellotaulua ei löytynyt, viisarit pois päältä.");
+}else{
+  const axisX=clockFaceObjects.reduce((s,o)=>s+(o.bounds.min[0]+o.bounds.max[0])/2,0)/clockFaceObjects.length;
+  const axisZ=clockFaceObjects.reduce((s,o)=>s+(o.bounds.min[2]+o.bounds.max[2])/2,0)/clockFaceObjects.length;
+  for(const face of clockFaceObjects){
+    const center=[
+      (face.bounds.min[0]+face.bounds.max[0])/2,
+      (face.bounds.min[1]+face.bounds.max[1])/2,
+      (face.bounds.min[2]+face.bounds.max[2])/2,
+    ];
+    let normal=[center[0]-axisX,0,center[2]-axisZ];
+    if(Math.hypot(normal[0],normal[2])<1e-6)normal=[0,0,1];
+    const frame=clockFaceFrame(normal);
+    clockFaces.push({
+      name:face.sourceId.replace("senatintori:cathedral:clock-face","clock")||"clock",
+      center,
+      handCenter:[center[0]+frame.normal[0]*.06,center[1],center[2]+frame.normal[2]*.06],
+      haloCenter:[center[0]+frame.normal[0]*.02,center[1],center[2]+frame.normal[2]*.02],
+      frame,
+    });
+  }
+}
+const clockHands=[];
+const clockHalos=[];
+const clockTwelves=[];
+let clockHandMaterial=null;
+let clockHaloMaterial=null;
+if(clockFaces.length>0){
+  clockHandMaterial=new Babylon.StandardMaterial("raksa-clock-hand-mat",scene);
+  clockHandMaterial.diffuseColor=new Babylon.Color3(.14,.15,.17);
+  clockHandMaterial.specularColor=new Babylon.Color3(0,0,0);
+  clockHandMaterial.backFaceCulling=false;
+  clockHaloMaterial=new Babylon.StandardMaterial("raksa-clock-halo-mat",scene);
+  clockHaloMaterial.diffuseColor=new Babylon.Color3(.35,.3,.2);
+  clockHaloMaterial.specularColor=new Babylon.Color3(0,0,0);
+  // Päivän himmeä taustavalo (0,15) — yöhehkua ei Raksassa ole.
+  clockHaloMaterial.emissiveColor=new Babylon.Color3(.15,.12,.07);
+  clockHaloMaterial.backFaceCulling=false;
+  for(const face of clockFaces){
+    const halo=Babylon.MeshBuilder.CreateDisc("raksa-clock-halo-"+face.name,{radius:1.95,tessellation:48},scene);
+    halo.position=new Babylon.Vector3(face.haloCenter[0],face.haloCenter[1],face.haloCenter[2]);
+    halo.rotation.y=face.frame.yaw;
+    halo.material=clockHaloMaterial;
+    halo.isPickable=false;
+    halo.metadata={astral:{clockHalo:face.name}};
+    clockHalos.push(halo);
+    for(const [name,spec] of [["hour",SENATINTORI_CLOCK_HANDS.hour],["minute",SENATINTORI_CLOCK_HANDS.minute]]){
+      const mesh=new Babylon.Mesh("raksa-clock-"+face.name+"-"+name,scene);
+      const handData=boxVertexData(spec.width,spec.length,SENATINTORI_CLOCK_HANDS.depth);
+      const handVertexData=new Babylon.VertexData();
+      handVertexData.positions=handData.positions;
+      handVertexData.normals=handData.normals;
+      handVertexData.indices=handData.indices;
+      handVertexData.applyToMesh(mesh,false);
+      mesh.material=clockHandMaterial;
+      mesh.isPickable=false;
+      mesh.metadata={astral:{clockHand:name,clockFace:face.name}};
+      clockHands.push({mesh,spec,name,face});
+    }
+    // 12-merkki jokaiseen tauluun (pääkartta, korjauskierros 8):
+    // tumma pystyviiva taulun yläreunassa, 1,42 m keskipisteestä.
+    const twelveData=boxVertexData(.14,.3,SENATINTORI_CLOCK_HANDS.depth);
+    const twelveVertexData=new Babylon.VertexData();
+    twelveVertexData.positions=twelveData.positions;
+    twelveVertexData.normals=twelveData.normals;
+    twelveVertexData.indices=twelveData.indices;
+    const twelve=new Babylon.Mesh("raksa-clock-"+face.name+"-twelve",scene);
+    twelveVertexData.applyToMesh(twelve,false);
+    twelve.position=new Babylon.Vector3(face.handCenter[0],face.handCenter[1]+1.42,face.handCenter[2]);
+    twelve.rotationQuaternion=Babylon.Quaternion.RotationYawPitchRoll(face.frame.yaw,0,0);
+    twelve.material=clockHandMaterial;
+    twelve.isPickable=false;
+    twelve.metadata={astral:{clockTwelve:face.name}};
+    clockTwelves.push(twelve);
+  }
+}
+// Laitteen paikallinen aika tunteina (ks. HUOM yllä).
+function raksaClockHour(){
+  const now=new Date();
+  return now.getHours()+now.getMinutes()/60+now.getSeconds()/3600;
+}
+function applyClockHands(){
+  if(clockFaces.length===0||clockHands.length===0)return;
+  const {hourAngle,minuteAngle}=clockHandAngles(raksaClockHour());
+  for(const {mesh,spec,name,face} of clockHands){
+    const angle=name==="hour"?hourAngle:minuteAngle;
+    const dir=clockHandWorldDirection(angle,face.frame.normal);
+    mesh.position=new Babylon.Vector3(
+      face.handCenter[0]+dir[0]*spec.length/2,
+      face.handCenter[1]+dir[1]*spec.length/2,
+      face.handCenter[2]+dir[2]*spec.length/2);
+    mesh.rotationQuaternion=Babylon.Quaternion.RotationYawPitchRoll(face.frame.yaw,0,0)
+      .multiply(Babylon.Quaternion.RotationAxis(Babylon.Vector3.Forward(),-angle));
+  }
+}
+applyClockHands();
+// Ratikan + kellon tick: 100 ms välein, pääkartan tapaan.
+setInterval(()=>{stepTrams();applyClockHands();},100);
 
 // Taikuri 3.0 torin keskelle. Hahmomalli tulee Astralin omista mallikirjastoista.
 const model={A08a:window.AstralAttachmentD08a,D16ZB:window.AstralMagicianModelD16ZB,D16W:window.AstralMagicianHandsD16W,D16V:window.AstralMagicianD16V,City:window.AstralCity};
@@ -283,6 +496,18 @@ function digPatchStep(){
   alterTerrain(patchCenter.x,patchCenter.z,2.8,-.18);
   patchDigDepth=Math.min(1.8,patchDigDepth+.18);
   flushPatch();
+  // Kaivettu maa täyttää valitun aseman kauhan — sama kaava kuin
+  // kauhan leikkaus renderöintiloopissa (bite × leveys × 8.0,
+  // kapasiteettiin rajattuna). Ilman tätä KIPPAÄ MAA -nappi ei
+  // koskaan aktivoidu: soilLoads täyttyy vain leikkauksesta, ja
+  // "Kauha maa" täyttää ajoneuvon omaa scoop-laskuria — niin kävi
+  // selaintarkistuksessa 2026-12-31 (lukema 0,7 m³, nappi tyhjä).
+  const isLarge=selectedStation==="front";
+  const biteWidth=isLarge?2.46:.90;
+  const removedVolume=.18*biteWidth*(isLarge?1.0:.82);
+  soilLoads[selectedStation]=Math.min(soilCapacities[selectedStation],soilLoads[selectedStation]+removedVolume*8.0);
+  const tool=vehicle.getWorkToolNode(selectedStation);
+  if(tool)updateSoilPayload(selectedStation,tool);
   $("targetInfo").textContent="Torin maapohjaa kaivettu "+patchDigDepth.toFixed(2)+" m (muokattava korkeuskenttä).";
 }
 function resetPatchSurface(){
@@ -662,6 +887,24 @@ for(const [n,b] of stalls){
  workDiag.style.cssText="font-size:11px;color:#e8c879;margin-top:5px";
  workDiag.textContent="Työtikku: ei vetoa vielä.";
  pointerDiag.after(workDiag);
+ // Ajodiag: keskimmäinen joystick AJO-tilassa ei liikuttanut konetta
+ // selaintarkistuksessa (2026-12-31, 63 s täysi veto), vaikka kytkentä on
+ // hiekkalaatikon oma ja driveControl siirtää rootia. Tämä näyttää tikun
+ // akselin, tilan (drive/rototilt), aseman, toolSwitching-tilan, koneen
+ // juuren paikan ja ajokohteen, jotta näkyy tuleeko veto perille, onko
+ // tila ajossa ja liikkuuko juuri. Vasen tikku (KÄÄNTÖ/VARSI) ei
+ // liikuttanut varttakaan samassa tarkistuksessa — sen akseli +
+ // kaivurin kulmat samalla rivillä.
+ const driveDiag=document.createElement("div");
+ driveDiag.id="driveDiag";
+ driveDiag.style.cssText="font-size:11px;color:#e8c879;margin-top:5px";
+ driveDiag.textContent="Ajo: ei vetoa vielä.";
+ workDiag.after(driveDiag);
+ let driveDiagCenter="",driveDiagLeft="";
+ function rootPos(){try{const p=vehicle.root?.position;return p?p.x.toFixed(1)+","+p.z.toFixed(1):"?";}catch{return "?";}}
+ function refreshDriveDiag(){
+  driveDiag.textContent="Ajo: "+(driveDiagCenter||"ei vetoa vielä.")+(driveDiagLeft?" · "+driveDiagLeft:"");
+ }
  const pointerTypeNames=new Map([[Babylon.PointerEventTypes.POINTERDOWN,"DOWN"],[Babylon.PointerEventTypes.POINTERUP,"UP"],[Babylon.PointerEventTypes.POINTERPICK,"PICK"],[Babylon.PointerEventTypes.POINTERTAP,"TAP"],[Babylon.PointerEventTypes.POINTERDOUBLETAP,"DOUBLETAP"]]);
  function diagCounts(){
   let out="kuuntelijat "+scene.onPointerObservable.observers.length;
@@ -845,6 +1088,8 @@ attachJoystick("scissorStick",(x,y,dt)=>{
 },30,false);
 refreshScissorMode();
 attachJoystick("diggerLeftStick",(x,y,dt)=>{
+  driveDiagLeft="vasen x "+x.toFixed(2)+" y "+y.toFixed(2)+" · kääntö "+vehicle.state.diggerYaw.toFixed(2)+" · varsi "+vehicle.state.diggerArm.toFixed(2)+" · tukijalat "+vehicle.state.rearSupports;
+  refreshDriveDiag();
   vehicle.rotateDigger(x*1.5*dt);
   vehicle.moveDiggerArm(-y*1.25*dt);
 },34,"rear");
@@ -861,8 +1106,16 @@ function refreshCenterMode(){
   const driving=vehicle.state.centerMode==="drive";
   centerModeButton.textContent=driving?"VAIHDA ROTOTILTTIIN":"VAIHDA AJOON";
   centerModeButton.setAttribute("aria-label",driving?"Vaihda keskimmäinen joystick rototiltin ohjaukseen":"Vaihda keskimmäinen joystick ajamiseen");
+  // Tila näkyy diagissa jo ennen vetoa, jotta napin painallus
+  // (drive/rototilt) erottuu vedon puuttumisesta. HUOM: selectedStation
+  // on tässä kohdassa vielä TDZ:ssä (let vasta alempana), joten sitä
+  // ei lueta tässä — asema tulee näkyviin vasta vedon diag-rivillä.
+  driveDiagCenter="tila "+vehicle.state.centerMode+" · kone "+rootPos()+" · kohde "+vehicle.state.driveTarget;
+  refreshDriveDiag();
 }
 attachJoystick("diggerRototiltStick",(x,y,dt)=>{
+  driveDiagCenter="keskisauva x "+x.toFixed(2)+" y "+y.toFixed(2)+" · tila "+vehicle.state.centerMode+" · asema "+selectedStation+" · toolSwitching "+vehicle.state.toolSwitching+" · kone "+rootPos()+" · kohde "+vehicle.state.driveTarget;
+  refreshDriveDiag();
   if(selectedStation==="front"){
     vehicle.rotateCab(x*1.9*dt);
     vehicle.tiltLoaderBucket(y*1.25*dt);
