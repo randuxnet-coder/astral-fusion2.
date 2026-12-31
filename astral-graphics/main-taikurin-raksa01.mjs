@@ -283,6 +283,18 @@ function digPatchStep(){
   alterTerrain(patchCenter.x,patchCenter.z,2.8,-.18);
   patchDigDepth=Math.min(1.8,patchDigDepth+.18);
   flushPatch();
+  // Kaivettu maa täyttää valitun aseman kauhan — sama kaava kuin
+  // kauhan leikkaus renderöintiloopissa (bite × leveys × 8.0,
+  // kapasiteettiin rajattuna). Ilman tätä KIPPAÄ MAA -nappi ei
+  // koskaan aktivoidu: soilLoads täyttyy vain leikkauksesta, ja
+  // "Kauha maa" täyttää ajoneuvon omaa scoop-laskuria — niin kävi
+  // selaintarkistuksessa 2026-12-31 (lukema 0,7 m³, nappi tyhjä).
+  const isLarge=selectedStation==="front";
+  const biteWidth=isLarge?2.46:.90;
+  const removedVolume=.18*biteWidth*(isLarge?1.0:.82);
+  soilLoads[selectedStation]=Math.min(soilCapacities[selectedStation],soilLoads[selectedStation]+removedVolume*8.0);
+  const tool=vehicle.getWorkToolNode(selectedStation);
+  if(tool)updateSoilPayload(selectedStation,tool);
   $("targetInfo").textContent="Torin maapohjaa kaivettu "+patchDigDepth.toFixed(2)+" m (muokattava korkeuskenttä).";
 }
 function resetPatchSurface(){

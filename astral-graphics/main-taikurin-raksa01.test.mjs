@@ -305,6 +305,19 @@ test("taikurin-raksa: kaivulaikku on aito muokattava korkeuskenttä", async () =
   assert.equal(dugTerrainShade(0.5), 1, "nostettu maa ei tummene");
 });
 
+test("taikurin-raksa: kaivu täyttää valitun aseman kauhan, jotta KIPPAÄ MAA aktivoituu", () => {
+  // Selaintarkistus 2026-12-31: "Kauha maa" näytti 0,7 m³ mutta
+  // KIPPAÄ MAA pysyi pois käytöstä — kaksi eri kuormajärjestelmää.
+  // Nappi lukee soilLoads-kuormaa, jota täytti vain kauhan fyysinen
+  // leikkaus; digPatchStep madalsi laikun täyttämättä kuormaa.
+  const source = readFileSync(raksaPath, "utf8");
+  const step = source.slice(source.indexOf("function digPatchStep()"), source.indexOf("function resetPatchSurface()"));
+  assert.match(step, /soilLoads\[selectedStation\]/, "kaivu täyttää valitun aseman kuorman");
+  assert.match(step, /removedVolume\*8\.0/, "kaivu käyttää leikkauksen kaavaa (tilavuus × 8.0)");
+  assert.match(step, /soilCapacities\[selectedStation\]/, "kuorma rajataan kapasiteettiin");
+  assert.match(step, /updateSoilPayload\(selectedStation/, "maapallo kauhassa päivittyy kaivussa");
+});
+
 test("taikurin-raksa: laikun korkeuskenttä madaltuu ja korkeus näytteistyy (NullEngine)", async () => {
   // Sama kaava kuin sivulla: 8×8 m laikku, 0,25 m hila, alterTerrain
   // falloffilla ja bilineaarinen terrainHeightAt. Todistaa että
