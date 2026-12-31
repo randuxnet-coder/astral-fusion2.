@@ -166,6 +166,8 @@ test("taikurin-raksa: ohjaimet ovat Kaivurin joystickit + nouseva valikko, laati
   // Nivelen todellinen kierto: tila integroitui selaimessa mutta kuva
   // ei seurannut, joten diag lukee myös rotation.x:n suoraan solmusta.
   assert.match(source, /front-telescopic-boom-pivot/, "diag lukee kuormaimen nivelen todellisen kierron");
+  // Etukauhan maailmanpaikka: jos nivel kiertyy, kauhan on liikuttava.
+  assert.match(source, /front-loader-bucket-tool/, "diag lukee etukauhan maailmanpaikan");
   assert.match(source, /setMenu\(/, "valikon avaus/sulku on koodissa");
   assert.ok(!source.includes("[data-drive]"), "vanha data-drive-käsittelijä on poistettu");
 });

@@ -304,9 +304,14 @@ attachJoystick("workStick",(x,y,dt)=>{
  // (scene.getNodeByName), ei vain tilaa — tila integroitui selaimessa
  // (kuormain 1.35 rad) mutta kuva ei seurannut, joten on erotettava
  // "kierto asetettu mutta ei renderöidy" ja "kierto nollautuu".
+ // Nyt myös etukauhan MAAILMANPAIKKA: jos nivel kiertyy 1.35 rad,
+ // kauhan on liikuttava metrejä — jos paikka ei muutu, renderöity
+ // kauha ei ole tämän nivelen alla (tai tarkistaja katsoi väärää kauhaa).
  let pivotRot="?";
  try{pivotRot=scene.getNodeByName("front-telescopic-boom-pivot")?.rotation.x.toFixed(2)??"?";}catch{pivotRot="?";}
- workDiag.textContent="Työtikku: x "+x.toFixed(2)+" y "+y.toFixed(2)+" · kuormain "+vehicle.state.loaderAngle.toFixed(2)+" rad · nivel "+pivotRot+" rad · teleskooppi "+vehicle.state.loaderExtension.toFixed(2)+" m · toolSwitching "+vehicle.state.toolSwitching;
+ let bucketPos="?";
+ try{const bp=scene.getNodeByName("front-loader-bucket-tool")?.getAbsolutePosition();if(bp)bucketPos=bp.x.toFixed(1)+","+bp.y.toFixed(1)+","+bp.z.toFixed(1);}catch{bucketPos="?";}
+ workDiag.textContent="Työtikku: x "+x.toFixed(2)+" y "+y.toFixed(2)+" · kuormain "+vehicle.state.loaderAngle.toFixed(2)+" rad · nivel "+pivotRot+" rad · kauha "+bucketPos+" · teleskooppi "+vehicle.state.loaderExtension.toFixed(2)+" m · toolSwitching "+vehicle.state.toolSwitching;
 },30,"front");
 
 // Pieni nouseva valikko: toiminnot joille ei ole joystick-vastinetta.
