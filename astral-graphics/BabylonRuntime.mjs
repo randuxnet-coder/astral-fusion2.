@@ -18,13 +18,6 @@ import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData.js";
 import { VertexBuffer } from "@babylonjs/core/Meshes/buffer.js";
 import { PointerEventTypes } from "@babylonjs/core/Events/pointerEvents.js";
-// Ray: pelkkä import rekisteröi poiminnan (RegisterRay) — ilman sitä
-// Scene.pick on scene.pure.js:n tyhjä tynkä (palauttaa tyhjän
-// PickingInfon, ei heitä) ja scene.createPickingRay heittää "Ray needs
-// to be imported before...". Siksi kojun valinta ei toiminut lainkaan
-// selaimessa, vaikka Noden pick-testi meni läpi (se importoi ray.js:n
-// erikseen, mikä peitti vian). Sama virheluokka kuin VertexBuffer.
-import { Ray } from "@babylonjs/core/Culling/ray.js";
 import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder.js";
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
 import { PBRMaterial } from "@babylonjs/core/Materials/PBR/pbrMaterial.js";
@@ -51,7 +44,6 @@ export const Babylon = Object.freeze({
   VertexData,
   VertexBuffer,
   PointerEventTypes,
-  Ray,
   MeshBuilder,
   StandardMaterial,
   PBRMaterial,
