@@ -163,6 +163,9 @@ test("taikurin-raksa: ohjaimet ovat Kaivurin joystickit + nouseva valikko, laati
   assert.match(source, /id="workDiag"/, "työtikun diag-elementti on koodissa");
   assert.match(source, /loaderAngle\.toFixed\(2\)/, "diag näyttää kuormaimen kulman");
   assert.match(source, /toolSwitching/, "diag näyttää toolSwitching-tilan");
+  // Nivelen todellinen kierto: tila integroitui selaimessa mutta kuva
+  // ei seurannut, joten diag lukee myös rotation.x:n suoraan solmusta.
+  assert.match(source, /front-telescopic-boom-pivot/, "diag lukee kuormaimen nivelen todellisen kierron");
   assert.match(source, /setMenu\(/, "valikon avaus/sulku on koodissa");
   assert.ok(!source.includes("[data-drive]"), "vanha data-drive-käsittelijä on poistettu");
 });

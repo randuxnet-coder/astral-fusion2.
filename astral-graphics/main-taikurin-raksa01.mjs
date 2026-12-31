@@ -300,7 +300,13 @@ attachJoystick("driveStick",(x,y,dt)=>{
 attachJoystick("workStick",(x,y,dt)=>{
  vehicle.moveLoader(-y*1.0*dt);
  vehicle.extendLoader(x*1.15*dt);
- workDiag.textContent="Työtikku: x "+x.toFixed(2)+" y "+y.toFixed(2)+" · kuormain "+vehicle.state.loaderAngle.toFixed(2)+" rad · teleskooppi "+vehicle.state.loaderExtension.toFixed(2)+" m · toolSwitching "+vehicle.state.toolSwitching;
+ // HUOM: diag näyttää myös nivelen TODELLISEN rotation.x:n
+ // (scene.getNodeByName), ei vain tilaa — tila integroitui selaimessa
+ // (kuormain 1.35 rad) mutta kuva ei seurannut, joten on erotettava
+ // "kierto asetettu mutta ei renderöidy" ja "kierto nollautuu".
+ let pivotRot="?";
+ try{pivotRot=scene.getNodeByName("front-telescopic-boom-pivot")?.rotation.x.toFixed(2)??"?";}catch{pivotRot="?";}
+ workDiag.textContent="Työtikku: x "+x.toFixed(2)+" y "+y.toFixed(2)+" · kuormain "+vehicle.state.loaderAngle.toFixed(2)+" rad · nivel "+pivotRot+" rad · teleskooppi "+vehicle.state.loaderExtension.toFixed(2)+" m · toolSwitching "+vehicle.state.toolSwitching;
 },30,"front");
 
 // Pieni nouseva valikko: toiminnot joille ei ole joystick-vastinetta.
