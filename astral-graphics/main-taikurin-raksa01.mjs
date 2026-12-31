@@ -298,7 +298,12 @@ attachJoystick("driveStick",(x,y,dt)=>{
 // Oikea joystick = työ: hiekkalaatikon etutyötikku sellaisenaan
 // (pysty kuormain, vaaka teleskooppi).
 attachJoystick("workStick",(x,y,dt)=>{
- vehicle.moveLoader(-y*1.0*dt);
+ // HUOM: pystyakseli on käännetty hiekkalaatikkoon nähden (siellä
+ // moveLoader(-y*dt)): oikeakätisessä scenessä positiivinen
+ // rotation.x kallistaa +z-puomia ALAS, joten ylös-veto (y=-1) antaisi
+ // +kulman ja ajaisi kauhan maan alle — niin kävi selaintarkistuksessa
+ // (kauha y -2,2 m). Raksassa ylös nostaa puomin: moveLoader(y*dt).
+ vehicle.moveLoader(y*1.0*dt);
  vehicle.extendLoader(x*1.15*dt);
  // HUOM: diag näyttää myös nivelen TODELLISEN rotation.x:n
  // (scene.getNodeByName), ei vain tilaa — tila integroitui selaimessa

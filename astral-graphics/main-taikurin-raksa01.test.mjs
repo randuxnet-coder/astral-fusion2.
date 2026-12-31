@@ -154,7 +154,12 @@ test("taikurin-raksa: ohjaimet ovat Kaivurin joystickit + nouseva valikko, laati
   assert.match(source, /attachJoystick\("driveStick"/, "ajojoystick kytketään");
   assert.match(source, /driveControl\(-y,x,dt\)/, "ajojoystick ajaa 8×8:aa driveControlilla");
   assert.match(source, /attachJoystick\("workStick"/, "työjoystick kytketään");
-  assert.match(source, /moveLoader\(-y\*1\.0\*dt\)/, "työjoystick liikuttaa kuormainta");
+  // Pystyakseli on käännetty hiekkalaatikkoon nähden (2026-12-31):
+  // moveLoader(y*dt), jotta ylös nostaa puomin. Hiekkalaatikon
+  // moveLoader(-y*dt) ajaa kauhan maan alle ylösvedolla (oikeakätinen
+  // scene, positiivinen rotation.x kallistaa +z-puomia alas) — niin
+  // kävi selaintarkistuksessa (kauha y -2,2 m).
+  assert.match(source, /moveLoader\(y\*1\.0\*dt\)/, "työjoystick nostaa kuormainta ylösvedolla");
   assert.match(source, /extendLoader\(x\*1\.15\*dt\)/, "työjoystick liikuttaa teleskooppia");
   // Työtikun diag (2026-12-31): oikea joystick ei liikuttanut puomia
   // selaintarkistuksessa, vaikka kytkentä on hiekkalaatikon oma.
