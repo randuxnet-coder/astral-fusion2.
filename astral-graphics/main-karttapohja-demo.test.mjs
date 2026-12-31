@@ -293,6 +293,27 @@ test("karttapohja-demo: diag tunnistaa meshin kohdasta (lounaiskulman laatikko)"
   assert.match(full, /if \(fn === "wizard" \|\| fn === "trams" \|\| fn === "all"\) \{/, "vain tilat päivittyvät, kertakyselyt eivät");
 });
 
+test("karttapohja-demo: ?diag=trams näyttää vaunun juuren TODELLISEN paikan, ei vain loogista posea", () => {
+  // 2026-12-31 klo 20:25 ?diag=trams näytti vaunujen liikkuvan
+  // datassa (s kasvaa, pysäkit, dwell, ovet auki), vaikka kaksi
+  // visuaalista tarkistusta (~40 min) ei nähnyt yhtään vaunua.
+  // Diag raportoi vain run.pose()n — loogisen simulaatiopaikan —
+  // joten se ei voinut erottaa "ajo ei sijoita juurta"
+  // tilanteesta "juuri on paikallaan mutta mesh ei näy".
+  // Diagin on siksi paljastettava juuren todellinen paikka
+  // (root.position, jonka stepTrams kirjoittaa) ja meshejä
+  // juuren alla, jotta seuraava tarkistus vertaa loogista
+  // posea renderöityyn juureen suoraan.
+  const source = stripComments(readFileSync(demoPath, "utf8"));
+  const diagStart = source.indexOf("window.AstralKarttapohjaDiag = () => {");
+  assert.ok(diagStart !== -1, "diag-funktio on");
+  const diag = source.slice(diagStart);
+  assert.match(diag, /rootPosition: t\.root\?\.position/, "diag.trams paljastaa juuren todellisen paikan");
+  assert.match(diag, /rootAbsolutePosition/, "diag.trams paljastaa juuren absoluuttisen paikan");
+  assert.match(diag, /meshCount:.*getChildMeshes/, "diag.trams paljastaa meshejä juuren alla");
+  assert.match(diag, /x: Math\.round\(pose\.x \* 10\) \/ 10/, "looginen pose säilyy vertailukohtana");
+});
+
 test("karttapohja-demo: taikuri — ensimmäinen pelattava hahmo kartalla (2026-12-18)", () => {
   const source = stripComments(readFileSync(demoPath, "utf8"));
   // Jaettu renderöijä + puhdas logiikka (sama malli kuin esikatselussa).

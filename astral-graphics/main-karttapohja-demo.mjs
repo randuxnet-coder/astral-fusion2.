@@ -3939,15 +3939,38 @@ try {
       },
       // Raitiovaunut V2/V3: paikka, vaihe (drive/dwell) ja ovien tila
       // — selaintarkistus voi todeta, että ratikat liikkuvat ja
-      // pysähtyvät pysäkeille.
+      // pysähtyvät pysäkeille. x/z on LOOGINEN pose (run.pose);
+      // rootPosition on juuren TODELLINEN paikka scenessä
+      // (stepTrams kirjoittaa sen joka askeleella) ja meshCount
+      // meshejä juuren alla. Aiemmin diag näytti vain loogisen
+      // posen, joten 2026-12-31 klo 20:25 data näytti liikkuvan
+      // vaikka yhtään vaunua ei näkynyt 3D:ssä — rootPosition
+      // erottaa "ajo ei sijoita juurta" tilanteesta "juuri on
+      // paikallaan mutta mesh ei näy". getAbsolutePosition laskee
+      // maailmanmatriisin tuoreeltaan (getBoundingInfo käyttää
+      // välimuistia, siksi meshesNear-kysely 20:44 löysi kaikki
+      // 158 meshiä origosta).
       trams: trams.map((t) => {
         const pose = t.run.pose();
+        const r2 = (v) => Math.round(v * 10) / 10;
+        let rootAbsolutePosition = null;
+        try {
+          const p = t.root?.getAbsolutePosition?.();
+          if (p) rootAbsolutePosition = { x: r2(p.x), y: r2(p.y), z: r2(p.z) };
+        } catch { /* absoluuttinen paikka on vapaaehtoinen */ }
         return {
           key: t.key,
           tramId: t.tramId,
           s: Math.round(t.run.s * 10) / 10,
           x: Math.round(pose.x * 10) / 10,
           z: Math.round(pose.z * 10) / 10,
+          rootPosition: t.root?.position ? {
+            x: r2(t.root.position.x),
+            y: r2(t.root.position.y),
+            z: r2(t.root.position.z),
+          } : null,
+          rootAbsolutePosition,
+          meshCount: (() => { try { return t.root?.getChildMeshes?.()?.length ?? null; } catch { return null; } })(),
           headingDeg: Math.round(pose.headingRad * 180 / Math.PI),
           leg: pose.leg,
           phase: t.run.phase,
