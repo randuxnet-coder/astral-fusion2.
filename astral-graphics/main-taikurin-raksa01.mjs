@@ -162,6 +162,16 @@ for(const [n,b] of stalls){
  pointerDiag.style.cssText="font-size:11px;color:#e8c879;margin-top:5px";
  pointerDiag.textContent="Diag valmis · odotetaan napautusta…";
  $("targetInfo").after(pointerDiag);
+ // Työtikun diag: oikea joystick (PUOMI/TELESKOOPPI) ei liikuttanut
+ // puomia selaintarkistuksessa (2026-12-31), vaikka kytkentä on
+ // hiekkalaatikon oma. Tämä rivi näyttää tikun akselin, kuormaimen
+ // kulman/pidennyksen ja toolSwitching-tilan, jotta näkyy tuleeko
+ // syöte perille ja liikkuuko tila.
+ const workDiag=document.createElement("div");
+ workDiag.id="workDiag";
+ workDiag.style.cssText="font-size:11px;color:#e8c879;margin-top:5px";
+ workDiag.textContent="Työtikku: ei vetoa vielä.";
+ pointerDiag.after(workDiag);
  const pointerTypeNames=new Map([[Babylon.PointerEventTypes.POINTERDOWN,"DOWN"],[Babylon.PointerEventTypes.POINTERUP,"UP"],[Babylon.PointerEventTypes.POINTERPICK,"PICK"],[Babylon.PointerEventTypes.POINTERTAP,"TAP"],[Babylon.PointerEventTypes.POINTERDOUBLETAP,"DOUBLETAP"]]);
  function diagCounts(){
   let out="kuuntelijat "+scene.onPointerObservable.observers.length;
@@ -290,6 +300,7 @@ attachJoystick("driveStick",(x,y,dt)=>{
 attachJoystick("workStick",(x,y,dt)=>{
  vehicle.moveLoader(-y*1.0*dt);
  vehicle.extendLoader(x*1.15*dt);
+ workDiag.textContent="Työtikku: x "+x.toFixed(2)+" y "+y.toFixed(2)+" · kuormain "+vehicle.state.loaderAngle.toFixed(2)+" rad · teleskooppi "+vehicle.state.loaderExtension.toFixed(2)+" m · toolSwitching "+vehicle.state.toolSwitching;
 },30,"front");
 
 // Pieni nouseva valikko: toiminnot joille ei ole joystick-vastinetta.

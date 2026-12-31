@@ -156,6 +156,13 @@ test("taikurin-raksa: ohjaimet ovat Kaivurin joystickit + nouseva valikko, laati
   assert.match(source, /attachJoystick\("workStick"/, "työjoystick kytketään");
   assert.match(source, /moveLoader\(-y\*1\.0\*dt\)/, "työjoystick liikuttaa kuormainta");
   assert.match(source, /extendLoader\(x\*1\.15\*dt\)/, "työjoystick liikuttaa teleskooppia");
+  // Työtikun diag (2026-12-31): oikea joystick ei liikuttanut puomia
+  // selaintarkistuksessa, vaikka kytkentä on hiekkalaatikon oma.
+  // Diag näyttää tikun akselin, kuormaimen kulman/pidennyksen ja
+  // toolSwitching-tilan, jotta syy näkyy selaimessa.
+  assert.match(source, /id="workDiag"/, "työtikun diag-elementti on koodissa");
+  assert.match(source, /loaderAngle\.toFixed\(2\)/, "diag näyttää kuormaimen kulman");
+  assert.match(source, /toolSwitching/, "diag näyttää toolSwitching-tilan");
   assert.match(source, /setMenu\(/, "valikon avaus/sulku on koodissa");
   assert.ok(!source.includes("[data-drive]"), "vanha data-drive-käsittelijä on poistettu");
 });
