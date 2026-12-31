@@ -49,8 +49,13 @@ test("taikurin-raksa: kojun napautus osuu osumalaatikkoon (NullEngine-pick)", as
   // kojujen osumalaatikot kuten sivu, kohdistetaan kamera kojulle ja
   // poimitaan sen ruutukoordinaateista. Tyhjän kohdan poiminta ei saa
   // osua, jotta testi erottaa osuman ja ohilaukauksen.
-  await import("@babylonjs/core/Culling/ray.js");
+  // HUOM: ray.js:ää EI saa importoida tässä erikseen — se peitti vian:
+  // selaimessa BabylonRuntime ei importoinut Rayta, joten RegisterRay()
+  // ei ajanut, Scene.pick oli tyhjä tynkä (ei osumaa, ei virhettä) ja
+  // scene.createPickingRay heitti "Ray needs to be imported before...".
+  // Testi käyttää vain nimiavaruutta, jotta se kaatuu ilman Ray-korjausta.
   const { Babylon } = await import("./BabylonRuntime.mjs");
+  assert.ok(Babylon.Ray, "Ray on nimiavaruudessa (rekisteröi poiminnan)");
   const { NullEngine } = await import("@babylonjs/core/Engines/nullEngine.js");
   const { Scene } = await import("@babylonjs/core/scene.js");
   const { createSenatintori } = await import("../games/astral-world-senatintori01.mjs");
