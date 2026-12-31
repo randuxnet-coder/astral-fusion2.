@@ -137,27 +137,80 @@ for(const o of objects){
 }
 let selectedStall=null;
 for(const [n,b] of stalls){
-  const mesh=Babylon.MeshBuilder.CreateBox("stall-target-"+n,{width:Math.max(2.5,b.max[0]-b.min[0]),height:Math.max(2,b.max[1]-b.min[1]),depth:Math.max(2.2,b.max[2]-b.min[2])},scene);
+  // Osumalaatikko hieman kojua isompi, jotta napautus osuu myös reunoilta
+  // (kojut ovat 5,6 m välein, joten laatikot eivät mene päällekkäin).
+  const mesh=Babylon.MeshBuilder.CreateBox("stall-target-"+n,{width:Math.max(3.5,b.max[0]-b.min[0]+1),height:Math.max(2.5,b.max[1]-b.min[1]+.5),depth:Math.max(3.2,b.max[2]-b.min[2]+1)},scene);
   mesh.position.set((b.min[0]+b.max[0])/2,(b.min[1]+b.max[1])/2,(b.min[2]+b.max[2])/2);
   const hit=new Babylon.StandardMaterial("stall-hit-"+n,scene);hit.alpha=.015;hit.disableLighting=true;mesh.material=hit;mesh.isPickable=true;mesh.metadata={raksaStall:n};
 }
-scene.onPointerObservable.add(info=>{
-  if(info.type!==Babylon.PointerEventTypes.POINTERPICK)return;
-  const n=info.pickInfo?.pickedMesh?.metadata?.raksaStall;if(n===undefined)return;
-  selectedStall=n;$("targetInfo").textContent="Valittu työmaakohde: myyntikoju "+(n+1)+". Voit tarkastella ja huoltaa sitä.";
-  status.textContent="Myyntikoju "+(n+1)+" valittu.";
-});
+ // Poimintadiag: näytä jokaisen napautuksen tapahtumatyyppi, InputManagerin
+ // osuma ja SUORA scene.pick-tulos sekä napautushetken kuuntelija/picking-
+ // tila. POINTERPICK ei Babylonissa laukea lainkaan tyhjälle kohdalle (se
+ // vaatii, että alas- ja ylös-osuma ovat sama mesh), joten tyhjän kohdan
+ // diag tulee POINTERTAPista. Suora pick erottaa toisistaan: (a) pick
+ // ohitetaan kokonaan (_checkForPicking false — silloin suora pick osuu
+ // mutta InputManagerin osuma on tyhjä) ja (b) scene.pick ei osu itsekään
+ // (silloin vika on säteessä/kamerassa/geometriassa selaimessa). Lataus-
+ // teksti kirjoitetaan vasta observerin lisäyksen jälkeen, jotta
+ // kuuntelija/picking-luvut ovat rekisteröinnin jälkeiset. Säteendiag
+ // (createPickingRay + etäisyys säteestä kojun 0 keskustaan + kameran
+ // säde + renderöintikoko + skaalaus) erottaa väärin suunnatun säteen
+ // (distS0 suuri) geometria/rajatieto-viasta (distS0 pieni mutta pick
+ // ei osu).
+ const pointerDiag=document.createElement("div");
+ pointerDiag.id="pointerDiag";
+ pointerDiag.style.cssText="font-size:11px;color:#e8c879;margin-top:5px";
+ pointerDiag.textContent="Diag valmis · odotetaan napautusta…";
+ $("targetInfo").after(pointerDiag);
+ const pointerTypeNames=new Map([[Babylon.PointerEventTypes.POINTERDOWN,"DOWN"],[Babylon.PointerEventTypes.POINTERUP,"UP"],[Babylon.PointerEventTypes.POINTERPICK,"PICK"],[Babylon.PointerEventTypes.POINTERTAP,"TAP"],[Babylon.PointerEventTypes.POINTERDOUBLETAP,"DOUBLETAP"]]);
+ function diagCounts(){
+  let out="kuuntelijat "+scene.onPointerObservable.observers.length;
+  try{out+=" · kamera "+scene._inputManager?._cameraObserverCount+" · picking "+scene._inputManager?._checkForPicking?.();}catch{out+=" · picking ?";}
+  return out;
+ }
+ scene.onPointerObservable.add(info=>{
+  if(info.type===Babylon.PointerEventTypes.POINTERMOVE||info.type===Babylon.PointerEventTypes.POINTERWHEEL)return;
+  const picked=info.pickInfo?.pickedMesh;
+  const n=picked?.metadata?.raksaStall;
+  let direct="(ei mitattu)",rayInfo="";
+  try{
+   const rect=canvas.getBoundingClientRect();
+   const x=(info.event?.clientX??0)-rect.left, y=(info.event?.clientY??0)-rect.top;
+   direct=scene.pick(x,y)?.pickedMesh?.name??"ei mitään";
+   const ray=scene.createPickingRay(x,y);
+   const s0=scene.getMeshByName("stall-target-0");
+   const c=s0?.getAbsolutePosition();
+   let d="?";
+   if(c){
+    const toC=c.subtract(ray.origin);
+    const t=Math.max(0,Babylon.Vector3.Dot(toC,ray.direction));
+    d=Babylon.Vector3.Distance(ray.origin.add(ray.direction.scale(t)),c).toFixed(2);
+   }
+   const cam=scene.activeCamera,eng=scene.getEngine();
+   const camR=cam&&cam.radius!==undefined?cam.radius.toFixed(1):"?";
+   rayInfo=" · ray "+ray.origin.x.toFixed(1)+","+ray.origin.y.toFixed(1)+","+ray.origin.z.toFixed(1)+"→"+ray.direction.x.toFixed(2)+","+ray.direction.y.toFixed(2)+","+ray.direction.z.toFixed(2)+" · distS0="+d+" · camR="+camR+" · "+eng.getRenderWidth()+"x"+eng.getRenderHeight()+" s="+eng.getHardwareScalingLevel();
+  }catch{direct="(virhe)";}
+  pointerDiag.textContent=(pointerTypeNames.get(info.type)??info.type)+": "+(picked?picked.name:"ei mitään")+(n!==undefined?" (koju "+(n+1)+")":"")+" · suora pick: "+direct+rayInfo+" · "+diagCounts();
+  if(info.type===Babylon.PointerEventTypes.POINTERPICK&&n!==undefined){
+    selectedStall=n;$("targetInfo").textContent="Valittu työmaakohde: myyntikoju "+(n+1)+". Voit tarkastella ja huoltaa sitä.";
+    status.textContent="Myyntikoju "+(n+1)+" valittu.";
+  }else if(info.type===Babylon.PointerEventTypes.POINTERTAP&&n===undefined){
+    $("targetInfo").textContent="Napautus osui: ei mihinkään (tyhjä kohta)";
+  }
+ });
+ pointerDiag.textContent="Diag valmis · "+diagCounts()+" · odotetaan napautusta…";
 $("serviceStall").addEventListener("click",()=>{
   if(selectedStall===null){$("targetInfo").textContent="Valitse ensin myyntikoju napauttamalla sitä.";return;}
   $("targetInfo").textContent="Koju "+(selectedStall+1)+" merkitty huollettavaksi. Varsinainen purku-/korjausfysiikka lisätään seuraavaan vaiheeseen.";
 });
 $("clearSelection").addEventListener("click",()=>{selectedStall=null;$("targetInfo").textContent="Kojun valinta poistettu.";});
 
-// Ajoneuvon hallintatoiminnot.
+// Ajoneuvon hallintatoiminnot. Ajo ja kuormain ovat joystickeilla
+// (driveStick / workStick, Kaivurin kaava); tässä kartassa ovat vain
+// valikon hetkelliset toiminnot.
 const actions={
- forward:()=>vehicle.drive(0,1.1),reverse:()=>vehicle.drive(0,-1.1),left:()=>vehicle.turn(-.12),right:()=>vehicle.turn(.12),
  disconnect:()=>vehicle.toggleDisconnect(),supports:()=>vehicle.setSupports(!vehicle.state.supports),
- loaderUp:()=>vehicle.moveLoader(-.1),loaderDown:()=>vehicle.moveLoader(.1),scoop:()=>vehicle.scoopEarth(),dig:()=>vehicle.excavateEarth(),
+ scoop:()=>vehicle.scoopEarth(),dig:()=>vehicle.excavateEarth(),
  liftUp:()=>vehicle.lift(.8),liftDown:()=>vehicle.lift(-.8),dump:()=>vehicle.dumpToPlatform(),stone:()=>vehicle.loadStone(),
 };
 document.querySelectorAll("[data-action]").forEach(b=>b.addEventListener("click",()=>{
@@ -167,18 +220,87 @@ function updateVehicleStatus(){
  const s=vehicle.state;
  vehicleStatus.textContent=(s.connected?"Moduulit kytketty":"Moduulit erotettu")+" · "+(s.supports?"Tukijalat maassa":"Tukijalat ylhäällä")+" · kauhassa "+s.loaded.toFixed(1)+" m³ · lavalla "+s.cargoCount+" kuormaa"+(drive.entered?" · Taikuri autossa":"");
 }
-function setDrive(name,on){
- if(name==="forward")drive.throttle=on?1:0;
- if(name==="reverse")drive.throttle=on?-1:0;
- if(name==="left")drive.steer=on?-1:0;
- if(name==="right")drive.steer=on?1:0;
- if(name==="brake")drive.brake=on;
+// Kaivurin joystickit sellaisenaan (main-vehicle-sandbox01.mjs):
+// kosketusjoystick, jonka nuppi seuraa sormea ja joka kutsuu onMovea
+// (x,y,dt) joka ruudulla niin kauan kuin sitä pidetään. Ainoa lisäys
+// porttaukseen on valinnainen onRelease, jotta roadsterin kaasu/ohjaus
+// nollautuvat kun tikku päästetään (hiekkalaatikossa ajon tila on
+// ajoneuvon sisäinen, Raksassa roadsterin ajo luetaan drive-oliosta).
+function attachJoystick(id,onMove,knobTravel=34,deploySupports=false,onRelease=null){
+ const pad=document.querySelector("#"+id);
+ const knob=pad.querySelector(".joystick-knob");
+ let activePointer=null,axis={x:0,y:0},frameId=null,lastFrame=0;
+ const update=(event)=>{
+  const rect=pad.getBoundingClientRect();
+  const radius=Math.min(rect.width,rect.height)*.34;
+  const x=Math.max(-1,Math.min(1,(event.clientX-(rect.left+rect.width/2))/radius));
+  const y=Math.max(-1,Math.min(1,(event.clientY-(rect.top+rect.height/2))/radius));
+  axis={x,y};
+  knob.style.transform="translate("+((x*knobTravel))+"px,"+((y*knobTravel))+"px)";
+ };
+ const tick=(time)=>{
+  if(activePointer===null)return;
+  const dt=lastFrame?Math.min((time-lastFrame)/1000,.05):0;
+  lastFrame=time;
+  if(dt>0&&!vehicle.state.toolSwitching)onMove(axis.x,axis.y,dt);
+  frameId=requestAnimationFrame(tick);
+ };
+ pad.addEventListener("pointerdown",event=>{
+  event.preventDefault();event.stopPropagation();
+  if(activePointer!==null)return;
+  activePointer=event.pointerId;pad.setPointerCapture(activePointer);
+  if(deploySupports==="front")vehicle.setFrontSupports(true);
+  else if(deploySupports==="rear"||deploySupports===true)vehicle.setRearSupports(true);
+  update(event);lastFrame=0;
+  if(frameId!==null)cancelAnimationFrame(frameId);
+  frameId=requestAnimationFrame(tick);
+ });
+ pad.addEventListener("pointermove",event=>{
+  event.stopPropagation();if(event.pointerId===activePointer)update(event);
+ });
+ const release=event=>{
+  event.stopPropagation();
+  if(event.pointerId!==activePointer)return;
+  activePointer=null;axis={x:0,y:0};lastFrame=0;
+  if(frameId!==null)cancelAnimationFrame(frameId);
+  frameId=null;knob.style.transform="translate(0,0)";
+  onRelease?.();
+ };
+ pad.addEventListener("pointerup",release);
+ pad.addEventListener("pointercancel",release);
+ pad.addEventListener("lostpointercapture",release);
 }
-document.querySelectorAll("[data-drive]").forEach(b=>{
- const name=b.dataset.drive;
- b.addEventListener("pointerdown",e=>{e.preventDefault();b.setPointerCapture?.(e.pointerId);setDrive(name,true);});
- for(const type of ["pointerup","pointercancel","lostpointercapture"])b.addEventListener(type,()=>setDrive(name,false));
-});
+// Vasen joystick = ajo. Roadsterissa ollessa ohjataan roadsteria
+// drive-olion kautta (sama tila jota vanhat data-drive-napit käyttivät);
+// muuten ajetaan 8×8:aa hiekkalaatikon etuohjaamon tapaan
+// (driveControl + tukijalkojen sisäänveto liikkeelle lähdettäessä).
+// Huom: vanhat erilliset ajoaskeleet vehicle.drive(0,1.1) / turn(.12)
+// eivät sovi joystickin akselille, joten 8×8:n ajo on nyt
+// hiekkalaatikon driveControl sellaisenaan.
+attachJoystick("driveStick",(x,y,dt)=>{
+ if(drive.entered){drive.throttle=-y;drive.steer=x;return;}
+ if(Math.abs(x)>.08||Math.abs(y)>.08){
+  vehicle.setFrontSupports(false);
+  if(vehicle.state.connected)vehicle.setRearSupports(false);
+ }
+ vehicle.driveControl(-y,x,dt);
+},34,false,()=>{drive.throttle=0;drive.steer=0;});
+// Oikea joystick = työ: hiekkalaatikon etutyötikku sellaisenaan
+// (pysty kuormain, vaaka teleskooppi).
+attachJoystick("workStick",(x,y,dt)=>{
+ vehicle.moveLoader(-y*1.0*dt);
+ vehicle.extendLoader(x*1.15*dt);
+},30,"front");
+
+// Pieni nouseva valikko: toiminnot joille ei ole joystick-vastinetta.
+const actionMenu=$("actionMenu"),menuButton=$("menuButton");
+function setMenu(open){
+ actionMenu.hidden=!open;
+ menuButton.setAttribute("aria-expanded",String(open));
+ menuButton.textContent=open?"✕ Sulje valikko":"☰ Toiminnot";
+}
+menuButton.addEventListener("click",()=>setMenu(actionMenu.hidden));
+$("menuClose").addEventListener("click",()=>setMenu(false));
 window.addEventListener("keydown",e=>{
  if(!drive.entered)return;
  const k=e.key.toLowerCase();if(["w","arrowup"].includes(k))drive.keys.add("forward");

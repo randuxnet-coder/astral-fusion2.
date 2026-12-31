@@ -16,6 +16,8 @@ import { PointLight } from "@babylonjs/core/Lights/pointLight.js";
 import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData.js";
+import { VertexBuffer } from "@babylonjs/core/Meshes/buffer.js";
+import { PointerEventTypes } from "@babylonjs/core/Events/pointerEvents.js";
 import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder.js";
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
 import { PBRMaterial } from "@babylonjs/core/Materials/PBR/pbrMaterial.js";
@@ -40,6 +42,8 @@ export const Babylon = Object.freeze({
   Mesh,
   TransformNode,
   VertexData,
+  VertexBuffer,
+  PointerEventTypes,
   MeshBuilder,
   StandardMaterial,
   PBRMaterial,
