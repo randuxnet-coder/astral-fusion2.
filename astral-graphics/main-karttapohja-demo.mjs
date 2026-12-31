@@ -3958,6 +3958,38 @@ try {
           const p = t.root?.getAbsolutePosition?.();
           if (p) rootAbsolutePosition = { x: r2(p.x), y: r2(p.y), z: r2(p.z) };
         } catch { /* absoluuttinen paikka on vapaaehtoinen */ }
+        // Vaunun meshejen maailmankeskipiste (2026-12-31/2027-01-01,
+        // ratikan näkymättömyys): juuri on paikallaan (rootPosition ==
+        // pose), mutta vaunua ei näy 3D:ssä. centerWorld on se, mitä
+        // renderöinti/frustum-culling näkee. meshWorldCenter lukee
+        // välimuistissa olevan laatikon kuten renderöinti;
+        // meshWorldCenterFresh laskee matriisin ensin uudelleen —
+        // ero kertoo, päivittyvätkö maailmanmatriisit
+        // renderöinnissä lainkaan. Kori-ala on vaunun suurin
+        // umpinainen osa; sen keskipiste on liki juuren kohdalla.
+        const bodyMesh = (() => {
+          try {
+            const kids = t.root?.getChildMeshes?.() ?? [];
+            return kids.find((m) => /-kori-ala$/.test(m.name || "")) || kids[0] || null;
+          } catch { return null; }
+        })();
+        let meshWorldCenter = null;
+        let meshWorldCenterFresh = null;
+        let meshIsVisible = null;
+        try {
+          if (bodyMesh?.getBoundingInfo) {
+            const c = bodyMesh.getBoundingInfo().boundingBox.centerWorld;
+            if (c) meshWorldCenter = { x: r2(c.x), y: r2(c.y), z: r2(c.z) };
+            meshIsVisible = bodyMesh.isVisible ?? null;
+          }
+        } catch { /* maailmankeskipiste on vapaaehtoinen */ }
+        try {
+          if (bodyMesh?.computeWorldMatrix && bodyMesh?.getBoundingInfo) {
+            bodyMesh.computeWorldMatrix(true);
+            const c = bodyMesh.getBoundingInfo().boundingBox.centerWorld;
+            if (c) meshWorldCenterFresh = { x: r2(c.x), y: r2(c.y), z: r2(c.z) };
+          }
+        } catch { /* tuore keskipiste on vapaaehtoinen */ }
         return {
           key: t.key,
           tramId: t.tramId,
@@ -3971,6 +4003,9 @@ try {
           } : null,
           rootAbsolutePosition,
           meshCount: (() => { try { return t.root?.getChildMeshes?.()?.length ?? null; } catch { return null; } })(),
+          meshWorldCenter,
+          meshWorldCenterFresh,
+          meshIsVisible,
           headingDeg: Math.round(pose.headingRad * 180 / Math.PI),
           leg: pose.leg,
           phase: t.run.phase,

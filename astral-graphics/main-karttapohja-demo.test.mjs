@@ -304,6 +304,11 @@ test("karttapohja-demo: ?diag=trams näyttää vaunun juuren TODELLISEN paikan, 
   // (root.position, jonka stepTrams kirjoittaa) ja meshejä
   // juuren alla, jotta seuraava tarkistus vertaa loogista
   // posea renderöityyn juureen suoraan.
+  // 2027-01-01: juuri todistettiin paikallaan (q1q6vgs9b), mutta
+  // vaunua ei silti näy — diag paljastaa siksi myös meshejen
+  // maailmankeskipisteen sekä välimuistista (kuten renderöinti
+  // sen näkee) että matriisin uudelleenlaskun jälkeen, jotta
+  // nähdään päivittyvätkö maailmanmatriisit lainkaan.
   const source = stripComments(readFileSync(demoPath, "utf8"));
   const diagStart = source.indexOf("window.AstralKarttapohjaDiag = () => {");
   assert.ok(diagStart !== -1, "diag-funktio on");
@@ -311,6 +316,10 @@ test("karttapohja-demo: ?diag=trams näyttää vaunun juuren TODELLISEN paikan, 
   assert.match(diag, /rootPosition: t\.root\?\.position/, "diag.trams paljastaa juuren todellisen paikan");
   assert.match(diag, /rootAbsolutePosition/, "diag.trams paljastaa juuren absoluuttisen paikan");
   assert.match(diag, /meshCount:.*getChildMeshes/, "diag.trams paljastaa meshejä juuren alla");
+  assert.match(diag, /meshWorldCenter/, "diag.trams paljastaa meshejen maailmankeskipisteen");
+  assert.match(diag, /meshWorldCenterFresh/, "diag.trams paljastaa tuoreen maailmankeskipisteen");
+  assert.match(diag, /computeWorldMatrix\(true\)/, "tuore keskipiste laskee matriisin uudelleen");
+  assert.match(diag, /meshIsVisible/, "diag.trams paljastaa meshin näkyvyyslipun");
   assert.match(diag, /x: Math\.round\(pose\.x \* 10\) \/ 10/, "looginen pose säilyy vertailukohtana");
 });
 
