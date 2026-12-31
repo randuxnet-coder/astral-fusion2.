@@ -152,7 +152,11 @@ for(const [n,b] of stalls){
  // mutta InputManagerin osuma on tyhjä) ja (b) scene.pick ei osu itsekään
  // (silloin vika on säteessä/kamerassa/geometriassa selaimessa). Lataus-
  // teksti kirjoitetaan vasta observerin lisäyksen jälkeen, jotta
- // kuuntelija/picking-luvut ovat rekisteröinnin jälkeiset.
+ // kuuntelija/picking-luvut ovat rekisteröinnin jälkeiset. Säteendiag
+ // (createPickingRay + etäisyys säteestä kojun 0 keskustaan + kameran
+ // säde + renderöintikoko + skaalaus) erottaa väärin suunnatun säteen
+ // (distS0 suuri) geometria/rajatieto-viasta (distS0 pieni mutta pick
+ // ei osu).
  const pointerDiag=document.createElement("div");
  pointerDiag.id="pointerDiag";
  pointerDiag.style.cssText="font-size:11px;color:#e8c879;margin-top:5px";
@@ -168,13 +172,25 @@ for(const [n,b] of stalls){
   if(info.type===Babylon.PointerEventTypes.POINTERMOVE||info.type===Babylon.PointerEventTypes.POINTERWHEEL)return;
   const picked=info.pickInfo?.pickedMesh;
   const n=picked?.metadata?.raksaStall;
-  let direct="(ei mitattu)";
+  let direct="(ei mitattu)",rayInfo="";
   try{
    const rect=canvas.getBoundingClientRect();
    const x=(info.event?.clientX??0)-rect.left, y=(info.event?.clientY??0)-rect.top;
    direct=scene.pick(x,y)?.pickedMesh?.name??"ei mitään";
+   const ray=scene.createPickingRay(x,y);
+   const s0=scene.getMeshByName("stall-target-0");
+   const c=s0?.getAbsolutePosition();
+   let d="?";
+   if(c){
+    const toC=c.subtract(ray.origin);
+    const t=Math.max(0,Babylon.Vector3.Dot(toC,ray.direction));
+    d=Babylon.Vector3.Distance(ray.origin.add(ray.direction.scale(t)),c).toFixed(2);
+   }
+   const cam=scene.activeCamera,eng=scene.getEngine();
+   const camR=cam&&cam.radius!==undefined?cam.radius.toFixed(1):"?";
+   rayInfo=" · ray "+ray.origin.x.toFixed(1)+","+ray.origin.y.toFixed(1)+","+ray.origin.z.toFixed(1)+"→"+ray.direction.x.toFixed(2)+","+ray.direction.y.toFixed(2)+","+ray.direction.z.toFixed(2)+" · distS0="+d+" · camR="+camR+" · "+eng.getRenderWidth()+"x"+eng.getRenderHeight()+" s="+eng.getHardwareScalingLevel();
   }catch{direct="(virhe)";}
-  pointerDiag.textContent=(pointerTypeNames.get(info.type)??info.type)+": "+(picked?picked.name:"ei mitään")+(n!==undefined?" (koju "+(n+1)+")":"")+" · suora pick: "+direct+" · "+diagCounts();
+  pointerDiag.textContent=(pointerTypeNames.get(info.type)??info.type)+": "+(picked?picked.name:"ei mitään")+(n!==undefined?" (koju "+(n+1)+")":"")+" · suora pick: "+direct+rayInfo+" · "+diagCounts();
   if(info.type===Babylon.PointerEventTypes.POINTERPICK&&n!==undefined){
     selectedStall=n;$("targetInfo").textContent="Valittu työmaakohde: myyntikoju "+(n+1)+". Voit tarkastella ja huoltaa sitä.";
     status.textContent="Myyntikoju "+(n+1)+" valittu.";

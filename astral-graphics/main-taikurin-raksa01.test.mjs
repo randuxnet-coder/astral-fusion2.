@@ -108,6 +108,8 @@ test("taikurin-raksa: napautuksen poimintadiag näkyy sivulla", () => {
   assert.match(source, /pointerDiag/, "tapahtumatyypin diag-kenttä on sivulla");
   assert.match(source, /POINTERTAP/, "tyhjän kohdan diag tulee POINTERTAPista");
   assert.match(source, /suora pick/, "diag tekee suoran scene.pick-kutsun InputManagerin ohi");
+  assert.match(source, /createPickingRay/, "diag mittaa poimintasäteen napautushetkellä");
+  assert.match(source, /distS0/, "diag näyttää säteen etäisyyden kojun 0 keskustaan");
   assert.match(source, /_checkForPicking/, "diag näyttää napautushetken picking-tilan");
   assert.match(source, /ei mihinkään \(tyhjä kohta\)/, "tyhjä osuma kerrotaan erikseen");
   assert.match(source, /Valittu työmaakohde: myyntikoju /, "kojun valinta kirjoitetaan targetInfoon");
