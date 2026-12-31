@@ -32,6 +32,8 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#aeb8b7}
 #diggerRototiltStick[hidden]{display:none}
 #centerModeButton{position:fixed;left:50%;bottom:max(4px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9;border:1px solid #ffffff80;border-radius:9px;padding:8px 11px;background:#182321e8;color:#fff;font:700 10px/1 system-ui,sans-serif;letter-spacing:.03em;white-space:nowrap}
 #centerModeButton[hidden]{display:none}
+#dumpSoilButton{position:fixed;left:max(16px,env(safe-area-inset-left));bottom:calc(max(18px,env(safe-area-inset-bottom)) + 128px);z-index:8;min-height:44px;padding:10px 14px;border:1px solid #ffffff90;border-radius:10px;background:#d9a83d;color:#182321;font:800 12px/1 system-ui,sans-serif;letter-spacing:.04em;white-space:nowrap}
+#dumpSoilButton:disabled{opacity:.45}
 .joystick{position:fixed;bottom:max(18px,env(safe-area-inset-bottom));z-index:7;width:116px;height:116px;border:1px solid #ffffff80;border-radius:50%;background:radial-gradient(circle,#40504dce 0%,#182321c9 72%);box-shadow:0 4px 18px #0005;touch-action:none;user-select:none;display:flex;align-items:center;justify-content:center;color:#fff;font:10px/1 system-ui,sans-serif;letter-spacing:.06em}
 #diggerLeftStick{left:max(16px,env(safe-area-inset-left))}
 #diggerRightStick{right:max(16px,env(safe-area-inset-right))}
@@ -121,6 +123,7 @@ body.front-station #attachmentControl{bottom:max(112px,calc(env(safe-area-inset-
   <span class="joystick-label">AJO / ROTOTILTTI</span><span class="joystick-knob"></span>
 </div>
 <button id="centerModeButton" type="button">VAIHDA AJOON</button>
+<button id="dumpSoilButton" type="button" aria-label="Kippaa maa kauhasta, kauha on tyhjä">KIPPAÄ MAA</button>
 <script type="module" src="./vehicle-sandbox01.mjs"></script>
 </body>
 </html>

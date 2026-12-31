@@ -1,6 +1,7 @@
 import { Babylon } from "./BabylonRuntime.mjs";
 import { createAstralGraphicsCore, attachAstralBrowserLifecycle } from "./AstralGraphicsCore.mjs";
 import { createVehicle8x8Test01 } from "../board-source/board/liitutaulu/vehicle-8x8-test01.mjs";
+import { dugTerrainShade } from "./sandboxTerrainShade.mjs";
 
 const canvas=document.querySelector("#renderCanvas");
 const errorBox=document.querySelector("#error");
@@ -54,6 +55,15 @@ try {
   const terrainPositions=ground.getVerticesData("position");
   const terrainIndices=ground.getIndices();
   const terrainNormals=ground.getVerticesData("normal");
+  // Kaivetut kohdat erottuvat ylhäältä: madalletut kärjet tummenevat
+  // vertex-väreillä (tuore kaivettu maa on tummempaa). Alkuun kaikki
+  // kärjet ovat valkoisia eli materiaalin oma väri muuttumattomana.
+  // Babylonin color-puskuri on RGBA (4 lukua kärkeä kohden).
+  const terrainVertexCount=terrainPositions.length/3;
+  const terrainColors=new Float32Array(terrainVertexCount*4);
+  terrainColors.fill(1);
+  ground.setVerticesData("color",terrainColors,true);
+  ground.useVertexColors=true;
   const terrainGrid=new Int32Array((terrainSubdivisions+1)*(terrainSubdivisions+1));
   for(let i=0;i<terrainPositions.length;i+=3){
     const ix=Math.max(0,Math.min(terrainSubdivisions,Math.round((terrainPositions[i]+terrainHalf)/terrainSize*terrainSubdivisions)));
@@ -93,6 +103,13 @@ try {
     ground.updateVerticesData("position",terrainPositions);
     Babylon.VertexData.ComputeNormals(terrainPositions,terrainIndices,terrainNormals);
     ground.updateVerticesData("normal",terrainNormals);
+    // Vain kaivetut kärjet tummenevat, tummuus suhteessa kaivusyvyyteen;
+    // nostettu maa ja täytetty kuoppa palautuvat vaaleiksi.
+    for(let i=0,j=0;i<terrainPositions.length;i+=3,j+=4){
+      const shade=dugTerrainShade(terrainPositions[i+1]);
+      terrainColors[j]=shade;terrainColors[j+1]=shade;terrainColors[j+2]=shade;terrainColors[j+3]=1;
+    }
+    ground.updateVerticesData("color",terrainColors);
     ground.refreshBoundingInfo();
     terrainDirty=false;
   }
@@ -202,6 +219,7 @@ try {
     if(station==="front")payload.scaling.set(.45+fill*2.35,.20+fill*.95,.38+fill*1.35);
     else payload.scaling.set(.28+fill*.92,.18+fill*.72,.28+fill*1.02);
     payload.position.set(0,-.43+fill*.20,.34);
+    refreshDumpButton();
   }
   function depositSoil(station,tool){
     const amount=soilLoads[station];
@@ -728,12 +746,39 @@ try {
     else vehicle.setCenterMode("drive");
     refreshCenterMode();
     refreshToolButton();
+    refreshDumpButton();
     return station;
   }
   for(const button of stationButtons){
     button.addEventListener("click",()=>selectStation(button.dataset.station));
   }
   selectStation("rear");
+
+  // Manual soil dump: the tilt-based dump exists (bucketDumpAngle > .34/.30),
+  // but in practice a manual bucket turn does not reach it, so the load
+  // stays stuck in the bucket. This button dumps the selected station's
+  // load through the same depositSoil path regardless of tilt angle.
+  // Tilt dumping is kept as is.
+  const dumpSoilButton=document.querySelector("#dumpSoilButton");
+  let dumpButtonState="";
+  function refreshDumpButton(){
+    const amount=soilLoads[selectedStation]||0;
+    const label=amount>.015?"KIPPAÄ MAA ("+amount.toFixed(1).replace(".",",")+")":"KIPPAÄ MAA";
+    const state=label+"|"+(amount<=.015);
+    if(state===dumpButtonState)return;
+    dumpButtonState=state;
+    dumpSoilButton.textContent=label;
+    dumpSoilButton.disabled=amount<=.015;
+    dumpSoilButton.setAttribute("aria-label",amount>.015?("Kippaa maa kauhasta, kuormaa "+amount.toFixed(1).replace(".",",")):"Kippaa maa kauhasta, kauha on tyhjä");
+  }
+  dumpSoilButton.addEventListener("click",()=>{
+    if((soilLoads[selectedStation]||0)<=.015)return;
+    const tool=vehicle.getWorkToolNode(selectedStation);
+    if(!tool)return;
+    depositSoil(selectedStation,tool);
+    refreshDumpButton();
+  });
+  refreshDumpButton();
 
 
   // Automatic work cycle: all motion is issued through the same vehicle methods
