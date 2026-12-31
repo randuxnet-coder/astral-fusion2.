@@ -2,6 +2,9 @@
 // Lähde-väitteet demosta + adapterin excludedGroundRect-käyttäytyminen.
 // Tarkoitus: kone + koko kenttä pysyvät pelisivulla, pelin säännöt
 // eivät muutu, takapään ohjaimet eivät ole tässä työssä.
+// Ohjaus on KAUKO-OHJAUS (Mika 2026-12-31 18:55): taikuri ei
+// mene ohjaamoon lainkaan, vaan ohjaa konetta vierestä jalassa
+// 30 m säteellä.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -77,18 +80,26 @@ test("demo: kone luodaan jaetulla moduulilla, pysäköinti mitattu, tarvikkeet p
   mustContain(demoSrc, "kaivuri.root.rotation.y = KAIVURI_PARK.yaw", "keula pohjoiseen (yaw π)");
 });
 
-test("demo: nouseminen roadster-mallilla, tila kaivuri", () => {
-  mustContain(demoSrc, "function toggleKaivuri()", "nousu/poistuminen");
-  mustContain(demoSrc, "kaivuriCanEnterNow()", "nousutarkistus");
-  mustContain(demoSrc, 'wiz.mode = "kaivuri"', "kaivuri-tila");
-  mustContain(demoSrc, "kaivuriSeatPosition()", "ohjaamon istuin");
-  mustContain(demoSrc, "kaivuriExitPosition()", "poistumispaikka koneen vieressä");
-  mustContain(demoSrc, 'kaivuriActionBtn', "nousunappi");
+test("demo: kauko-ohjaus 30 m — ei ohjaamoon nousua lainkaan", () => {
+  mustContain(demoSrc, "kaivuriRemoteActive()", "kantamatarkistus");
+  mustContain(demoSrc, "KAIVURI_REMOTE_RANGE_M", "kantama 30 m");
+  mustContain(demoSrc, "kaivuriDistanceM()", "etäisyyden mitta");
+  // Ohjaamoon-nousu on poistettu kokonaan — mikään näistä ei
+  // saa esiintyä demossa eikä HTML:ssä.
+  for (const gone of ['wiz.mode = "kaivuri"', 'wiz.mode === "kaivuri"',
+    "toggleKaivuri", "kaivuriSeatPosition", "kaivuriExitPosition",
+    "kaivuriCanEnter", "KAIVURI_ENTER_RADIUS_M", "kaivuriActionBtn",
+    "nouse kaivuriin", "Poistu kaivurista"]) {
+    assert.ok(!demoSrc.includes(gone), "ohjaamoon-nousun jäänne demossa: " + gone);
+    assert.ok(!htmlSrc.includes(gone), "ohjaamoon-nousun jäänne HTML:ssä: " + gone);
+  }
 });
 
-test("demo: ajo ajotikulla, etutyötikku käännetyllä akselilla", () => {
-  mustContain(demoSrc, 'if (wiz.mode === "kaivuri")', "kaivuri-haara askeleessa");
+test("demo: ajo omalla ajotikulla, etutyötikku käännetyllä akselilla", () => {
+  mustContain(demoSrc, 'attachKaivuriJoystick("kaivuriDriveStick"', "AJO/OHJAUS-ajotikku");
+  mustContain(demoSrc, "kaivuriDriveAxes", "ajotikun akselit");
   mustContain(demoSrc, "kaivuri.driveControl(axes.y, axes.x, dt)", "ajotikku ajaa konetta");
+  mustContain(demoSrc, 'if (kaivuriRemoteActive())', "ajo portitettu kantamalla");
   mustContain(demoSrc, 'attachKaivuriJoystick("kaivuriWorkStick"', "etutyötikku");
   mustContain(demoSrc, "kaivuri.moveLoader(y * dt)", "käännetty pystyakseli (ylös = puomi ylös)");
   mustContain(demoSrc, "kaivuri.extendLoader(x * 1.15 * dt)", "teleskooppi");
@@ -106,14 +117,20 @@ test("demo: kaivu + kippaus (nappi + kauhan leikkaus)", () => {
   mustContain(demoSrc, "KAIVURI_SOIL_DUMP_ANGLE_FRONT_RAD", "kallistuskippaus 0,34 rad");
 });
 
-test("demo: koneen ohjaimet näkyvät vain koneessa", () => {
-  mustContain(demoSrc, 'kaivuriControlsEl.style.display = wiz.mode === "kaivuri" ? "" : "none"',
-    "ohjaimet vain koneessa");
-  mustContain(demoSrc, 'if (wiz.mode === "drive" || wiz.mode === "kaivuri") controls.dataset.driving',
-    "valikko piilossa koneessa kuten autossa");
-  mustContain(demoSrc, "nouse kaivuriin!", "tilavihje koneen luona");
-  mustContain(demoSrc, 'runtime.camera.alpha = kaivuri.root.rotation.y - Math.PI / 2',
-    "kamera seuraa koneen keulaa");
+test("demo: koneen ohjaimet näkyvät vain 30 m säteellä, taikuri jalassa", () => {
+  mustContain(demoSrc, 'kaivuriControlsEl.style.display = kaivuriRemoteActive() ? "" : "none"',
+    "ohjaimet vain kantamalla");
+  mustContain(demoSrc, 'if (wiz.mode === "drive") controls.dataset.driving',
+    "valikkoa ei piiloteta kaivurin takia (vain auto)");
+  mustContain(demoSrc, "kaivuri kauko-ohjauksessa", "tilavihje kantamalla");
+  mustContain(demoSrc, "kaivuri: mene lähemmäs (kauko-ohjaus 30 m)", "vihje kantaman ulkopuolella");
+  // Kamera pysyy taikurissa: koneen keulaa seuraavaa haaraa
+  // ei saa olla, eikä askel siirrä taikuria koneeseen
+  // (istuin-funktio on poistettu — katso yllä oleva testi).
+  assert.ok(!demoSrc.includes("runtime.camera.alpha = kaivuri.root.rotation.y"),
+    "kamera ei seuraa koneen keulaa");
+  mustContain(demoSrc, "const axes = kaivuriDriveAxes;",
+    "askel lukee ajotikun akselit, ei taikurin joystickia");
 });
 
 test("demo: pelin säännöt eivät muutu — keräys vain kävellessä", () => {
@@ -140,11 +157,13 @@ test("demo: kaivu rakennusten/radan alta sallittu — ei maskia", () => {
     "Mikan 18:11 korjaus kirjattu");
 });
 
-test("html: kaivurin ohjaimet ja napit (44 px)", () => {
-  for (const id of ["kaivuriActionBtn", "kaivuriControls", "kaivuriWorkStick",
+test("html: kaivurin kauko-ohjaimet ja napit (44 px)", () => {
+  for (const id of ["kaivuriControls", "kaivuriWorkStick", "kaivuriDriveStick",
     "kaivuriDigBtn", "kaivuriDumpBtn"]) {
     mustContain(htmlSrc, `id="${id}"`, "HTML-elementti " + id);
   }
+  assert.ok(!htmlSrc.includes('id="kaivuriActionBtn"'), "nousunappia ei ole");
+  mustContain(htmlSrc, "#kaivuriDriveStick", "ajotikun CSS");
   mustContain(htmlSrc, "#kaivuriWorkStick", "työtikun CSS");
   mustContain(htmlSrc, "min-height:44px", "napit vähintään 44 px");
   mustContain(htmlSrc, "joystick-knob", "tikun nuppi");

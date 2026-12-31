@@ -59,10 +59,12 @@ export const KAIVURI_KENTTA_GROUND_KINDS = Object.freeze(["terrain", "plaza-slab
 // 12 m, lähimpään kojuun 8 m, lähimpään kristalliin 40 m,
 // taikurin aloituspisteeseen (20, 46) 82 m, karuselliin 78 m.
 export const KAIVURI_PARK = Object.freeze({ x: -60, z: 28, yaw: Math.PI });
-// Nousuetäisyys koneen juuresta (roadsterilla 3 m; kone on
-// 10,8 m pitkä, joten 5 m kattaa kyljen ja ohjaamon luokse
-// kävelyn).
-export const KAIVURI_ENTER_RADIUS_M = 5;
+// Kauko-ohjauksen kantama (Mika 2026-12-31 18:55: "Ei
+// ohjaamossa, vaan vieressä, se laite on kauko-ohjattava
+// 30 metriä riittää että taikuri saa ohjaimet"): taikuri
+// seisoo koneen vieressä jalassa, eikä mene ohjaamoon
+// lainkaan — ohjaimet ovat käytössä 30 m säteellä koneesta.
+export const KAIVURI_REMOTE_RANGE_M = 30;
 // Maafysiikka (hiekkalaatikko / Raksa, etukauha): kapasiteetti,
 // leikkaus ja kippauskulma sellaisenaan.
 export const KAIVURI_SOIL_CAPACITY_FRONT_M3 = 7.8;
@@ -233,10 +235,13 @@ export function kenttaVertexShade(originalLocal, currentLocal) {
   return dugTerrainShade(currentLocal - originalLocal);
 }
 
-// Nousutarkistus (roadsterCanEnter-malli): kävellessä ja
-// koneen juuren lähellä. Koneella ei ole vauhtia (ei
-// momenttia), joten nopeustarkistusta ei tarvita.
-export function kaivuriCanEnter(vehicleRoot, wiz, radius = KAIVURI_ENTER_RADIUS_M) {
+// Kauko-ohjauksen kantamatarkistus (Mika 2026-12-31 18:55):
+// taikuri kävelee jalassa (mode walk) ja on enintään 30 m
+// koneesta — silloin koneen ohjaimet (ajo, työtikku, Kaiva,
+// KIPPAÄ MAA) ovat käytössä. Koneella ei ole vauhtia (ei
+// momenttia), joten nopeustarkistusta ei tarvita. Raja on
+// <= (30 m on yhä kantamalla, 31 m ei).
+export function kaivuriInRemoteRange(vehicleRoot, wiz, radius = KAIVURI_REMOTE_RANGE_M) {
   if (!wiz || wiz.mode !== "walk") return false;
   if (!vehicleRoot || !Number.isFinite(vehicleRoot.x) || !Number.isFinite(vehicleRoot.z)) return false;
   return Math.hypot(wiz.x - vehicleRoot.x, wiz.z - vehicleRoot.z) <= radius;

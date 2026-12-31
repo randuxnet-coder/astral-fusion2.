@@ -59,7 +59,7 @@ import { cloneParts, moveWizard, sitPose, walkPose, idlePose, gripFingers, climb
 import { TAIKURI30_ID, resolveInitialCharacterId, buildTaikuri30, spellMix, wandToHand, recenterWandDecorations, bowPose, bowAngle, victoryPose, ripaskaPose, gripFingers30, taikuri30Step, resolveWizardMove, collidesAt, saveTaikuri30, loadTaikuri30, saveLastCharacter, loadLastCharacter } from "./taikuri-3-0-logic01.mjs";
 import { createVehicle8x8Test01 } from "../board-source/board/liitutaulu/vehicle-8x8-test01.mjs";
 import { dugTerrainShade } from "./sandboxTerrainShade.mjs";
-import { KAIVURI_KENTTA_RECT, KAIVURI_KENTTA_STEP_M, KAIVURI_KENTTA_BASE_Y, KAIVURI_PARK, KAIVURI_ENTER_RADIUS_M, KAIVURI_SOIL_CAPACITY_FRONT_M3, KAIVURI_SOIL_BITE_MAX_M, KAIVURI_SOIL_MAX_DEPTH_FRONT_M, KAIVURI_SOIL_BITE_WIDTH_FRONT_M, KAIVURI_SOIL_BITE_RADIUS_X_M, KAIVURI_SOIL_BITE_RADIUS_Z_M, KAIVURI_SOIL_DUMP_ANGLE_FRONT_RAD, KAIVURI_SOIL_DUMP_MIN_M3, KAIVURI_DIG_BUTTON_RADIUS_M, KAIVURI_DIG_BUTTON_DEPTH_M, kenttaDimensions, sampleKenttaHeights, kenttaHeightAt, alterKenttaHeights, kenttaVertexShade, kaivuriCanEnter } from "../games/senatintori-kentta01.mjs";
+import { KAIVURI_KENTTA_RECT, KAIVURI_KENTTA_STEP_M, KAIVURI_KENTTA_BASE_Y, KAIVURI_PARK, KAIVURI_REMOTE_RANGE_M, KAIVURI_SOIL_CAPACITY_FRONT_M3, KAIVURI_SOIL_BITE_MAX_M, KAIVURI_SOIL_MAX_DEPTH_FRONT_M, KAIVURI_SOIL_BITE_WIDTH_FRONT_M, KAIVURI_SOIL_BITE_RADIUS_X_M, KAIVURI_SOIL_BITE_RADIUS_Z_M, KAIVURI_SOIL_DUMP_ANGLE_FRONT_RAD, KAIVURI_SOIL_DUMP_MIN_M3, KAIVURI_DIG_BUTTON_RADIUS_M, KAIVURI_DIG_BUTTON_DEPTH_M, kenttaDimensions, sampleKenttaHeights, kenttaHeightAt, alterKenttaHeights, kenttaVertexShade, kaivuriInRemoteRange } from "../games/senatintori-kentta01.mjs";
 
 /** Tähtikipinä 3.0:n loitsuun: litteä 5-sakarainen tähti (billboard).
  *  Rakennetaan suoraan kolmioista (VertexData-viuhka keskipisteestä):
@@ -1225,7 +1225,7 @@ try {
   let emotesUsed = saved30?.emotes || 0;
   let lastSave30 = 0;
   let lastSaveV1 = 0;
-  // Tila: mode 'walk' | 'drive' | 'kaivuri' | 'ride' | 'climb' |
+  // Tila: mode 'walk' | 'drive' | 'ride' | 'climb' |
   // 'cab' | 'fly'; ride: tramKey + seat (vaunun paikallinen
   // istuin [x, z], lattia TRAM_FLOOR_Y); climb: y = jalkojen korkeus tikkailla,
   // onPlatform = taikuri seisoo nosturin tasanteella (y 40,25 m).
@@ -1366,7 +1366,6 @@ try {
   kaivuri.root.rotation.y = KAIVURI_PARK.yaw;
   kaivuri.root.position.y = kenttaHeightAt(kaivuriKentta.heights, kaivuriKentta.dims,
     KAIVURI_KENTTA_RECT, KAIVURI_PARK.x, KAIVURI_PARK.z) ?? KAIVURI_KENTTA_BASE_Y;
-  const kaivuriCabNode = scene.getNodeByName("rotating-operator-cab");
   const kaivuriSoilMaterial = new Babylon.StandardMaterial("kaivuri-maa", scene);
   kaivuriSoilMaterial.diffuseColor = new Babylon.Color3(0.38, 0.29, 0.19);
   kaivuriSoilMaterial.specularColor = new Babylon.Color3(0.025, 0.025, 0.025);
@@ -1374,27 +1373,25 @@ try {
   let kaivuriSoilPayload = null;
   let kaivuriSoilLastTip = null;
   let kaivuriSoilDigPass = null;
-  let kaivuriExitRequested = false;
-  const kaivuriActionBtn = document.querySelector("#kaivuriActionBtn");
   const kaivuriControlsEl = document.querySelector("#kaivuriControls");
   const kaivuriDumpBtn = document.querySelector("#kaivuriDumpBtn");
   const kaivuriDigBtn = document.querySelector("#kaivuriDigBtn");
   let kaivuriDumpButtonState = "";
-  function kaivuriSeatPosition() {
-    if (!kaivuriCabNode) return { x: kaivuri.root.position.x, y: kaivuri.root.position.y + 1.9, z: kaivuri.root.position.z };
-    const p = kaivuriCabNode.getAbsolutePosition();
-    return { x: p.x, y: p.y, z: p.z };
+  // Kauko-ohjaus (Mika 2026-12-31 18:55: "Ei ohjaamossa,
+  // vaan vieressä, se laite on kauko-ohjattava 30 metriä
+  // riittää että taikuri saa ohjaimet"): taikuri ei mene
+  // koneeseen lainkaan, vaan seisoo sen vieressä jalassa ja
+  // ohjaa sitä 30 m säteellä. Etäisyys mitataan joka
+  // kutsulla — updateWizardButtons 100 ms ajastimella
+  // (ratikan tapaan) päivittää ohjainten näkyvyyden, ja
+  // askeleen joka ruutu portittaa ajon + kaivun.
+  let kaivuriDriveAxes = { x: 0, y: 0 };
+  function kaivuriDistanceM() {
+    return Math.hypot(wiz.x - kaivuri.root.position.x, wiz.z - kaivuri.root.position.z);
   }
-  function kaivuriExitPosition() {
-    const yaw = kaivuri.root.rotation.y;
-    const rx = Math.cos(yaw), rz = -Math.sin(yaw);
-    const x = kaivuri.root.position.x + rx * 3.5;
-    const z = kaivuri.root.position.z + rz * 3.5;
-    return { x, z, y: kenttaGroundYAt(x, z) ?? KAIVURI_KENTTA_BASE_Y };
-  }
-  function kaivuriCanEnterNow() {
-    return kaivuriCanEnter(
-      { x: kaivuri.root.position.x, z: kaivuri.root.position.z }, wiz, KAIVURI_ENTER_RADIUS_M);
+  function kaivuriRemoteActive() {
+    return kaivuriInRemoteRange(
+      { x: kaivuri.root.position.x, z: kaivuri.root.position.z }, wiz, KAIVURI_REMOTE_RANGE_M);
   }
   function refreshKaivuriDumpButton() {
     if (!kaivuriDumpBtn) return;
@@ -1469,7 +1466,7 @@ try {
   // kosketusjoystick, nuppi seuraa sormea, onMove (x, y, dt)
   // joka ruudulla. Pystyakseli on KÄÄNNETTY hiekkalaatikkoon
   // nähden (moveLoader(y*dt)): ylös-veto nostaa puomin.
-  function attachKaivuriJoystick(id, onMove, knobTravel = 34, onRelease = null) {
+  function attachKaivuriJoystick(id, onMove, knobTravel = 34, onRelease = null, setSupportsOnDown = true) {
     const pad = document.querySelector("#" + id);
     if (!pad) return;
     const knob = pad.querySelector(".joystick-knob");
@@ -1495,7 +1492,7 @@ try {
       if (activePointer !== null) return;
       activePointer = event.pointerId;
       pad.setPointerCapture(activePointer);
-      kaivuri.setFrontSupports(true);
+      if (setSupportsOnDown) kaivuri.setFrontSupports(true);
       update(event);
       lastFrame = 0;
       if (frameId !== null) cancelAnimationFrame(frameId);
@@ -1521,42 +1518,24 @@ try {
     pad.addEventListener("lostpointercapture", release);
   }
   attachKaivuriJoystick("kaivuriWorkStick", (x, y, dt) => {
+    // Työtikku toimii vain kauko-ohjauksen kantamalla —
+    // tikku on piilossa kantaman ulkopuolella, mutta kiinni
+    // oleva tikku + ulos kävely portitetaan silti tässä.
+    if (!kaivuriRemoteActive()) return;
     kaivuri.moveLoader(y * dt);
     kaivuri.extendLoader(x * 1.15 * dt);
   }, 34);
+  // Ajotikku (AJO/OHJAUS) kauko-ohjaukseen: oma joystickinsa,
+  // sillä taikurin oma joysticki liikkuu taikuria jalassa.
+  // Akselit luetaan askeleessa (kauko-ohjaus portittaa).
+  attachKaivuriJoystick("kaivuriDriveStick", (x, y, dt) => {
+    kaivuriDriveAxes = { x, y };
+  }, 34, () => { kaivuriDriveAxes = { x: 0, y: 0 }; }, false);
   if (kaivuriDumpBtn) {
-    kaivuriDumpBtn.addEventListener("click", () => { depositKaivuriSoil(); });
+    kaivuriDumpBtn.addEventListener("click", () => { if (kaivuriRemoteActive()) depositKaivuriSoil(); });
     refreshKaivuriDumpButton();
   }
-  if (kaivuriDigBtn) kaivuriDigBtn.addEventListener("click", () => { kaivuriDigAtBucket(); });
-  function toggleKaivuri() {
-    // Roadsterin malli, mutta koneella ei ole momenttia
-    // (driveControl liikkuu vain tikun ollessa kiinni), joten
-    // poistuminen on heti — ei "Jarrutetaan…"-odotusta.
-    if (wiz.mode === "kaivuri") {
-      const out = kaivuriExitPosition();
-      wiz.mode = "walk";
-      wiz.x = out.x; wiz.z = out.z; wiz.y = out.y;
-      wiz.yaw = kaivuri.root.rotation.y;
-      wiz.moving = false; wiz.airborne = false;
-      wizardSnapTarget = true;
-      runtime.camera.radius = WIZARD_FOLLOW_RADIUS_WALK;
-      cameraFollowTargetRadius = WIZARD_FOLLOW_RADIUS_WALK;
-      updateWizardButtons();
-      return;
-    }
-    if (!kaivuriCanEnterNow()) return;
-    kaivuriExitRequested = false;
-    setWalkTarget(null);
-    wiz.mode = "kaivuri";
-    const seat = kaivuriSeatPosition();
-    wiz.x = seat.x; wiz.z = seat.z; wiz.y = seat.y; wiz.yaw = kaivuri.root.rotation.y;
-    wiz.moving = false; wiz.airborne = false; flightVerticalInput = 0;
-    followWizard = true; wizardSnapTarget = true;
-    runtime.camera.radius = 14; cameraFollowTargetRadius = 14;
-    updateWizardButtons();
-  }
-  if (kaivuriActionBtn) kaivuriActionBtn.addEventListener("click", toggleKaivuri);
+  if (kaivuriDigBtn) kaivuriDigBtn.addEventListener("click", () => { if (kaivuriRemoteActive()) kaivuriDigAtBucket(); });
   // Etukauhan leikkaus joka ruudulla (hiekkalaatikko / Raksa):
   // kauhan kärki koskettaa kenttää -> maa madaltuu ja kuorma
   // kasvaa; kallistus yli 0,34 rad kippaa. Vain etukauha —
@@ -2029,17 +2008,18 @@ try {
     const board = boardableTram();
     const climb = climbableLadder();
     const cab = cabEnterable();
-    const kaivuriNear = kaivuriCanEnterNow();
+    const kaivuriRemote = kaivuriRemoteActive();
+    const kaivuriDist = kaivuriDistanceM();
     const slewBack = wiz.mode === "cab" && !isCraneAligned(craneSlew);
     const cameraLabel = freeCameraTest
       ? ` · vapaa kamera (korkeus ${runtime.camera.position.y.toFixed(1)} m)`
       : ` · säde ${runtime.camera.radius.toFixed(1)} m`;
-    return `${at}${board ? " · nouse ratikkaan!" : ""}${climb ? " · kiipeä nosturiin!" : ""}${cab ? " · mene ohjaamoon!" : ""}${kaivuriNear ? " · nouse kaivuriin!" : ""}${slewBack ? " · käännä ohjaamo takaisin ennen poistumista!" : ""}${waveT >= 0 ? " · heiluttaa" : ""}${(character === TAIKURI30_ID || character === REAPER_ID) ? `${wiz.action ? ` · ${wiz.action.kind === "hoodRat" ? "huppu ja rotta" : (wiz.action.kind === "scythe" ? "viikate" : wiz.action.kind)}` : ""}${wiz.airborne && wiz.mode !== "fly" ? " · hyppy" : ""}` : ""}${cameraLabel} · z ${wiz.z.toFixed(0)}`;
+    return `${at}${board ? " · nouse ratikkaan!" : ""}${climb ? " · kiipeä nosturiin!" : ""}${cab ? " · mene ohjaamoon!" : ""}${kaivuriRemote ? " · kaivuri kauko-ohjauksessa" : (kaivuriDist <= KAIVURI_REMOTE_RANGE_M * 2 ? " · kaivuri: mene lähemmäs (kauko-ohjaus 30 m)" : "")}${slewBack ? " · käännä ohjaamo takaisin ennen poistumista!" : ""}${waveT >= 0 ? " · heiluttaa" : ""}${(character === TAIKURI30_ID || character === REAPER_ID) ? `${wiz.action ? ` · ${wiz.action.kind === "hoodRat" ? "huppu ja rotta" : (wiz.action.kind === "scythe" ? "viikate" : wiz.action.kind)}` : ""}${wiz.airborne && wiz.mode !== "fly" ? " · hyppy" : ""}` : ""}${cameraLabel} · z ${wiz.z.toFixed(0)}`;
   }
   function updateWizardButtons() {
     const controls = document.querySelector("#controls");
     if (controls) {
-      if (wiz.mode === "drive" || wiz.mode === "kaivuri") controls.dataset.driving = "true";
+      if (wiz.mode === "drive") controls.dataset.driving = "true";
       else delete controls.dataset.driving;
     }
     if (vehicleActionBtn) {
@@ -2051,17 +2031,13 @@ try {
         : "Nouse autoon";
       vehicleActionBtn.setAttribute("aria-label", vehicleActionBtn.textContent);
     }
-    // Kaivuri: oma nousu/poistumisnappi (roadsterin malli) +
-    // koneen ohjaimet (työtikku, kippaus, kaivu) vain koneessa.
-    if (kaivuriActionBtn) {
-      const canEnter = kaivuriCanEnterNow();
-      const show = wiz.mode === "kaivuri" || canEnter;
-      kaivuriActionBtn.style.display = show ? "" : "none";
-      kaivuriActionBtn.textContent = wiz.mode === "kaivuri" ? "Poistu kaivurista" : "Nouse kaivuriin";
-      kaivuriActionBtn.setAttribute("aria-label", kaivuriActionBtn.textContent);
-    }
+    // Kaivuri — kauko-ohjaus (Mika 2026-12-31 18:55): koneen
+    // ohjaimet (ajotikku, työtikku, Kaiva, KIPPAÄ MAA) näkyvät
+    // vain 30 m säteellä koneesta; taikuri kävelee jalassa,
+    // joten valikkoa ei piiloteta eikä kameraa käännetä.
+    // Päivitetään 100 ms ajastimella (ratikan tapaan).
     if (kaivuriControlsEl) {
-      kaivuriControlsEl.style.display = wiz.mode === "kaivuri" ? "" : "none";
+      kaivuriControlsEl.style.display = kaivuriRemoteActive() ? "" : "none";
     }
     const boardBtn = document.querySelector("#wizardBoardBtn");
     const alightBtn = document.querySelector("#wizardAlightBtn");
@@ -2797,11 +2773,14 @@ try {
         cameraFollowTargetRadius = WIZARD_FOLLOW_RADIUS_WALK;
       }
     }
-    // Taikurin Kaivuri (2026-12-31): ajotikku (taikurin joystick)
-    // ajaa konetta, ei taikuria — roadsterin malli. Etutyötikku
-    // on oma joystickinsa (kaivuriWorkStick); kaivu joka ruudulla.
-    if (wiz.mode === "kaivuri") {
-      const axes = wizardWalkControl.readAxes();
+    // Taikurin Kaivuri — kauko-ohjaus (Mika 2026-12-31 18:55):
+    // taikuri kävelee jalassa omalla joystickillaan ja
+    // seurantakamerallaan; koneen AJO/OHJAUS-tikku ajaa konetta
+    // itsenäisesti vain 30 m säteellä. Koneen liike ei liikuta
+    // taikuria eikä taikurin liike konetta. Etutyötikku on oma
+    // joystickinsa (kaivuriWorkStick); kaivu joka ruudulla.
+    if (kaivuriRemoteActive()) {
+      const axes = kaivuriDriveAxes;
       if (Math.abs(axes.x) > 0.08 || Math.abs(axes.y) > 0.08) {
         kaivuri.setFrontSupports(false);
         if (kaivuri.state.connected) kaivuri.setRearSupports(false);
@@ -2812,8 +2791,6 @@ try {
       const ky = kenttaHeightAt(kaivuriKentta.heights, kaivuriKentta.dims,
         KAIVURI_KENTTA_RECT, kaivuri.root.position.x, kaivuri.root.position.z);
       if (ky !== null) kaivuri.root.position.y = ky;
-      const seat = kaivuriSeatPosition();
-      wiz.x = seat.x; wiz.z = seat.z; wiz.y = seat.y; wiz.yaw = kaivuri.root.rotation.y;
       kaivuriBucketCut(dt);
     }
     if (wiz.mode === "drive") {
@@ -3163,10 +3140,6 @@ try {
         const seat = roadster.seatPosition();
         reaperRenderer.root.position.set(seat.x, seat.y - 0.43, seat.z);
         reaperRenderer.root.rotation.y = roadsterState.yaw;
-      } else if (wiz.mode === "kaivuri") {
-        const seat = kaivuriSeatPosition();
-        reaperRenderer.root.position.set(seat.x, seat.y - 0.43, seat.z);
-        reaperRenderer.root.rotation.y = kaivuri.root.rotation.y;
       } else if (wiz.mode === "ride") {
         const tram = trams.find((t) => t.key === wiz.tramKey);
         if (tram) {
@@ -3266,13 +3239,6 @@ try {
         wizardRenderer.root.position = new Babylon.Vector3(seat.x, seat.y, seat.z);
         wizardRenderer.root.rotation = new Babylon.Vector3(0, roadsterState.yaw, 0);
         if (spark30) { spark30.setEnabled(false); sparkLight30.intensity = 0; }
-      } else if (wiz.mode === "kaivuri") {
-        // Taikuri ohjaamossa (kaivuri): hahmo istuu koneen
-        // ohjaamossa, ei kävele sen vieressä.
-        const seat = kaivuriSeatPosition();
-        wizardRenderer.root.position = new Babylon.Vector3(seat.x, seat.y, seat.z);
-        wizardRenderer.root.rotation = new Babylon.Vector3(0, kaivuri.root.rotation.y, 0);
-        if (spark30) { spark30.setEnabled(false); sparkLight30.intensity = 0; }
       } else if (wiz.mode === "ride") {
         // Kyydissä loitsun kipinä sammuu (toiminto jatkuu vasta
         // poistuttaessa, sauva on selässä istuessa).
@@ -3357,13 +3323,6 @@ try {
     }
     if (wiz.mode === "drive") {
       runtime.camera.alpha = roadsterState.yaw - Math.PI / 2;
-      runtime.camera.beta = 1.12;
-      runtime.camera.radius = Math.max(12, Math.min(16, runtime.camera.radius || 14));
-      cameraFollowTargetRadius = 14;
-    }
-    // Kaivuri: kamera seuraa koneen keulaa kuten autoa.
-    if (wiz.mode === "kaivuri") {
-      runtime.camera.alpha = kaivuri.root.rotation.y - Math.PI / 2;
       runtime.camera.beta = 1.12;
       runtime.camera.radius = Math.max(12, Math.min(16, runtime.camera.radius || 14));
       cameraFollowTargetRadius = 14;

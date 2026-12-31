@@ -5,9 +5,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   KAIVURI_KENTTA_RECT, KAIVURI_KENTTA_STEP_M, KAIVURI_KENTTA_BASE_Y,
-  KAIVURI_PARK, KAIVURI_ENTER_RADIUS_M,
+  KAIVURI_PARK, KAIVURI_REMOTE_RANGE_M,
   kenttaDimensions, sampleKenttaHeights, kenttaHeightAt,
-  alterKenttaHeights, kenttaVertexShade, kaivuriCanEnter,
+  alterKenttaHeights, kenttaVertexShade, kaivuriInRemoteRange,
 } from "./senatintori-kentta01.mjs";
 import { createSenatintori } from "./astral-world-senatintori01.mjs";
 import { SENATINTORI_PELI_KRISTALLIT } from "./senatintori-peli01.mjs";
@@ -144,13 +144,16 @@ test("kenttaVertexShade: koskematon 1, 0,9 m syvä 0,4, täyttö takaisin 1", ()
   assert.equal(kenttaVertexShade(-0.5, 0), 1, "täytetty kuoppa palautuu vaaleaksi");
 });
 
-test("kaivuriCanEnter: kävellen lähellä kyllä, muuten ei", () => {
+test("kaivuriInRemoteRange: kauko-ohjaus 30 m, raja-arvot 29/30/31 m", () => {
+  assert.equal(KAIVURI_REMOTE_RANGE_M, 30, "kantama 30 m (Mika 2026-12-31 18:55)");
   const root = { x: KAIVURI_PARK.x, z: KAIVURI_PARK.z };
-  assert.equal(kaivuriCanEnter(root, { mode: "walk", x: -60, z: 28 }), true);
-  assert.equal(kaivuriCanEnter(root, { mode: "walk", x: -55, z: 28 }), true);
-  assert.equal(kaivuriCanEnter(root, { mode: "walk", x: -54, z: 28 }), false, "yli 5 m ei");
-  assert.equal(kaivuriCanEnter(root, { mode: "drive", x: -60, z: 28 }), false, "ei kävellen");
-  assert.equal(kaivuriCanEnter(root, { mode: "walk", x: 20, z: 46 }), false, "aloituspiste kaukana");
+  assert.equal(kaivuriInRemoteRange(root, { mode: "walk", x: -60, z: 28 }), true, "koneen vieressä");
+  assert.equal(kaivuriInRemoteRange(root, { mode: "walk", x: -31, z: 28 }), true, "29 m: kantamalla");
+  assert.equal(kaivuriInRemoteRange(root, { mode: "walk", x: -30, z: 28 }), true, "30 m: yhä kantamalla (<=)");
+  assert.equal(kaivuriInRemoteRange(root, { mode: "walk", x: -29, z: 28 }), false, "31 m: kantaman ulkopuolella");
+  assert.equal(kaivuriInRemoteRange(root, { mode: "drive", x: -60, z: 28 }), false, "autossa ei kauko-ohjata");
+  assert.equal(kaivuriInRemoteRange(root, { mode: "ride", x: -60, z: 28 }), false, "ratikassa ei kauko-ohjata");
+  assert.equal(kaivuriInRemoteRange(root, { mode: "walk", x: 20, z: 46 }), false, "aloituspiste kaukana");
 });
 
 test("pysäköintipaikka (-60, 28) on vapaa: ratikka, kristallit, aloitus", () => {
