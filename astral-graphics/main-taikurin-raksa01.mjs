@@ -143,16 +143,32 @@ for(const [n,b] of stalls){
   mesh.position.set((b.min[0]+b.max[0])/2,(b.min[1]+b.max[1])/2,(b.min[2]+b.max[2])/2);
   const hit=new Babylon.StandardMaterial("stall-hit-"+n,scene);hit.alpha=.015;hit.disableLighting=true;mesh.material=hit;mesh.isPickable=true;mesh.metadata={raksaStall:n};
 }
-scene.onPointerObservable.add(info=>{
-  if(info.type!==Babylon.PointerEventTypes.POINTERPICK)return;
-  // Diag: näytä aina mitä napautus osui, jotta valinnan toimivuus näkyy
-  // sivulla ilman konsolia (tyhjä osuma = napautus meni kojujen ohi).
+ // Poimintadiag: näytä jokaisen napautuksen tapahtumatyyppi ja osuttu mesh.
+ // POINTERPICK ei Babylonissa laukea lainkaan tyhjälle kohdalle (se vaatii,
+ // että alas- ja ylös-osuma ovat sama mesh), joten tyhjän kohdan diag tulee
+ // POINTERTAPista. Jos PICK ei laukea kojullakaan, diag näyttää tulivatko
+ // DOWN/UP/TAP perille ja mitä ne osuivat — se erottaa tapahtumavian,
+ // ohilaukauksen ja alas/ylös-osumien eron.
+ const pointerDiag=document.createElement("div");
+ pointerDiag.id="pointerDiag";
+ pointerDiag.style.cssText="font-size:11px;color:#e8c879;margin-top:5px";
+ let pickingState="?";
+ try{pickingState=String(scene._inputManager?._checkForPicking?.());}catch{pickingState="?";}
+ pointerDiag.textContent="Diag valmis · kuuntelijat "+scene.onPointerObservable.observers.length+" · picking "+pickingState+" · odotetaan napautusta…";
+ $("targetInfo").after(pointerDiag);
+ const pointerTypeNames=new Map([[Babylon.PointerEventTypes.POINTERDOWN,"DOWN"],[Babylon.PointerEventTypes.POINTERUP,"UP"],[Babylon.PointerEventTypes.POINTERPICK,"PICK"],[Babylon.PointerEventTypes.POINTERTAP,"TAP"],[Babylon.PointerEventTypes.POINTERDOUBLETAP,"DOUBLETAP"]]);
+ scene.onPointerObservable.add(info=>{
+  if(info.type===Babylon.PointerEventTypes.POINTERMOVE||info.type===Babylon.PointerEventTypes.POINTERWHEEL)return;
   const picked=info.pickInfo?.pickedMesh;
   const n=picked?.metadata?.raksaStall;
-  if(n===undefined){$("targetInfo").textContent="Napautus osui: "+(picked?picked.name:"ei mihinkään (tyhjä kohta)");return;}
-  selectedStall=n;$("targetInfo").textContent="Valittu työmaakohde: myyntikoju "+(n+1)+". Voit tarkastella ja huoltaa sitä.";
-  status.textContent="Myyntikoju "+(n+1)+" valittu.";
-});
+  pointerDiag.textContent=(pointerTypeNames.get(info.type)??info.type)+": "+(picked?picked.name:"ei mitään")+(n!==undefined?" (koju "+(n+1)+")":"");
+  if(info.type===Babylon.PointerEventTypes.POINTERPICK&&n!==undefined){
+    selectedStall=n;$("targetInfo").textContent="Valittu työmaakohde: myyntikoju "+(n+1)+". Voit tarkastella ja huoltaa sitä.";
+    status.textContent="Myyntikoju "+(n+1)+" valittu.";
+  }else if(info.type===Babylon.PointerEventTypes.POINTERTAP&&n===undefined){
+    $("targetInfo").textContent="Napautus osui: ei mihinkään (tyhjä kohta)";
+  }
+ });
 $("serviceStall").addEventListener("click",()=>{
   if(selectedStall===null){$("targetInfo").textContent="Valitse ensin myyntikoju napauttamalla sitä.";return;}
   $("targetInfo").textContent="Koju "+(selectedStall+1)+" merkitty huollettavaksi. Varsinainen purku-/korjausfysiikka lisätään seuraavaan vaiheeseen.";

@@ -101,7 +101,12 @@ test("taikurin-raksa: kojun napautus osuu osumalaatikkoon (NullEngine-pick)", as
 test("taikurin-raksa: napautuksen poimintadiag näkyy sivulla", () => {
   // Valinnan vianmääritys vaatii, että sivu kertoo mitä napautus osui —
   // muuten ohilaukaus ja tapahtumavian erottaminen on mahdotonta.
+  // POINTERPICK ei laukea tyhjälle kohdalle, joten tyhjän kohdan diag
+  // tulee POINTERTAPista; tapahtumatyypin diag (pointerDiag) näyttää
+  // tulivatko DOWN/UP/PICK/TAP perille lainkaan.
   const source = readFileSync(raksaPath, "utf8");
-  assert.match(source, /Napautus osui: /, "poimintadiag kirjoittaa osutun meshin nimen");
+  assert.match(source, /pointerDiag/, "tapahtumatyypin diag-kenttä on sivulla");
+  assert.match(source, /POINTERTAP/, "tyhjän kohdan diag tulee POINTERTAPista");
   assert.match(source, /ei mihinkään \(tyhjä kohta\)/, "tyhjä osuma kerrotaan erikseen");
+  assert.match(source, /Valittu työmaakohde: myyntikoju /, "kojun valinta kirjoitetaan targetInfoon");
 });
