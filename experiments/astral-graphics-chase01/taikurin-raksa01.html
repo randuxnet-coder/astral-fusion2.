@@ -13,17 +13,71 @@
 #top{position:fixed;z-index:10;top:max(8px,env(safe-area-inset-top));left:8px;right:8px;display:flex;justify-content:space-between;gap:8px;pointer-events:none}
 #head{pointer-events:auto;max-width:min(96vw,460px)}
 #title{font-weight:800;font-size:15px}#status,#vehicleStatus,#mapInfo,#error{font-size:11px;color:#c5d0c4;margin-top:3px}
-#controls{position:fixed;z-index:12;left:8px;right:8px;bottom:max(8px,env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;max-height:47vh;overflow:auto;overscroll-behavior:contain}
-.group{background:#111a19ed;border:1px solid #718071;border-radius:12px;padding:8px;min-width:0}
-.group h2{font-size:12px;margin:0 0 6px;color:#e8c879}
-.buttons{display:flex;flex-wrap:wrap;gap:5px}
+#targetInfo{font-size:11px;color:#c5d0c4;margin-top:5px}
 button{border:1px solid #7d8d7c;border-radius:8px;background:#293a32;color:#f4f4e9;padding:8px 10px;min-height:38px;font:600 12px system-ui;touch-action:manipulation}
 button:active{background:#52664f;transform:scale(.98)}button.primary{background:#a27c39;color:#111a19;border-color:#e4c27a}
 .button-link{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;border:1px solid #e4c27a;border-radius:8px;background:#a27c39;color:#111a19;padding:8px 10px;min-height:38px;font:700 12px system-ui;touch-action:manipulation}.button-link:focus-visible{outline:2px solid #fff;outline-offset:3px}
-#resetCamera{pointer-events:auto}
+#menuButton{pointer-events:auto;min-height:44px;padding:10px 14px;font-size:13px}
 #error{color:#ffb5a8}
-@media(max-width:760px){#controls{grid-template-columns:repeat(2,minmax(0,1fr));max-height:48vh}.group{padding:7px}}
-@media(min-width:1000px){#controls{grid-template-columns:repeat(4,minmax(0,1fr));max-height:28vh}}
+/* Kaivurin joystickit sellaisenaan (vehicle-sandbox01.html): kaksi
+   kosketusjoystickia alareunan kulmissa. Kartan keskiosa jää vapaaksi
+   kojujen napauttamiselle — vanha koko alareunan peittänyt
+   laatikkonappipalkki on poistettu. */
+.joystick{position:fixed;bottom:max(18px,env(safe-area-inset-bottom));z-index:7;width:116px;height:116px;border:1px solid #ffffff80;border-radius:50%;background:radial-gradient(circle,#40504dce 0%,#182321c9 72%);box-shadow:0 4px 18px #0005;touch-action:none;user-select:none;display:flex;align-items:center;justify-content:center;color:#fff;font:10px/1 system-ui,sans-serif;letter-spacing:.06em}
+#driveStick{left:max(16px,env(safe-area-inset-left))}
+#workStick{right:max(16px,env(safe-area-inset-right))}
+#rearControls{display:contents}
+#rearControls[hidden]{display:none}
+#frontControls{display:contents}
+#frontControls[hidden]{display:none}
+/* Takapään ohjaimet hiekkalaatikosta: saksilava ylhäällä oikealla
+   (Raksassa 76 px alempana kuin hiekkalaatikossa, jotta ☰ Toiminnot
+   -nappi mahtuu), kaivurin joystickit alareunan kulmissa, pieni
+   jatkejoystick oikean joystickin yläpuolella, keskimmäinen joystick
+   alhaalla keskellä, puskulevyn liukukytkin sen alla ja tilanvaihto
+   aivan alareunassa. */
+#scissorControl{position:fixed;right:max(14px,env(safe-area-inset-right));top:76px;z-index:8;display:flex;flex-direction:column;align-items:center;gap:12px;color:#fff;font:700 10px/1 system-ui,sans-serif;user-select:none}
+#scissorStick{position:relative;width:104px;height:104px;bottom:auto;border:1px solid #ffffff90;background:radial-gradient(circle,#53615ee8 0%,#182321e8 72%)}
+#scissorStick .joystick-knob{width:38px;height:38px}
+#scissorModeButton{border:1px solid #ffffff80;border-radius:9px;padding:9px 10px;background:#182321e8;color:#fff;font:700 10px/1 system-ui,sans-serif;white-space:nowrap;min-height:38px}
+#scissorModeLabel{padding:5px 8px;border-radius:7px;background:#182321d9;color:#fff;white-space:nowrap}
+#diggerLeftStick{left:max(16px,env(safe-area-inset-left))}
+#diggerRightStick{right:max(16px,env(safe-area-inset-right))}
+#diggerExtensionStick{right:calc(max(16px,env(safe-area-inset-right)) + 24px);bottom:calc(max(18px,env(safe-area-inset-bottom)) + 128px);z-index:8;width:68px;height:68px;border-color:#fff;background:radial-gradient(circle,#6a7774f2 0%,#182321f2 76%);box-shadow:0 2px 10px #0008}
+#diggerExtensionStick .joystick-knob{width:28px;height:28px}
+#diggerExtensionStick:before{height:74%;top:13%}
+#diggerExtensionStick:after{width:74%;left:13%}
+#diggerRototiltStick{left:50%;bottom:max(76px,calc(env(safe-area-inset-bottom) + 76px));transform:translateX(-50%);width:82px;height:82px;background:radial-gradient(circle,#53615ece 0%,#182321e8 72%)}
+#diggerRototiltStick .joystick-knob{width:30px;height:30px}
+#diggerRototiltStick[hidden]{display:none}
+body.front-station #diggerRototiltStick{bottom:max(18px,env(safe-area-inset-bottom))}
+#attachmentControl{position:fixed;left:50%;bottom:max(166px,calc(env(safe-area-inset-bottom) + 166px));transform:translateX(-50%);z-index:10;width:164px;height:30px;display:flex;align-items:center;padding:0 10px;border:1px solid #ffffff80;border-radius:9px;background:#182321e8;box-sizing:border-box;touch-action:none;user-select:none}
+#attachmentControl[hidden]{display:none}
+#attachmentSlider{width:100%;height:20px;margin:0;accent-color:#d9a83d;touch-action:none}
+body.front-station #attachmentControl{bottom:max(112px,calc(env(safe-area-inset-bottom) + 112px))}
+#dozerHeightControl{position:fixed;left:50%;bottom:max(38px,calc(env(safe-area-inset-bottom) + 38px));transform:translateX(-50%);z-index:9;width:148px;display:flex;align-items:center;gap:7px;padding:5px 8px;border:1px solid #ffffff80;border-radius:9px;background:#182321e8;color:#fff;font:700 9px/1 system-ui,sans-serif;box-sizing:border-box;touch-action:none;user-select:none}
+#dozerHeightControl[hidden]{display:none}
+#dozerHeightSlider{width:100%;min-width:0;height:18px;margin:0;accent-color:#d9a83d;touch-action:none}
+#dozerHeightValue{min-width:47px;text-align:right;font-size:8px;letter-spacing:.02em}
+#centerModeButton{position:fixed;left:50%;bottom:max(4px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9;border:1px solid #ffffff80;border-radius:9px;padding:8px 11px;background:#182321e8;color:#fff;font:700 10px/1 system-ui,sans-serif;letter-spacing:.03em;white-space:nowrap;min-height:38px}
+#centerModeButton[hidden]{display:none}
+#dumpSoilButton{position:fixed;left:max(16px,env(safe-area-inset-left));bottom:calc(max(18px,env(safe-area-inset-bottom)) + 128px);z-index:8;min-height:44px;padding:10px 14px;border:1px solid #ffffff90;border-radius:10px;background:#d9a83d;color:#182321;font:800 12px/1 system-ui,sans-serif;letter-spacing:.04em;white-space:nowrap}
+#dumpSoilButton:disabled{opacity:.45}
+.joystick:before,.joystick:after{content:"";position:absolute;background:#ffffff35;pointer-events:none}
+.joystick:before{width:1px;height:78%;left:50%;top:11%}
+.joystick:after{height:1px;width:78%;top:50%;left:11%}
+.joystick-knob{position:absolute;z-index:1;width:42px;height:42px;border-radius:50%;border:2px solid #fff9;background:#d9a83ddd;box-shadow:0 2px 8px #0008;pointer-events:none;will-change:transform}
+.joystick-label{position:absolute;top:-18px;left:0;right:0;text-align:center;color:#edf0e7;font-weight:700;text-shadow:0 1px 2px #000}
+/* Pieni nouseva valikko: toiminnot joille ei ole joystick-vastinetta.
+   Suljettuna näkyvissä on vain valikkonappi ylhäällä; avoinna valikko
+   on alareunan päällä ja suljetaan napista tai Sulje-napista. */
+#actionMenu{position:fixed;z-index:14;left:8px;right:8px;bottom:max(8px,env(safe-area-inset-bottom));max-height:55vh;overflow:auto;overscroll-behavior:contain}
+#actionMenu[hidden]{display:none}
+#actionMenu h2{font-size:12px;margin:0 0 6px;color:#e8c879}
+.menu-buttons{display:flex;flex-wrap:wrap;gap:5px}
+#actionMenu button,#actionMenu .button-link{min-height:44px}
+#actionMenu [data-station][aria-pressed="true"]{background:#d9a83d;color:#182321;border-color:#e4c27a}
+@media(min-width:1000px){.menu-buttons{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}}
 </style>
 </head>
 <body>
@@ -35,29 +89,63 @@ button:active{background:#52664f;transform:scale(.98)}button.primary{background:
   <div id="vehicleStatus"></div>
   <div id="mapInfo"></div>
   <div id="error" role="alert"></div>
+  <div id="targetInfo">Napauta myyntikojua valitaksesi sen työmaakohteeksi.</div>
  </section>
- <button id="resetCamera">Keskitä</button>
+ <button id="menuButton" type="button" aria-expanded="false">☰ Toiminnot</button>
 </div>
-<div id="controls">
- <section class="group"><h2>Taikuri ja auto</h2><div class="buttons">
+<div id="rearControls">
+<div id="scissorControl" aria-label="Saksilavan joystick-ohjaus">
+  <span id="scissorModeLabel">NOSTO + PYÖRITYS</span>
+  <div id="scissorStick" class="joystick" role="application" aria-label="Saksilavan joystick: pystyliike ja pyöritys">
+    <span class="joystick-knob"></span>
+  </div>
+  <button id="scissorModeButton" type="button">VAIHDA KIPPIIN</button>
+</div>
+<div id="diggerLeftStick" class="joystick" role="application" aria-label="Kaivinkoneen vasen joystick: kääntö ja varsi">
+  <span class="joystick-label">KÄÄNTÖ / VARSI</span><span class="joystick-knob"></span>
+</div>
+<div id="diggerRightStick" class="joystick" role="application" aria-label="Kaivinkoneen oikea joystick: puomi ja kauha">
+  <span class="joystick-label">PUOMI / KAUHA</span><span class="joystick-knob"></span>
+</div>
+<div id="diggerExtensionStick" class="joystick" role="application" aria-label="Pieni jatkejoystick: oikealle pääpuomin jatke ulos, ylös toisen puomin jatke ulos; vasemmalle ja alas sisään">
+  <span class="joystick-knob"></span>
+</div>
+</div>
+<div id="frontControls" hidden aria-label="Etupään ohjaimet">
+<div id="driveStick" class="joystick" role="application" aria-label="Ajo: pystyliike eteen ja taakse, vaakaliike ohjaus">
+  <span class="joystick-label">AJO / OHJAUS</span><span class="joystick-knob"></span>
+</div>
+<div id="workStick" class="joystick" role="application" aria-label="Työ: pystyliike kuormain, vaakaliike teleskooppi">
+  <span class="joystick-label">PUOMI / TELESKOOPPI</span><span class="joystick-knob"></span>
+</div>
+</div>
+<div id="attachmentControl" hidden><input id="attachmentSlider" type="range" min="0" max="100" value="18" aria-label="Työkalun säätö"></div>
+<div id="dozerHeightControl" aria-label="Puskulevyn korkeuden säätö">
+  <span>LEVY</span><input id="dozerHeightSlider" type="range" min="0" max="100" value="20" aria-label="Puskulevy ylös ja alas"><span id="dozerHeightValue">KESKELLÄ</span>
+</div>
+<div id="diggerRototiltStick" class="joystick" role="application" aria-label="Keskimmäinen joystick: ajaminen tai rototiltin ohjaus">
+  <span class="joystick-label">AJO / ROTOTILTTI</span><span class="joystick-knob"></span>
+</div>
+<button id="centerModeButton" type="button">VAIHDA AJOON</button>
+<button id="dumpSoilButton" type="button" aria-label="Kippaa maa kauhasta, kauha on tyhjä">KIPPAÄ MAA</button>
+<div id="actionMenu" class="panel" hidden>
+ <h2>Toiminnot</h2>
+ <div class="menu-buttons">
   <button id="enterCar" class="primary">Taikuri autoon</button><button id="exitCar">Poistu autosta</button>
-  <button data-drive="forward">Aja eteen</button><button data-drive="reverse">Peruuta</button><button data-drive="left">Vasen</button><button data-drive="right">Oikea</button><button data-drive="brake">Jarru</button>
-  <button id="homeTarget">Näytä koti</button>
- </div></section>
- <section class="group"><h2>8×8-monitoimiajoneuvo</h2><div class="buttons">
-  <button data-action="forward">Eteen</button><button data-action="reverse">Taakse</button><button data-action="left">Vasen</button><button data-action="right">Oikea</button>
-  <button data-action="disconnect" class="primary">Irrota / kytke</button><button data-action="supports">Tukijalat</button>
-  <button data-action="loaderUp">Kuormain ylös</button><button data-action="loaderDown">Kuormain alas</button>
-  <button data-action="scoop">Kauha maa</button><button data-action="dig">Kaivuri kaivaa</button>
+  <button type="button" data-station="rear" aria-pressed="true">TAKAPÄÄ</button><button type="button" data-station="front" aria-pressed="false">ETUPÄÄ</button>
+  <button id="couplingButton" type="button" class="primary">IRROTA</button><button id="toolCycleButton" type="button" aria-label="Vaihda työlaite">TYÖLAITE: KAUHA</button>
+  <button data-action="supports">Tukijalat</button>
   <button data-action="liftUp">Nosta saksilava</button><button data-action="liftDown">Laske saksilava</button>
+  <button data-action="scoop">Kauha maa</button><button data-action="dig">Kaivuri kaivaa</button>
   <button data-action="dump">Maa lavalle</button><button data-action="stone">Lastaa kivi</button>
-  <a class="button-link" href="/ajoneuvo-hiekkalaatikko/">Avaa 8×8-ajoneuvon ohjaamo</a>
- </div></section>
- <section class="group"><h2>Torin työmaa</h2><div class="buttons">
+  <button id="homeTarget">Näytä koti</button>
   <button id="digGround" class="primary">Kaiva torin maata</button><button id="resetGround">Tasaa kaivanto</button>
   <button id="serviceStall">Huolla valittua kojua</button><button id="clearSelection">Poista valinta</button>
   <button id="resetMaterials">Palauta maa ja kivet</button>
- </div><div id="targetInfo" style="font-size:11px;color:#c5d0c4;margin-top:5px">Napauta myyntikojua valitaksesi sen työmaakohteeksi.</div></section>
+  <button id="resetCamera">Keskitä</button>
+  <a class="button-link" href="/ajoneuvo-hiekkalaatikko/">Avaa 8×8-ajoneuvon ohjaamo</a>
+  <button id="menuClose">Sulje</button>
+ </div>
 </div>
 <script src="./models/attachment-d08a.js"></script>
 <script src="./models/d16zb-magician-model.js"></script>
