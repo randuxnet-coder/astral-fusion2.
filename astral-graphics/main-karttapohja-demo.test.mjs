@@ -495,8 +495,10 @@ test("karttapohja-demo: taikuri — nosturin kääntyminen ohjaamosta (2026-12-1
   // mesheinään kääntyvän solmun alle — muuten ne sulautuisivat
   // värieriin eikä niitä voisi kääntää erikseen. (Kehityskierros
   // 1: samassa kutsussa myös karusellin pyörivä osa pois
-  // eristä — excludeCarousel.)
-  assert.match(source, /createKarttapohjaBatches\(\{ excludeCraneTop: true, excludeCarousel: true \}\)/, "yläosa pois värieristä");
+  // eristä — excludeCarousel. Kaivuri 2026-12-31: lisäksi
+  // excludedGroundRect piilottaa kirjaston maanpinnan kentän
+  // alueelta, jotta muokattava korkeuskenttä on maanpinta.)
+  assert.match(source, /createKarttapohjaBatches\(\{ excludeCraneTop: true, excludeCarousel: true(, excludedGroundRect: KAIVURI_KENTTA_RECT)? \}\)/, "yläosa pois värieristä");
   assert.match(source, /new Babylon\.TransformNode\("karttapohja-crane-top", scene\)/, "kääntyvä solmu on");
   assert.match(source, /craneTop\.position = new Babylon\.Vector3\(CRANE_PIVOT\.x, 0, CRANE_PIVOT\.z\)/, "solmu maston akselilla");
   assert.match(source, /mesh\.parent = craneTop;/, "yläosan meshit solmun alla");

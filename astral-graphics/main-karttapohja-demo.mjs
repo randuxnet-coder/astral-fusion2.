@@ -57,6 +57,9 @@ import { createAngelRenderer } from "./AngelCharacter01.mjs";
 import { REAPER_ID, stepReaperCharacter, createReaperRenderer } from "./Viikatemies01.mjs";
 import { cloneParts, moveWizard, sitPose, walkPose, idlePose, gripFingers, climbStep, climbPose, isOnCranePlatform, isCabDoorNear, wrapAngle, slewStep, craneDoorAt, isCraneAligned, craneTopPointAt, CRANE_HOOK, hookStep, hookLoadY, CAB_STICK_MAX_TILT_RAD, cabStickTilts, CRANE_LADDER, CRANE_PLATFORM, CRANE_CAB, CRANE_PIVOT, CLIMB_START_DISTANCE_M, CRANE_TROLLEY, craneTrolleyOffset, tramLocalToWorld, tramWorldYaw, saveTaikuri, loadTaikuri } from "./taikuri-logic01.mjs";
 import { TAIKURI30_ID, resolveInitialCharacterId, buildTaikuri30, spellMix, wandToHand, recenterWandDecorations, bowPose, bowAngle, victoryPose, ripaskaPose, gripFingers30, taikuri30Step, resolveWizardMove, collidesAt, saveTaikuri30, loadTaikuri30, saveLastCharacter, loadLastCharacter } from "./taikuri-3-0-logic01.mjs";
+import { createVehicle8x8Test01 } from "../board-source/board/liitutaulu/vehicle-8x8-test01.mjs";
+import { dugTerrainShade } from "./sandboxTerrainShade.mjs";
+import { KAIVURI_KENTTA_RECT, KAIVURI_KENTTA_STEP_M, KAIVURI_KENTTA_BASE_Y, KAIVURI_PARK, KAIVURI_ENTER_RADIUS_M, KAIVURI_SOIL_CAPACITY_FRONT_M3, KAIVURI_SOIL_BITE_MAX_M, KAIVURI_SOIL_MAX_DEPTH_FRONT_M, KAIVURI_SOIL_BITE_WIDTH_FRONT_M, KAIVURI_SOIL_BITE_RADIUS_X_M, KAIVURI_SOIL_BITE_RADIUS_Z_M, KAIVURI_SOIL_DUMP_ANGLE_FRONT_RAD, KAIVURI_SOIL_DUMP_MIN_M3, KAIVURI_DIG_BUTTON_RADIUS_M, KAIVURI_DIG_BUTTON_DEPTH_M, kenttaDimensions, sampleKenttaHeights, kenttaHeightAt, alterKenttaHeights, kenttaVertexShade, kaivuriCanEnter } from "../games/senatintori-kentta01.mjs";
 
 /** Tähtikipinä 3.0:n loitsuun: litteä 5-sakarainen tähti (billboard).
  *  Rakennetaan suoraan kolmioista (VertexData-viuhka keskipisteestä):
@@ -157,7 +160,7 @@ let drawerSwipe = null;
 try {
   const requestedBackend = new URLSearchParams(window.location.search).get("backend");
   const preferWebGPU = requestedBackend !== "webgl2";
-  const { world, batched, summary, craneTopIds, carouselIds } = createKarttapohjaBatches({ excludeCraneTop: true, excludeCarousel: true });
+  const { world, batched, summary, craneTopIds, carouselIds } = createKarttapohjaBatches({ excludeCraneTop: true, excludeCarousel: true, excludedGroundRect: KAIVURI_KENTTA_RECT });
   const framing = frameKarttapohjaStart(world);
   const chunkBounds = new Map(world.chunks().map((c) => [c.id, c.bounds]));
   const loading = world.loading();
@@ -1125,6 +1128,16 @@ try {
   // kirjaston estäjiä + portaiden sulkua (eivät portaille).
   let peli = loadPeli(window.localStorage) || createPeli();
   const peliPeopleColliders = [...wizardObstacles, SENATINTORI_PELI_PORTAAT_ESTE];
+  // Taikurin Kaivurin muokattava kenttä (2026-12-31): kentän tila
+  // luodaan alempana (roadsterin jälkeen); ennen sitä kenttää ei
+  // ole, joten korkeus on null. Funktio on nostettu, jotta sekä
+  // peliGroundYAt (ihmiset) että groundYAt (taikuri) voivat
+  // käyttää sitä viimeisenä vaihtoehtonaan.
+  let kaivuriKentta = null;
+  function kenttaGroundYAt(x, z) {
+    if (!kaivuriKentta) return null;
+    return kenttaHeightAt(kaivuriKentta.heights, kaivuriKentta.dims, KAIVURI_KENTTA_RECT, x, z);
+  }
   // Ihmisten maan korkeus: ratikkalaiturit 0,28 m, muualla 0,06 m.
   // Portaita ei ole (käytävä on suljettu), eikä nosturin tasannetta
   // (sinne ei ole kävelyreittiä maasta).
@@ -1133,7 +1146,7 @@ try {
       const p = stop.platform;
       if (x >= p.x0 && x <= p.x1 && z >= p.z0 && z <= p.z1) return p.y;
     }
-    return WIZARD_GROUND_Y;
+    return kenttaGroundYAt(x, z) ?? WIZARD_GROUND_Y;
   }
   // Seikka-pelin äänet (kehityskierros 1): syntetisoidut WebAudio-
   // äänet, ei tiedostoja. AudioContext luodaan vasta ensimmäisestä
@@ -1212,7 +1225,8 @@ try {
   let emotesUsed = saved30?.emotes || 0;
   let lastSave30 = 0;
   let lastSaveV1 = 0;
-  // Tila: mode 'walk' | 'ride' | 'climb'; ride: tramKey + seat (vaunun paikallinen
+  // Tila: mode 'walk' | 'drive' | 'kaivuri' | 'ride' | 'climb' |
+  // 'cab' | 'fly'; ride: tramKey + seat (vaunun paikallinen
   // istuin [x, z], lattia TRAM_FLOOR_Y); climb: y = jalkojen korkeus tikkailla,
   // onPlatform = taikuri seisoo nosturin tasanteella (y 40,25 m).
   // 3.0:n lisäkentät: y = hypyn korkeus maan yläpuolella, vy, airborne, action.
@@ -1221,6 +1235,377 @@ try {
   let roadsterState = { ...ROADSTER_START, speed: 0 };
   let vehicleExitRequested = false;
   const vehicleActionBtn = document.querySelector("#vehicleActionBtn");
+
+  // --- Taikurin Kaivuri pelissä (2026-12-31, Mika: "Raksa oli
+  // testi alusta kaivinkoneelle, joka on tarkoitus tulla peliin
+  // taikurin ohjattavaksi ajoneuvoksi auton ja torninosturin
+  // rinnalle") ---
+  // Koko kenttä on muokattavaa maata (EI laikkua): korkeuskenttä
+  // kattaa aukion avoimen maan (x -115..115, z -94..48, 1 m
+  // ruudukko, 33 033 kärkeä). Korkeudet on alustettu kirjaston
+  // maan korkeuksista (games/senatintori-kentta01.mjs), ja
+  // kirjaston maanpinta on piilotettu kentän alueelta
+  // (excludedGroundRect yllä), jotta korkeuskenttä ON maanpinta
+  // eikä z-taistele. Kaivu on sallittu kaikkialla kentällä —
+  // myös rakennusten, radan, kojujen ja portaiden alta (Mika
+  // 2026-12-31 18:11; painovoima/romahdus on myöhempi vaihe).
+  // Takapään 5 joystickia EIVÄT kuulu tähän työhön — ne ovat
+  // seuraava askel (Raksassa ne on jo portattu, pelisivulle ne
+  // tuodaan erikseen). Torninosturin ohjaus on koskematon.
+  const kaivuriKenttaDims = kenttaDimensions();
+  const kaivuriSampled = sampleKenttaHeights(world);
+  kaivuriKentta = {
+    heights: kaivuriSampled.heights,
+    heightsOriginal: kaivuriSampled.heights.slice(),
+    dims: kaivuriSampled.dims,
+    dirty: false,
+    mesh: null,
+    positions: null,
+    normals: null,
+    indices: null,
+    colors: null,
+    vertexGrid: null,
+  };
+  {
+    const dims = kaivuriKenttaDims;
+    const mesh = Babylon.MeshBuilder.CreateGround("taikurin-kaivuri-kentta", {
+      width: dims.width, height: dims.height,
+      subdivisionsX: dims.nx - 1, subdivisionsY: dims.nz - 1, updatable: true,
+    }, scene);
+    mesh.position.set(dims.cx, KAIVURI_KENTTA_BASE_Y, dims.cz);
+    mesh.isPickable = false;
+    mesh.metadata = { astral: { kaivuriKentta: true } };
+    const positions = mesh.getVerticesData(Babylon.VertexBuffer.PositionKind);
+    const normals = mesh.getVerticesData(Babylon.VertexBuffer.NormalKind);
+    const indices = mesh.getIndices();
+    const uvs = mesh.getVerticesData(Babylon.VertexBuffer.UVKind);
+    const vertexCount = positions.length / 3;
+    const vertexGrid = new Int32Array(vertexCount);
+    for (let vi = 0; vi < vertexCount; vi++) {
+      const lx = positions[vi * 3];
+      const lz = positions[vi * 3 + 2];
+      const ix = Math.round((lx + dims.width / 2) / KAIVURI_KENTTA_STEP_M);
+      const iz = Math.round((lz + dims.height / 2) / KAIVURI_KENTTA_STEP_M);
+      const gi = Math.max(0, Math.min(dims.nz - 1, iz)) * dims.nx + Math.max(0, Math.min(dims.nx - 1, ix));
+      vertexGrid[vi] = gi;
+      positions[vi * 3 + 1] = kaivuriKentta.heights[gi];
+      // Mukula-kuvio (sama kuin terrain-lajilla): yksi laatta
+      // 4 m, UVt maailmakoordinaateista — aukio säilyttää
+      // mukulakivi-ilmeensä, vaikka maanpinta on nyt kenttä.
+      if (uvs) {
+        uvs[vi * 2] = (lx + dims.cx) / 4;
+        uvs[vi * 2 + 1] = (lz + dims.cz) / 4;
+      }
+    }
+    const cobbleSpec = SENATINTORI_TEXTURE_TILES.cobble;
+    const cobbleTex = new Babylon.DynamicTexture("kaivuri-kentta-tex-cobble",
+      { width: cobbleSpec.width, height: cobbleSpec.height }, scene, false);
+    drawCobbleTexture(cobbleTex.getContext(), {});
+    cobbleTex.update();
+    if (Babylon.Texture?.WRAP_ADDRESSMODE !== undefined) {
+      cobbleTex.wrapU = Babylon.Texture.WRAP_ADDRESSMODE;
+      cobbleTex.wrapV = Babylon.Texture.WRAP_ADDRESSMODE;
+    }
+    const kenttaMaterial = new Babylon.StandardMaterial("kaivuri-kentta-mat", scene);
+    kenttaMaterial.diffuseColor = new Babylon.Color3(1, 1, 1);
+    kenttaMaterial.diffuseTexture = cobbleTex;
+    kenttaMaterial.specularColor = new Babylon.Color3(0.02, 0.02, 0.02);
+    mesh.material = kenttaMaterial;
+    const colors = new Float32Array(vertexCount * 4);
+    colors.fill(1);
+    mesh.setVerticesData(Babylon.VertexBuffer.ColorKind, colors, true);
+    mesh.useVertexColors = true;
+    kaivuriKentta.mesh = mesh;
+    kaivuriKentta.positions = positions;
+    kaivuriKentta.normals = normals;
+    kaivuriKentta.indices = indices;
+    kaivuriKentta.colors = colors;
+    kaivuriKentta.vertexGrid = vertexGrid;
+    if (uvs) mesh.updateVerticesData(Babylon.VertexBuffer.UVKind, uvs);
+  }
+  function flushKaivuriKentta() {
+    if (!kaivuriKentta || !kaivuriKentta.dirty) return;
+    const k = kaivuriKentta;
+    for (let vi = 0; vi < k.vertexGrid.length; vi++) {
+      const gi = k.vertexGrid[vi];
+      k.positions[vi * 3 + 1] = k.heights[gi];
+      const shade = kenttaVertexShade(k.heightsOriginal[gi], k.heights[gi]);
+      k.colors[vi * 4] = shade;
+      k.colors[vi * 4 + 1] = shade;
+      k.colors[vi * 4 + 2] = shade;
+      k.colors[vi * 4 + 3] = 1;
+    }
+    k.mesh.updateVerticesData(Babylon.VertexBuffer.PositionKind, k.positions);
+    Babylon.VertexData.ComputeNormals(k.positions, k.indices, k.normals);
+    k.mesh.updateVerticesData(Babylon.VertexBuffer.NormalKind, k.normals);
+    k.mesh.updateVerticesData(Babylon.VertexBuffer.ColorKind, k.colors);
+    k.mesh.refreshBoundingInfo();
+    k.dirty = false;
+  }
+  function alterKaivuriKentta(x, z, radiusX, delta, radiusZ = radiusX) {
+    if (!kaivuriKentta) return false;
+    const changed = alterKenttaHeights(kaivuriKentta.heights, kaivuriKentta.dims,
+      KAIVURI_KENTTA_RECT, x, z, radiusX, delta, radiusZ);
+    if (changed) kaivuriKentta.dirty = true;
+    return changed;
+  }
+  // Alkuperäiset normaalit + värit paikoilleen.
+  kaivuriKentta.dirty = true;
+  flushKaivuriKentta();
+
+  // Kone: sama jaettu moduuli kuin Raksassa, pysäköity
+  // aukion eteläosaan (-60, 28), keula pohjoiseen (yaw π).
+  // Työmaatarvikkeet (multa/kivikasa/lava) EIVÄT tule peliin:
+  // ne ovat kiinteissä maailmakoordinaateissa (9,-3)/(9,3)/
+  // (1,8) torin keskellä eivätkä seuraa konetta — hiekkalaatikko
+  // käyttää samaa valintaa (includeWorksiteProps: false).
+  const kaivuri = createVehicle8x8Test01(Babylon, scene, {
+    position: { x: KAIVURI_PARK.x, z: KAIVURI_PARK.z },
+    includeWorksiteProps: false,
+  });
+  kaivuri.root.rotation.y = KAIVURI_PARK.yaw;
+  kaivuri.root.position.y = kenttaHeightAt(kaivuriKentta.heights, kaivuriKentta.dims,
+    KAIVURI_KENTTA_RECT, KAIVURI_PARK.x, KAIVURI_PARK.z) ?? KAIVURI_KENTTA_BASE_Y;
+  const kaivuriCabNode = scene.getNodeByName("rotating-operator-cab");
+  const kaivuriSoilMaterial = new Babylon.StandardMaterial("kaivuri-maa", scene);
+  kaivuriSoilMaterial.diffuseColor = new Babylon.Color3(0.38, 0.29, 0.19);
+  kaivuriSoilMaterial.specularColor = new Babylon.Color3(0.025, 0.025, 0.025);
+  const kaivuriSoilLoads = { front: 0 };
+  let kaivuriSoilPayload = null;
+  let kaivuriSoilLastTip = null;
+  let kaivuriSoilDigPass = null;
+  let kaivuriExitRequested = false;
+  const kaivuriActionBtn = document.querySelector("#kaivuriActionBtn");
+  const kaivuriControlsEl = document.querySelector("#kaivuriControls");
+  const kaivuriDumpBtn = document.querySelector("#kaivuriDumpBtn");
+  const kaivuriDigBtn = document.querySelector("#kaivuriDigBtn");
+  let kaivuriDumpButtonState = "";
+  function kaivuriSeatPosition() {
+    if (!kaivuriCabNode) return { x: kaivuri.root.position.x, y: kaivuri.root.position.y + 1.9, z: kaivuri.root.position.z };
+    const p = kaivuriCabNode.getAbsolutePosition();
+    return { x: p.x, y: p.y, z: p.z };
+  }
+  function kaivuriExitPosition() {
+    const yaw = kaivuri.root.rotation.y;
+    const rx = Math.cos(yaw), rz = -Math.sin(yaw);
+    const x = kaivuri.root.position.x + rx * 3.5;
+    const z = kaivuri.root.position.z + rz * 3.5;
+    return { x, z, y: kenttaGroundYAt(x, z) ?? KAIVURI_KENTTA_BASE_Y };
+  }
+  function kaivuriCanEnterNow() {
+    return kaivuriCanEnter(
+      { x: kaivuri.root.position.x, z: kaivuri.root.position.z }, wiz, KAIVURI_ENTER_RADIUS_M);
+  }
+  function refreshKaivuriDumpButton() {
+    if (!kaivuriDumpBtn) return;
+    const amount = kaivuriSoilLoads.front;
+    const label = amount > KAIVURI_SOIL_DUMP_MIN_M3
+      ? "KIPPAÄ MAA (" + amount.toFixed(1).replace(".", ",") + ")"
+      : "KIPPAÄ MAA";
+    const state = label + "|" + (amount <= KAIVURI_SOIL_DUMP_MIN_M3);
+    if (state === kaivuriDumpButtonState) return;
+    kaivuriDumpButtonState = state;
+    kaivuriDumpBtn.textContent = label;
+    kaivuriDumpBtn.disabled = amount <= KAIVURI_SOIL_DUMP_MIN_M3;
+    kaivuriDumpBtn.setAttribute("aria-label", amount > KAIVURI_SOIL_DUMP_MIN_M3
+      ? "Kippaa maa kauhasta, kuormaa " + amount.toFixed(1).replace(".", ",")
+      : "Kippaa maa kauhasta, kauha on tyhjä");
+  }
+  function updateKaivuriSoilPayload() {
+    const tool = kaivuri.getWorkToolNode("front");
+    if (!tool) return;
+    if (!kaivuriSoilPayload || kaivuriSoilPayload.parent !== tool) {
+      if (kaivuriSoilPayload) kaivuriSoilPayload.dispose();
+      kaivuriSoilPayload = Babylon.MeshBuilder.CreateSphere("kaivuri-maa-kauhassa",
+        { diameter: 0.72, segments: 10 }, scene);
+      kaivuriSoilPayload.parent = tool;
+      kaivuriSoilPayload.position.set(0, -0.34, 0.34);
+      kaivuriSoilPayload.material = kaivuriSoilMaterial;
+    }
+    const amount = kaivuriSoilLoads.front;
+    kaivuriSoilPayload.setEnabled(amount > KAIVURI_SOIL_DUMP_MIN_M3);
+    const fill = Math.max(0, Math.min(1, amount / KAIVURI_SOIL_CAPACITY_FRONT_M3));
+    kaivuriSoilPayload.scaling.set(0.45 + fill * 2.35, 0.20 + fill * 0.95, 0.38 + fill * 1.35);
+    kaivuriSoilPayload.position.set(0, -0.43 + fill * 0.20, 0.34);
+    refreshKaivuriDumpButton();
+  }
+  function depositKaivuriSoil() {
+    const amount = kaivuriSoilLoads.front;
+    if (amount <= KAIVURI_SOIL_DUMP_MIN_M3) return;
+    const tool = kaivuri.getWorkToolNode("front");
+    if (!tool) return;
+    const forward = tool.getDirection(new Babylon.Vector3(0, 0, 1)).normalize();
+    const down = tool.getDirection(new Babylon.Vector3(0, -1, 0)).normalize();
+    const point = tool.getAbsolutePosition().add(forward.scale(0.62)).add(down.scale(0.24));
+    // Pelisivulla ei ole lavoja — aina kasa kentälle.
+    const mound = Babylon.MeshBuilder.CreateSphere("kaivuri-kipattu-maa",
+      { diameter: 1, segments: 12 }, scene);
+    const surface = kenttaHeightAt(kaivuriKentta.heights, kaivuriKentta.dims,
+      KAIVURI_KENTTA_RECT, point.x, point.z) ?? KAIVURI_KENTTA_BASE_Y;
+    mound.position.set(point.x, Math.max(0.05, surface + 0.18), point.z);
+    const volumeScale = Math.cbrt(Math.max(0.08, amount));
+    mound.scaling.set(0.62 + volumeScale * 0.34, 0.24 + volumeScale * 0.22, 0.62 + volumeScale * 0.34);
+    mound.material = kaivuriSoilMaterial;
+    kaivuriSoilLoads.front = 0;
+    kaivuriSoilDigPass = null;
+    updateKaivuriSoilPayload();
+  }
+  function kaivuriDigAtBucket() {
+    const tool = kaivuri.getWorkToolNode("front");
+    if (!tool) return;
+    const forward = tool.getDirection(new Babylon.Vector3(0, 0, 1)).normalize();
+    const down = tool.getDirection(new Babylon.Vector3(0, -1, 0)).normalize();
+    const tip = tool.getAbsolutePosition().add(forward.scale(0.58)).add(down.scale(0.34));
+    alterKaivuriKentta(tip.x, tip.z, KAIVURI_DIG_BUTTON_RADIUS_M, -KAIVURI_DIG_BUTTON_DEPTH_M);
+    flushKaivuriKentta();
+    // Kaivettu maa täyttää etukauhan — sama kaava kuin kauhan
+    // leikkaus (bite × leveys × 8,0; Raksan kippauskorjaus).
+    const removedVolume = KAIVURI_DIG_BUTTON_DEPTH_M * KAIVURI_SOIL_BITE_WIDTH_FRONT_M * 1.0;
+    kaivuriSoilLoads.front = Math.min(KAIVURI_SOIL_CAPACITY_FRONT_M3,
+      kaivuriSoilLoads.front + removedVolume * 8.0);
+    updateKaivuriSoilPayload();
+  }
+  // Etutyötikku (PUOMI/TELESKOOPPI) Raksasta sellaisenaan:
+  // kosketusjoystick, nuppi seuraa sormea, onMove (x, y, dt)
+  // joka ruudulla. Pystyakseli on KÄÄNNETTY hiekkalaatikkoon
+  // nähden (moveLoader(y*dt)): ylös-veto nostaa puomin.
+  function attachKaivuriJoystick(id, onMove, knobTravel = 34, onRelease = null) {
+    const pad = document.querySelector("#" + id);
+    if (!pad) return;
+    const knob = pad.querySelector(".joystick-knob");
+    let activePointer = null, axis = { x: 0, y: 0 }, frameId = null, lastFrame = 0;
+    const update = (event) => {
+      const rect = pad.getBoundingClientRect();
+      const radius = Math.min(rect.width, rect.height) * 0.34;
+      const x = Math.max(-1, Math.min(1, (event.clientX - (rect.left + rect.width / 2)) / radius));
+      const y = Math.max(-1, Math.min(1, (event.clientY - (rect.top + rect.height / 2)) / radius));
+      axis = { x, y };
+      if (knob) knob.style.transform = "translate(" + (x * knobTravel) + "px," + (y * knobTravel) + "px)";
+    };
+    const tick = (time) => {
+      if (activePointer === null) return;
+      const dt = lastFrame ? Math.min((time - lastFrame) / 1000, 0.05) : 0;
+      lastFrame = time;
+      if (dt > 0 && !kaivuri.state.toolSwitching) onMove(axis.x, axis.y, dt);
+      frameId = requestAnimationFrame(tick);
+    };
+    pad.addEventListener("pointerdown", (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      if (activePointer !== null) return;
+      activePointer = event.pointerId;
+      pad.setPointerCapture(activePointer);
+      kaivuri.setFrontSupports(true);
+      update(event);
+      lastFrame = 0;
+      if (frameId !== null) cancelAnimationFrame(frameId);
+      frameId = requestAnimationFrame(tick);
+    });
+    pad.addEventListener("pointermove", (event) => {
+      event.stopPropagation();
+      if (event.pointerId === activePointer) update(event);
+    });
+    const release = (event) => {
+      event.stopPropagation();
+      if (event.pointerId !== activePointer) return;
+      activePointer = null;
+      axis = { x: 0, y: 0 };
+      lastFrame = 0;
+      if (frameId !== null) cancelAnimationFrame(frameId);
+      frameId = null;
+      if (knob) knob.style.transform = "translate(0,0)";
+      onRelease?.();
+    };
+    pad.addEventListener("pointerup", release);
+    pad.addEventListener("pointercancel", release);
+    pad.addEventListener("lostpointercapture", release);
+  }
+  attachKaivuriJoystick("kaivuriWorkStick", (x, y, dt) => {
+    kaivuri.moveLoader(y * dt);
+    kaivuri.extendLoader(x * 1.15 * dt);
+  }, 34);
+  if (kaivuriDumpBtn) {
+    kaivuriDumpBtn.addEventListener("click", () => { depositKaivuriSoil(); });
+    refreshKaivuriDumpButton();
+  }
+  if (kaivuriDigBtn) kaivuriDigBtn.addEventListener("click", () => { kaivuriDigAtBucket(); });
+  function toggleKaivuri() {
+    // Roadsterin malli, mutta koneella ei ole momenttia
+    // (driveControl liikkuu vain tikun ollessa kiinni), joten
+    // poistuminen on heti — ei "Jarrutetaan…"-odotusta.
+    if (wiz.mode === "kaivuri") {
+      const out = kaivuriExitPosition();
+      wiz.mode = "walk";
+      wiz.x = out.x; wiz.z = out.z; wiz.y = out.y;
+      wiz.yaw = kaivuri.root.rotation.y;
+      wiz.moving = false; wiz.airborne = false;
+      wizardSnapTarget = true;
+      runtime.camera.radius = WIZARD_FOLLOW_RADIUS_WALK;
+      cameraFollowTargetRadius = WIZARD_FOLLOW_RADIUS_WALK;
+      updateWizardButtons();
+      return;
+    }
+    if (!kaivuriCanEnterNow()) return;
+    kaivuriExitRequested = false;
+    setWalkTarget(null);
+    wiz.mode = "kaivuri";
+    const seat = kaivuriSeatPosition();
+    wiz.x = seat.x; wiz.z = seat.z; wiz.y = seat.y; wiz.yaw = kaivuri.root.rotation.y;
+    wiz.moving = false; wiz.airborne = false; flightVerticalInput = 0;
+    followWizard = true; wizardSnapTarget = true;
+    runtime.camera.radius = 14; cameraFollowTargetRadius = 14;
+    updateWizardButtons();
+  }
+  if (kaivuriActionBtn) kaivuriActionBtn.addEventListener("click", toggleKaivuri);
+  // Etukauhan leikkaus joka ruudulla (hiekkalaatikko / Raksa):
+  // kauhan kärki koskettaa kenttää -> maa madaltuu ja kuorma
+  // kasvaa; kallistus yli 0,34 rad kippaa. Vain etukauha —
+  // takapään ohjaimet eivät kuulu tähän työhön.
+  function kaivuriBucketCut(dt) {
+    if (kaivuri.state.toolSwitching) return;
+    const tool = kaivuri.getWorkToolNode("front");
+    if (!tool) return;
+    const type = kaivuri.getWorkToolInfo("front")?.tool;
+    if (type !== "frontBucket") return;
+    updateKaivuriSoilPayload();
+    const forward = tool.getDirection(new Babylon.Vector3(0, 0, 1)).normalize();
+    const down = tool.getDirection(new Babylon.Vector3(0, -1, 0)).normalize();
+    const tip = tool.getAbsolutePosition().add(forward.scale(0.58)).add(down.scale(0.34));
+    const surface = kenttaHeightAt(kaivuriKentta.heights, kaivuriKentta.dims,
+      KAIVURI_KENTTA_RECT, tip.x, tip.z);
+    if (surface === null) return;
+    const travel = kaivuriSoilLastTip
+      ? Math.min(0.24, Babylon.Vector3.Distance(tip, kaivuriSoilLastTip)) : 0;
+    kaivuriSoilLastTip = tip.clone();
+    let pass = kaivuriSoilDigPass;
+    const bucketDepth = KAIVURI_SOIL_MAX_DEPTH_FRONT_M;
+    if (pass && tip.y > pass.entryY + 0.38) {
+      kaivuriSoilDigPass = null;
+      pass = null;
+    }
+    const touching = tip.y <= surface + 0.10 && tip.y >= surface - bucketDepth - 0.04;
+    if (!pass && touching && kaivuriSoilLoads.front < KAIVURI_SOIL_CAPACITY_FRONT_M3) {
+      pass = { entryY: surface, cutDepth: 0, maxDepth: bucketDepth };
+      kaivuriSoilDigPass = pass;
+    }
+    if (pass && travel > 0.002 && touching && kaivuriSoilLoads.front < KAIVURI_SOIL_CAPACITY_FRONT_M3) {
+      const bite = Math.min(pass.maxDepth - pass.cutDepth, travel * 0.72, KAIVURI_SOIL_BITE_MAX_M);
+      if (bite > 0.001 && alterKaivuriKentta(tip.x, tip.z,
+        KAIVURI_SOIL_BITE_RADIUS_X_M, -bite, KAIVURI_SOIL_BITE_RADIUS_Z_M)) {
+        const removedVolume = bite * KAIVURI_SOIL_BITE_WIDTH_FRONT_M * 1.0;
+        pass.cutDepth += bite;
+        kaivuriSoilLoads.front = Math.min(KAIVURI_SOIL_CAPACITY_FRONT_M3,
+          kaivuriSoilLoads.front + removedVolume * 8.0);
+        updateKaivuriSoilPayload();
+      }
+    }
+    const bucketDumpAngle = Math.max(0, kaivuri.state.bucketAngle);
+    if (bucketDumpAngle > KAIVURI_SOIL_DUMP_ANGLE_FRONT_RAD
+      && kaivuriSoilLoads.front > KAIVURI_SOIL_DUMP_MIN_M3) {
+      depositKaivuriSoil();
+    }
+    flushKaivuriKentta();
+  }
   wizardRenderer = character === REAPER_ID ? reaperRenderer : (character === TAIKURI30_ID ? wizardRenderer30 : wizardRendererV1);
   if (wizardRendererV1) {
     wizardRendererV1.root.setEnabled(character === "taikuri" && !hideWizardsForGhostTest);
@@ -1431,7 +1816,9 @@ try {
     // tukimuurin läpi mallintamattomaan kellariin.
     const kirkkoY = kirkkoGroundY(x, z);
     if (kirkkoY !== null) return kirkkoY;
-    return WIZARD_GROUND_Y;
+    // Muokattava kenttä (Kaivuri): taikuri seuraa kaivettua
+    // maata — kuopan pohjalle vajotaan, ei leijuta 0,06 m:ssä.
+    return kenttaGroundYAt(x, z) ?? WIZARD_GROUND_Y;
   }
   // Lähin istuin ovea (doorX) lähimpänä, samalla sivulla (side ±1).
   function nearestSeat(tram, doorX, side) {
@@ -1642,16 +2029,17 @@ try {
     const board = boardableTram();
     const climb = climbableLadder();
     const cab = cabEnterable();
+    const kaivuriNear = kaivuriCanEnterNow();
     const slewBack = wiz.mode === "cab" && !isCraneAligned(craneSlew);
     const cameraLabel = freeCameraTest
       ? ` · vapaa kamera (korkeus ${runtime.camera.position.y.toFixed(1)} m)`
       : ` · säde ${runtime.camera.radius.toFixed(1)} m`;
-    return `${at}${board ? " · nouse ratikkaan!" : ""}${climb ? " · kiipeä nosturiin!" : ""}${cab ? " · mene ohjaamoon!" : ""}${slewBack ? " · käännä ohjaamo takaisin ennen poistumista!" : ""}${waveT >= 0 ? " · heiluttaa" : ""}${(character === TAIKURI30_ID || character === REAPER_ID) ? `${wiz.action ? ` · ${wiz.action.kind === "hoodRat" ? "huppu ja rotta" : (wiz.action.kind === "scythe" ? "viikate" : wiz.action.kind)}` : ""}${wiz.airborne && wiz.mode !== "fly" ? " · hyppy" : ""}` : ""}${cameraLabel} · z ${wiz.z.toFixed(0)}`;
+    return `${at}${board ? " · nouse ratikkaan!" : ""}${climb ? " · kiipeä nosturiin!" : ""}${cab ? " · mene ohjaamoon!" : ""}${kaivuriNear ? " · nouse kaivuriin!" : ""}${slewBack ? " · käännä ohjaamo takaisin ennen poistumista!" : ""}${waveT >= 0 ? " · heiluttaa" : ""}${(character === TAIKURI30_ID || character === REAPER_ID) ? `${wiz.action ? ` · ${wiz.action.kind === "hoodRat" ? "huppu ja rotta" : (wiz.action.kind === "scythe" ? "viikate" : wiz.action.kind)}` : ""}${wiz.airborne && wiz.mode !== "fly" ? " · hyppy" : ""}` : ""}${cameraLabel} · z ${wiz.z.toFixed(0)}`;
   }
   function updateWizardButtons() {
     const controls = document.querySelector("#controls");
     if (controls) {
-      if (wiz.mode === "drive") controls.dataset.driving = "true";
+      if (wiz.mode === "drive" || wiz.mode === "kaivuri") controls.dataset.driving = "true";
       else delete controls.dataset.driving;
     }
     if (vehicleActionBtn) {
@@ -1662,6 +2050,18 @@ try {
         ? (vehicleExitRequested ? "Jarrutetaan…" : (Math.abs(roadsterState.speed) > 0.25 ? "Pysähdy ja poistu" : "Poistu autosta"))
         : "Nouse autoon";
       vehicleActionBtn.setAttribute("aria-label", vehicleActionBtn.textContent);
+    }
+    // Kaivuri: oma nousu/poistumisnappi (roadsterin malli) +
+    // koneen ohjaimet (työtikku, kippaus, kaivu) vain koneessa.
+    if (kaivuriActionBtn) {
+      const canEnter = kaivuriCanEnterNow();
+      const show = wiz.mode === "kaivuri" || canEnter;
+      kaivuriActionBtn.style.display = show ? "" : "none";
+      kaivuriActionBtn.textContent = wiz.mode === "kaivuri" ? "Poistu kaivurista" : "Nouse kaivuriin";
+      kaivuriActionBtn.setAttribute("aria-label", kaivuriActionBtn.textContent);
+    }
+    if (kaivuriControlsEl) {
+      kaivuriControlsEl.style.display = wiz.mode === "kaivuri" ? "" : "none";
     }
     const boardBtn = document.querySelector("#wizardBoardBtn");
     const alightBtn = document.querySelector("#wizardAlightBtn");
@@ -2397,6 +2797,25 @@ try {
         cameraFollowTargetRadius = WIZARD_FOLLOW_RADIUS_WALK;
       }
     }
+    // Taikurin Kaivuri (2026-12-31): ajotikku (taikurin joystick)
+    // ajaa konetta, ei taikuria — roadsterin malli. Etutyötikku
+    // on oma joystickinsa (kaivuriWorkStick); kaivu joka ruudulla.
+    if (wiz.mode === "kaivuri") {
+      const axes = wizardWalkControl.readAxes();
+      if (Math.abs(axes.x) > 0.08 || Math.abs(axes.y) > 0.08) {
+        kaivuri.setFrontSupports(false);
+        if (kaivuri.state.connected) kaivuri.setRearSupports(false);
+      }
+      kaivuri.driveControl(axes.y, axes.x, dt);
+      // Kone seuraa kaivettua maata: kuopan pohjalle vajotaan,
+      // eikä kone leiju kaivetun kohdan päällä.
+      const ky = kenttaHeightAt(kaivuriKentta.heights, kaivuriKentta.dims,
+        KAIVURI_KENTTA_RECT, kaivuri.root.position.x, kaivuri.root.position.z);
+      if (ky !== null) kaivuri.root.position.y = ky;
+      const seat = kaivuriSeatPosition();
+      wiz.x = seat.x; wiz.z = seat.z; wiz.y = seat.y; wiz.yaw = kaivuri.root.rotation.y;
+      kaivuriBucketCut(dt);
+    }
     if (wiz.mode === "drive") {
       const passengerSeat = roadster.passengerSeatPosition();
       reaperPassengerRenderer.root.position = new Babylon.Vector3(passengerSeat.x, passengerSeat.y, passengerSeat.z);
@@ -2744,6 +3163,10 @@ try {
         const seat = roadster.seatPosition();
         reaperRenderer.root.position.set(seat.x, seat.y - 0.43, seat.z);
         reaperRenderer.root.rotation.y = roadsterState.yaw;
+      } else if (wiz.mode === "kaivuri") {
+        const seat = kaivuriSeatPosition();
+        reaperRenderer.root.position.set(seat.x, seat.y - 0.43, seat.z);
+        reaperRenderer.root.rotation.y = kaivuri.root.rotation.y;
       } else if (wiz.mode === "ride") {
         const tram = trams.find((t) => t.key === wiz.tramKey);
         if (tram) {
@@ -2843,6 +3266,13 @@ try {
         wizardRenderer.root.position = new Babylon.Vector3(seat.x, seat.y, seat.z);
         wizardRenderer.root.rotation = new Babylon.Vector3(0, roadsterState.yaw, 0);
         if (spark30) { spark30.setEnabled(false); sparkLight30.intensity = 0; }
+      } else if (wiz.mode === "kaivuri") {
+        // Taikuri ohjaamossa (kaivuri): hahmo istuu koneen
+        // ohjaamossa, ei kävele sen vieressä.
+        const seat = kaivuriSeatPosition();
+        wizardRenderer.root.position = new Babylon.Vector3(seat.x, seat.y, seat.z);
+        wizardRenderer.root.rotation = new Babylon.Vector3(0, kaivuri.root.rotation.y, 0);
+        if (spark30) { spark30.setEnabled(false); sparkLight30.intensity = 0; }
       } else if (wiz.mode === "ride") {
         // Kyydissä loitsun kipinä sammuu (toiminto jatkuu vasta
         // poistuttaessa, sauva on selässä istuessa).
@@ -2927,6 +3357,13 @@ try {
     }
     if (wiz.mode === "drive") {
       runtime.camera.alpha = roadsterState.yaw - Math.PI / 2;
+      runtime.camera.beta = 1.12;
+      runtime.camera.radius = Math.max(12, Math.min(16, runtime.camera.radius || 14));
+      cameraFollowTargetRadius = 14;
+    }
+    // Kaivuri: kamera seuraa koneen keulaa kuten autoa.
+    if (wiz.mode === "kaivuri") {
+      runtime.camera.alpha = kaivuri.root.rotation.y - Math.PI / 2;
       runtime.camera.beta = 1.12;
       runtime.camera.radius = Math.max(12, Math.min(16, runtime.camera.radius || 14));
       cameraFollowTargetRadius = 14;

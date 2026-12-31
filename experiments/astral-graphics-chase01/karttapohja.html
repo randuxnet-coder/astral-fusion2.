@@ -139,6 +139,18 @@
     #controls[data-driving="true"] .ctrl-box{display:none!important}
     #vehicleActionBtn{pointer-events:auto;min-width:44px;min-height:48px;max-width:52vw;padding:12px 18px;border:1px solid #fff5;border-radius:999px;background:#e7bd6b;color:#101b29;font:600 14px system-ui,sans-serif;box-shadow:0 3px 12px #0008;white-space:normal}
     #vehicleActionBtn:active{transform:scale(.96)}
+    /* Kaivurin ohjaimet (2026-12-31): näkyvät vain koneessa
+       ollessa (demo ohjaa displaya). Työtikku oikealla kuten
+       Raksassa; Kaiva + KIPPAÄ MAA sen yläpuolella. Ajotilassa
+       valikko on piilossa, joten oikea reuna on vapaa. */
+    #kaivuriActionBtn{pointer-events:auto;min-width:44px;min-height:48px;max-width:52vw;padding:12px 18px;border:1px solid #fff5;border-radius:999px;background:#e7bd6b;color:#101b29;font:600 14px system-ui,sans-serif;box-shadow:0 3px 12px #0008;white-space:normal}
+    #kaivuriActionBtn:active{transform:scale(.96)}
+    #kaivuriControls{position:absolute;right:14px;bottom:8px;display:flex;flex-direction:column;align-items:flex-end;gap:8px;pointer-events:none}
+    #kaivuriControls button{pointer-events:auto;min-width:44px;min-height:44px;padding:10px 16px;border:1px solid #fff5;border-radius:999px;background:#e7bd6b;color:#101b29;font:600 14px system-ui,sans-serif;box-shadow:0 3px 12px #0008;white-space:normal}
+    #kaivuriControls button:active{transform:scale(.96)}
+    #kaivuriControls button:disabled{opacity:.45}
+    #kaivuriWorkStick{pointer-events:auto;width:112px;height:112px;border-radius:50%;border:2px solid #ffffff55;background:#ffffff14;position:relative;touch-action:none}
+    .joystick-knob{position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px 0 0 -24px;border-radius:50%;background:#e7bd6b;border:2px solid #fff3;box-shadow:0 2px 10px #0008}
     #angelFlightControls{position:absolute;right:14px;bottom:64px;display:flex;flex-direction:column;align-items:flex-end;gap:8px;pointer-events:none}
     #angelFlightControls button{pointer-events:auto;min-width:44px;min-height:44px;max-width:52vw;padding:10px 16px;border:1px solid #fff5;border-radius:999px;background:#e7bd6b;color:#101b29;font:600 14px system-ui,sans-serif;box-shadow:0 3px 12px #0008;white-space:normal}
     #angelFlightControls button:active{transform:scale(.96)}
@@ -184,6 +196,15 @@
       <output id="craneTrolleyValue">14.5 m</output>
     </div>
     <button id="vehicleActionBtn" type="button" style="display:none" aria-label="Poistu autosta">Poistu autosta</button>
+    <!-- Taikurin Kaivuri (2026-12-31): nousu/poistumisnappi +
+         koneen ohjaimet (työtikku, Kaiva, KIPPAÄ MAA). Näkyvät
+         vain koneen luona / koneessa (demo ohjaa displaya). -->
+    <button id="kaivuriActionBtn" type="button" style="display:none" aria-label="Nouse kaivuriin">Nouse kaivuriin</button>
+    <div id="kaivuriControls" style="display:none" aria-label="Kaivurin ohjaimet">
+      <button id="kaivuriDigBtn" type="button" aria-label="Kaiva torin maata kauhan kohdalta">⛏️ Kaiva</button>
+      <button id="kaivuriDumpBtn" type="button" disabled aria-label="Kippaa maa kauhasta, kauha on tyhjä">KIPPAÄ MAA</button>
+      <div id="kaivuriWorkStick" role="application" aria-label="Työ: pystyliike kuormain, vaakaliike teleskooppi"><div class="joystick-knob"></div></div>
+    </div>
     <div id="angelFlightControls" aria-label="Enkelin lentämisen ohjaimet">
       <button id="angelFlightBtn" type="button" style="display:none">🪽 Lähde lentoon</button>
       <button id="angelRiseBtn" type="button" style="display:none">⬆ Nouse</button>
