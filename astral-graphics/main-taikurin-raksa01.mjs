@@ -674,6 +674,24 @@ for(const [n,b] of stalls){
  workDiag.style.cssText="font-size:11px;color:#e8c879;margin-top:5px";
  workDiag.textContent="Työtikku: ei vetoa vielä.";
  pointerDiag.after(workDiag);
+ // Ajodiag: keskimmäinen joystick AJO-tilassa ei liikuttanut konetta
+ // selaintarkistuksessa (2026-12-31, 63 s täysi veto), vaikka kytkentä on
+ // hiekkalaatikon oma ja driveControl siirtää rootia. Tämä näyttää tikun
+ // akselin, tilan (drive/rototilt), aseman, toolSwitching-tilan, koneen
+ // juuren paikan ja ajokohteen, jotta näkyy tuleeko veto perille, onko
+ // tila ajossa ja liikkuuko juuri. Vasen tikku (KÄÄNTÖ/VARSI) ei
+ // liikuttanut varttakaan samassa tarkistuksessa — sen akseli +
+ // kaivurin kulmat samalla rivillä.
+ const driveDiag=document.createElement("div");
+ driveDiag.id="driveDiag";
+ driveDiag.style.cssText="font-size:11px;color:#e8c879;margin-top:5px";
+ driveDiag.textContent="Ajo: ei vetoa vielä.";
+ workDiag.after(driveDiag);
+ let driveDiagCenter="",driveDiagLeft="";
+ function rootPos(){try{const p=vehicle.root?.position;return p?p.x.toFixed(1)+","+p.z.toFixed(1):"?";}catch{return "?";}}
+ function refreshDriveDiag(){
+  driveDiag.textContent="Ajo: "+(driveDiagCenter||"ei vetoa vielä.")+(driveDiagLeft?" · "+driveDiagLeft:"");
+ }
  const pointerTypeNames=new Map([[Babylon.PointerEventTypes.POINTERDOWN,"DOWN"],[Babylon.PointerEventTypes.POINTERUP,"UP"],[Babylon.PointerEventTypes.POINTERPICK,"PICK"],[Babylon.PointerEventTypes.POINTERTAP,"TAP"],[Babylon.PointerEventTypes.POINTERDOUBLETAP,"DOUBLETAP"]]);
  function diagCounts(){
   let out="kuuntelijat "+scene.onPointerObservable.observers.length;
@@ -857,6 +875,8 @@ attachJoystick("scissorStick",(x,y,dt)=>{
 },30,false);
 refreshScissorMode();
 attachJoystick("diggerLeftStick",(x,y,dt)=>{
+  driveDiagLeft="vasen x "+x.toFixed(2)+" y "+y.toFixed(2)+" · kääntö "+vehicle.state.diggerYaw.toFixed(2)+" · varsi "+vehicle.state.diggerArm.toFixed(2)+" · tukijalat "+vehicle.state.rearSupports;
+  refreshDriveDiag();
   vehicle.rotateDigger(x*1.5*dt);
   vehicle.moveDiggerArm(-y*1.25*dt);
 },34,"rear");
@@ -873,8 +893,16 @@ function refreshCenterMode(){
   const driving=vehicle.state.centerMode==="drive";
   centerModeButton.textContent=driving?"VAIHDA ROTOTILTTIIN":"VAIHDA AJOON";
   centerModeButton.setAttribute("aria-label",driving?"Vaihda keskimmäinen joystick rototiltin ohjaukseen":"Vaihda keskimmäinen joystick ajamiseen");
+  // Tila näkyy diagissa jo ennen vetoa, jotta napin painallus
+  // (drive/rototilt) erottuu vedon puuttumisesta. HUOM: selectedStation
+  // on tässä kohdassa vielä TDZ:ssä (let vasta alempana), joten sitä
+  // ei lueta tässä — asema tulee näkyviin vasta vedon diag-rivillä.
+  driveDiagCenter="tila "+vehicle.state.centerMode+" · kone "+rootPos()+" · kohde "+vehicle.state.driveTarget;
+  refreshDriveDiag();
 }
 attachJoystick("diggerRototiltStick",(x,y,dt)=>{
+  driveDiagCenter="keskisauva x "+x.toFixed(2)+" y "+y.toFixed(2)+" · tila "+vehicle.state.centerMode+" · asema "+selectedStation+" · toolSwitching "+vehicle.state.toolSwitching+" · kone "+rootPos()+" · kohde "+vehicle.state.driveTarget;
+  refreshDriveDiag();
   if(selectedStation==="front"){
     vehicle.rotateCab(x*1.9*dt);
     vehicle.tiltLoaderBucket(y*1.25*dt);

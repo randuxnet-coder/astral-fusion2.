@@ -180,6 +180,15 @@ test("taikurin-raksa: ohjaimet ovat Kaivurin joystickit + nouseva valikko, laati
   assert.match(source, /front-loader-bucket-tool/, "diag lukee etukauhan maailmanpaikan");
   assert.match(source, /setMenu\(/, "valikon avaus/sulku on koodissa");
   assert.ok(!source.includes("[data-drive]"), "vanha data-drive-käsittelijä on poistettu");
+  // Ajodiag (2026-12-31): keskimmäinen joystick AJO-tilassa ei
+  // liikuttanut konetta selaintarkistuksessa (63 s täysi veto),
+  // vaikka kytkentä on hiekkalaatikon oma. Diag näyttää tikun
+  // akselin, tilan (drive/rototilt), koneen juuren paikan ja
+  // ajokohteen, jotta näkyy tuleeko veto perille ja liikkuuko juuri.
+  assert.match(source, /id="driveDiag"/, "ajodiag-elementti on koodissa");
+  assert.match(source, /centerMode/, "diag näyttää keskisauvan tilan");
+  assert.match(source, /vehicle\.root\?\.position/, "diag lukee koneen juuren paikan");
+  assert.match(source, /driveTarget/, "diag näyttää ajokohteen");
 });
 
 test("taikurin-raksa: takapään joystickit, tilapainikkeet ja liukukytkimet ovat hiekkalaatikon kaavalla", () => {
