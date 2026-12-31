@@ -145,7 +145,10 @@ test("taikurin-raksa: ohjaimet ovat Kaivurin joystickit + nouseva valikko, laati
   assert.ok(html.includes('data-station="rear"'), "valikossa on TAKAPÄÄ-asemanappi");
   assert.ok(html.includes('data-station="front"'), "valikossa on ETUPÄÄ-asemanappi");
   assert.ok(!html.includes('data-action="disconnect"'), "kytkentä ei ole enää data-action (sillä on oma käsittelijä)");
-  assert.ok(html.includes("/ajoneuvo-hiekkalaatikko/"), "valikossa on linkki hiekkalaatikon ohjaamoon");
+  // Mika 2026-12-31 17:39 EET: kaivinkone ei avaa hiekkalaatikkoa, vaan
+  // muokkaa näkyvää toria — Raksan valikossa ei ole linkkiä
+  // hiekkalaatikkoon; kaivu tapahtuu torin laikulla tässä scenessä.
+  assert.ok(!html.includes("/ajoneuvo-hiekkalaatikko/"), "valikossa ei ole linkkiä hiekkalaatikkoon");
   assert.match(html, /#actionMenu button[^{]*\{[^}]*min-height:44px/, "valikon napit ovat vähintään 44 px");
   // Vanhat laatikkonappiryhmät ovat poissa.
   assert.ok(!html.includes('id="controls"'), "vanha #controls-palkki on poistettu");
