@@ -145,6 +145,22 @@ export const LOOP_STOPS = [
   },
 ];
 
+// Pysäkin laiturin puoli kulkusuunnasta katsottuna: 'oikea' tai 'vasen'.
+// Laskenta on pysäkkikohtainen (laiturin keskipiste vs. vaunun suunta
+// pysäkin s:llä), jotta laiturin siirto ei riko ovea hiljaa. Kaikilla
+// nykyisillä 5 pysäkillä laituri on oikealla (ristitulo > 0 tässä
+// koordinaatistossa: x itä, z etelä) — sama tarkistus on checkLoopissa.
+// Ovet avataan vain tällä puolella (Mika 2026-12-31: ovet ovat molemmin
+// puolin, kyse on siitä kummalta puolelta ne avataan).
+export function platformSide(stop) {
+  const pose = positionAt(stop.s);
+  const pcx = (stop.platform.x0 + stop.platform.x1) / 2;
+  const pcz = (stop.platform.z0 + stop.platform.z1) / 2;
+  const dx = pcx - pose.x, dz = pcz - pose.z;
+  const fx = Math.cos(pose.headingRad), fz = Math.sin(pose.headingRad);
+  return fx * dz - fz * dx > 0 ? 'oikea' : 'vasen';
+}
+
 // Yhden ratikan ajo: s kasvaa, pysäkeillä pysähdys (dwell).
 // Palauttaa tilan; step(dt) päivittää sitä. Pysäkit on järjestetty
 // s:n mukaan; nextStopIdx osoittaa seuraavaan pysäkkiin.
@@ -291,15 +307,8 @@ export function checkLoop() {
     if (hd > Math.PI) hd = 2 * Math.PI - hd;
     if (hd > 0.05) problems.push(`Pysäkki ${cur.id} suunta ${cur.direction} ei täsmää radan suuntaan (${pose.headingRad.toFixed(2)} rad)`);
     // Laituri radan oikealla puolella: laiturin keskipisteen on oltava
-    // kulkusuunnasta katsottuna oikealla. Tässä koordinaatistossa
-    // (x itä, z etelä) oikea puoli on ristitulo > 0: itään ajaessa
-    // etelä (+z) on oikealla, pohjoiseen ajaessa itä (+x) on oikealla.
-    const pcx = (cur.platform.x0 + cur.platform.x1) / 2;
-    const pcz = (cur.platform.z0 + cur.platform.z1) / 2;
-    const dx = pcx - pose.x, dz = pcz - pose.z;
-    const fx = Math.cos(pose.headingRad), fz = Math.sin(pose.headingRad);
-    const cross = fx * dz - fz * dx;
-    if (cross <= 0) problems.push(`Pysäkki ${cur.id} laituri ei ole kulkusuunnan oikealla puolella`);
+    // kulkusuunnasta katsottuna oikealla (platformSide, sama laskenta).
+    if (platformSide(cur) !== 'oikea') problems.push(`Pysäkki ${cur.id} laituri ei ole kulkusuunnan oikealla puolella`);
     // Laituri ei leikkaa raidetta: vähintään 1,4 m keskilinjasta.
     const trackZ = [NORTH_TRACK_Z, SOUTH_TRACK_Z];
     if (cur.id === 'H0405') {

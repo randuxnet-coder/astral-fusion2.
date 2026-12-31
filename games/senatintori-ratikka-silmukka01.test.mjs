@@ -8,6 +8,7 @@ import {
   createTramRun,
   simulateTwoTrams,
   checkLoop,
+  platformSide,
   SPEED_STRAIGHT_MPS,
   SPEED_CURVE_MPS,
   HEADWAY_TARGET_SEC,
@@ -55,6 +56,41 @@ test('pysäkit: 5 kpl, s järjestyksessä, laituri oikealla puolella', () => {
   assert.equal(LOOP_STOPS.length, 5);
   assert.deepEqual(LOOP_STOPS.map((s) => s.id), ['H0405', 'MARIANKATU', 'TUOMIOKIRKKO', 'KIRKKOKATU', 'SNELLMANINKATU']);
   for (let i = 1; i < LOOP_STOPS.length; i++) assert.ok(LOOP_STOPS[i].s > LOOP_STOPS[i - 1].s);
+});
+
+test('pysäkkijärjestys on määritelmän vastapäiväinen (selaintarkistus 2026-12-31)', () => {
+  // Selaintarkistus 2026-12-31 18:32–18:56 (Raksa-preview) luki suunnan
+  // myötäpäiväiseksi pohjoistien havaintojen perusteella — simulaatio
+  // todistaa järjestyksen määritelmän mukaiseksi, joten silmukkaa EI
+  // käännetä. Tarkistaja kutsui Kirkkokadun laituria (x −75..−45,
+  // ainoa laituri pohjoistiellä) virheellisesti Mariankaduksi (se on
+  // itäpuolella, x 113..115): havaittu Tuomiokirkko -> Kirkkokatu on
+  // määritelmän järjestys, ei sen käänteinen. Pohjoistiellä ajetaan
+  // LÄNTEEN (heading 180°), mikä ON vastapäiväistä pohjoiseen päin
+  // katsottuna (kellon viisarit kulkevat pohjoispuolella itään).
+  const run = createTramRun(0);
+  const order = [];
+  let t = 0;
+  let prevStops = 0;
+  while (order.length < 5 && t < 600) {
+    run.step(0.1); // selaimen 100 ms ajastin
+    t += 0.1;
+    if (run.stopsHit > prevStops) {
+      order.push(LOOP_STOPS[run.nextStopIdx].id);
+      prevStops = run.stopsHit;
+    }
+  }
+  assert.deepEqual(order, ['H0405', 'MARIANKATU', 'TUOMIOKIRKKO', 'KIRKKOKATU', 'SNELLMANINKATU']);
+  // Pohjoistiellä (s 354–561) länteen: x pienenee, suunta 180°.
+  const a = positionAt(400);
+  const b = positionAt(500);
+  assert.ok(b.x < a.x, `pohjoistiellä x pienenee (${a.x} -> ${b.x})`);
+  assert.ok(Math.abs(Math.abs(a.headingRad) - Math.PI) < 0.05, 'pohjoistiellä suunta länteen');
+  assert.ok(Math.abs(Math.abs(b.headingRad) - Math.PI) < 0.05, 'pohjoistiellä suunta länteen (loppupää)');
+});
+
+test('platformSide: laituri kulkusuunnan oikealla puolella kaikilla pysäkeillä', () => {
+  for (const stop of LOOP_STOPS) assert.equal(platformSide(stop), 'oikea', stop.id);
 });
 
 test('yksi ratikka: pysähtyy jokaiselle pysäkille ja kiertää', () => {

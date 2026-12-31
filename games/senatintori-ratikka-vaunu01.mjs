@@ -49,6 +49,24 @@ function box(id, kind, label, center, size, color, extra = {}) {
   return { id, kind, label, center, size, color, ...extra };
 }
 
+// Ovien liuku yhdelle lehdelle: pysähdyksessä (phase 'dwell') aukeaa
+// vain laituripuoli, toinen puoli pysyy kiinni; ajossa molemmat kiinni
+// (Mika 2026-12-31: ovet ovat molemmin puolin, kyse on siitä kummalta
+// puolelta ne avataan). Jaettu apuri, jota demo ja Raksa käyttävät
+// samalla logiikalla — älä kopioi liukua käyttäjiin erikseen.
+// door: { side: 'oikea'|'vasen', slide, offset } (slide = leaf * 0,55 m).
+// Päivittää offsetin pehmennyksellä (0,25/askel, kuten 100 ms ajastin)
+// ja palauttaa sen; käyttäjä asettaa mesh.position.x = closedX + offset.
+// platformSide tulee silmukkamuodulin platformSide(pysäkki)-funktiosta;
+// pysähdyksessä run.nextStopIdx osoittaa pysäkkiä, jolla ollaan.
+export function stepDoorLeaf(door, phase, platformSide) {
+  const target = phase === 'dwell' && door.side === platformSide ? 1 : 0;
+  const want = door.slide * target;
+  door.offset += (want - door.offset) * 0.25;
+  if (Math.abs(door.offset - want) < 0.005) door.offset = want;
+  return door.offset;
+}
+
 export function createVaunu({ key = 'A', color = null } = {}) {
   const scheme = color || TRAM_COLORS[key] || TRAM_COLORS.A;
   const body = scheme.body;

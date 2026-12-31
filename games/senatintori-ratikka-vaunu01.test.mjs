@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   createVaunu, checkVaunu, TRAM_COLORS, VAUNU_LENGTH_M, VAUNU_WIDTH_M, VAUNU_HEIGHT_M,
+  stepDoorLeaf, DOOR_LEAF_SLIDE_M,
 } from './senatintori-ratikka-vaunu01.mjs';
 
 test('vaunu A: osia 79, istuimia 20, ovilehtiä 8', () => {
@@ -105,6 +106,44 @@ test('checkVaunu PASS molemmille vaunuille', () => {
     const r = checkVaunu(createVaunu({ key }));
     assert.deepEqual(r.problems, [], r.problems.join('; '));
     assert.ok(r.ok);
+  }
+});
+
+test('ovet: pysähdyksessä vain laituripuoli aukeaa, ajossa molemmat kiinni', () => {
+  // Mika 2026-12-31: ovet ovat molemmin puolin — laituripuoli aukeaa,
+  // toinen pysyy kiinni. Laituri on kaikkien pysäkkien kohdalla oikealla
+  // (silmukkamuodulin platformSide), joten pysähdyksessä oikea aukeaa.
+  // Selaintarkistus 2026-12-31 näki torinpuoleisen (vasen, ei laituri)
+  // sivun kiinni pysähdyksessä — se on nyt oikein, ei vika.
+  const v = createVaunu({ key: 'A' });
+  const doors = v.parts.filter((p) => p.door).map((p) => ({
+    side: p.door.side, closedX: p.door.closedX, slide: p.door.leaf * DOOR_LEAF_SLIDE_M, offset: 0,
+  }));
+  assert.equal(doors.filter((d) => d.side === 'oikea').length, 12);
+  assert.equal(doors.filter((d) => d.side === 'vasen').length, 12);
+  const stepAll = (phase, side) => doors.forEach((d) => stepDoorLeaf(d, phase, side));
+  // Ajo: kaikki kiinni.
+  for (let i = 0; i < 50; i++) stepAll('drive', 'oikea');
+  assert.ok(doors.every((d) => d.offset === 0), 'ajossa offset 0');
+  // Pysähdys, laituripuoli oikea: oikea aukeaa ±0,55, vasen pysyy 0:ssa.
+  for (let i = 0; i < 150; i++) stepAll('dwell', 'oikea');
+  for (const d of doors) {
+    if (d.side === 'oikea') assert.ok(Math.abs(Math.abs(d.offset) - 0.55) < 0.005, `oikea offset ${d.offset}`);
+    else assert.ok(d.offset === 0, 'vasen pysyy kiinni pysähdyksessä');
+  }
+  // Aukko etuoven kohdalla: lehdet liukuvat erilleen, keskelle jää 1,1 m.
+  const frontRight = doors.filter((d) => d.side === 'oikea' && Math.abs(d.closedX - 3.5) < 0.6);
+  const spans = frontRight.map((d) => [d.closedX + d.offset - 0.55, d.closedX + d.offset + 0.55]).sort((p, q) => p[0] - q[0]);
+  assert.ok(spans[0][1] <= 2.95 + 0.01 && spans[spans.length - 1][0] >= 4.05 - 0.01,
+    `etuoven aukko [2,95, 4,05], välit ${JSON.stringify(spans)}`);
+  // Pysähdys päättyi (ajo): kaikki sulkeutuvat.
+  for (let i = 0; i < 150; i++) stepAll('drive', 'oikea');
+  assert.ok(doors.every((d) => d.offset === 0), 'ajon alkaessa kaikki kiinni');
+  // Laituri vasemmalla (hypoteettinen pysäkki): vasen aukeaa, oikea kiinni.
+  for (let i = 0; i < 150; i++) stepAll('dwell', 'vasen');
+  for (const d of doors) {
+    if (d.side === 'vasen') assert.ok(Math.abs(Math.abs(d.offset) - 0.55) < 0.005, `vasen offset ${d.offset}`);
+    else assert.ok(d.offset === 0, 'oikea pysyy kiinni kun laituri vasemmalla');
   }
 });
 

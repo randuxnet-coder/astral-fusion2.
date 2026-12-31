@@ -46,8 +46,8 @@ import { frameKarttapohjaStart } from "../games/senatintori-framing01.mjs";
 import { createSenatintoriKarttapohjaMap, KARTTAPOHJA_OBSERVATORY_URL, KARTTAPOHJA_PANEL_DEFAULT_TOP, KARTTAPOHJA_WALK_ARRIVE_M, karttapohjaCameraSafety, karttapohjaCameraPositionFromArc, karttapohjaCameraOcclusionCap, karttapohjaDefaultMini3dLayout, karttapohjaInvulnerabilityScale, karttapohjaJoystickResponse, karttapohjaPovCameraClamp, karttapohjaRecoverPanelPosition, karttapohjaPanelDefaultTopFromTitle, karttapohjaPanelExceedsVisible, karttapohjaSnapWalkTarget, karttapohjaVisibleRect, karttapohjaClampIntoVisibleRect, karttapohjaWalkDirection, readKarttapohjaPrefs, writeKarttapohjaPrefs } from "../games/senatintori-karttapohja-map01.mjs";
 import { KARTTAPOHJA_BOXES, karttapohjaBoxVisible, karttapohjaBoxesVisible, readKarttapohjaBoxPrefs, writeKarttapohjaBoxPrefs } from "../games/senatintori-ohjainlaatikot01.mjs";
 import { karttapohjaActionMenuItems, karttapohjaDrawerSwipeClose, karttapohjaGridLayout, karttapohjaNarrowLayout, karttapohjaPanelCollapsed, karttapohjaStatusLine, readKarttapohjaValikotPrefs, writeKarttapohjaValikotPrefs } from "../games/senatintori-valikot01.mjs";
-import { LOOP_LENGTH, LOOP_STOPS, createTramRun, positionAt } from "../games/senatintori-ratikka-silmukka01.mjs";
-import { createVaunu, DOOR_X, DOOR_LEAF_SLIDE_M, TRAM_FLOOR_Y } from "../games/senatintori-ratikka-vaunu01.mjs";
+import { LOOP_LENGTH, LOOP_STOPS, createTramRun, positionAt, platformSide } from "../games/senatintori-ratikka-silmukka01.mjs";
+import { createVaunu, DOOR_X, DOOR_LEAF_SLIDE_M, TRAM_FLOOR_Y, stepDoorLeaf } from "../games/senatintori-ratikka-vaunu01.mjs";
 import { kirkkoGroundY, kirkkoPortaatAlueella } from "../games/senatintori-kirkko-portaat01.mjs";
 import { createSenatintoriReitti } from "../games/senatintori-reitti01.mjs";
 import { SENATINTORI_PELI_KRISTALLIT, SENATINTORI_PELI_KARUSELLI, SENATINTORI_PELI_PORTAAT_ESTE, SENATINTORI_PELI_TASOJA, SENATINTORI_PELI_KORKEAT_KRISTALLIT, peliIsNightLevel, peliFreezeStatus, peliKaruselliNopeus, createPeli, resetPeli, peliStep, peliHudText, peliHudHint, peliMarkers, peliProgress, savePeli, loadPeli } from "../games/senatintori-peli01.mjs";
@@ -844,8 +844,10 @@ try {
       if (part.door) {
         // Ovilehden kaikki 3 osaa (ala + lasi + ylä) liukuvat
         // yhdessä — lasiosa on kind "window", joten keräys
-        // tehdään door-tiedon, ei kindin, perusteella.
-        doorMeshes.push({ mesh, closedX: part.door.closedX, slide: part.door.leaf * DOOR_LEAF_SLIDE_M, offset: 0 });
+        // tehdään door-tiedon, ei kindin, perusteella. side
+        // ('oikea'/'vasen') tarvitaan laituripuolen avaamiseen
+        // (stepDoorLeaf, vaunumoduuli).
+        doorMeshes.push({ mesh, closedX: part.door.closedX, slide: part.door.leaf * DOOR_LEAF_SLIDE_M, offset: 0, side: part.door.side });
       }
     }
     trams.push({ key, tramId: vaunu.tramId, run: createTramRun(startS), root, doorMeshes, vaunu });
@@ -866,12 +868,14 @@ try {
       const pose = tram.run.pose();
       tram.root.position = new Babylon.Vector3(pose.x, 0, pose.z);
       tram.root.rotation.y = -pose.headingRad;
-      // Ovet: auki pysähdyksessä, kiinni ajossa; liuku pehmenee.
-      const target = tram.run.phase === "dwell" ? 1 : 0;
+      // Ovet: pysähdyksessä aukeaa vain laituripuoli (kaikilla pysäkeillä
+      // oikea, platformSide), toinen puoli pysyy kiinni; ajossa molemmat
+      // kiinni. Pysähdyksessä run.nextStopIdx osoittaa pysäkkiä, jolla
+      // ollaan (se kasvaa vasta pysähdyksen päättyessä). Liuku on jaettu
+      // apuri (stepDoorLeaf, vaunumoduuli) — sama logiikka kuin Raksassa.
+      const side = platformSide(LOOP_STOPS[tram.run.nextStopIdx]);
       for (const door of tram.doorMeshes) {
-        const want = door.slide * target;
-        door.offset += (want - door.offset) * 0.25;
-        if (Math.abs(door.offset - want) < 0.005) door.offset = want;
+        stepDoorLeaf(door, tram.run.phase, side);
         door.mesh.position.x = door.closedX + door.offset;
       }
     }
@@ -1445,17 +1449,19 @@ try {
     return best;
   }
   // Pysähtynyt ratikka, jonka oven lähellä taikuri seisoo (kävellessä).
+  // Nousu vain laituripuolen ovesta (se, joka aukeaa pysähdyksessä) —
+  // toisen puolen ovi pysyy kiinni, joten sen kautta ei nousta.
   function boardableTram() {
     if (!wizardRenderer || wiz.mode !== "walk") return null;
     for (const tram of trams) {
       if (tram.run.phase !== "dwell") continue;
       const pose = tram.run.pose();
+      // Pysähdyksessä nextStopIdx osoittaa pysäkkiä, jolla ollaan.
+      const side = platformSide(LOOP_STOPS[tram.run.nextStopIdx]) === "oikea" ? 1 : -1;
       for (const doorX of DOOR_X) {
-        for (const side of [1, -1]) {
-          const doorWorld = tramLocalToWorld(pose, [doorX, 0, side * 1.21]);
-          if (Math.hypot(doorWorld[0] - wiz.x, doorWorld[2] - wiz.z) <= BOARD_DISTANCE_M) {
-            return { tram, doorX, side, doorWorld };
-          }
+        const doorWorld = tramLocalToWorld(pose, [doorX, 0, side * 1.21]);
+        if (Math.hypot(doorWorld[0] - wiz.x, doorWorld[2] - wiz.z) <= BOARD_DISTANCE_M) {
+          return { tram, doorX, side, doorWorld };
         }
       }
     }
