@@ -3976,13 +3976,44 @@ try {
         let meshWorldCenter = null;
         let meshWorldCenterFresh = null;
         let meshIsVisible = null;
+        // Renderöintivaiheen tila (2027-01-01, ratikan
+        // näkymättömyys): mesh on maailmassa oikein (keskipiste
+        // == pose, matriisit päivittyvät), mutta vaunua ei näy.
+        // Jäljellä on kaksi vaihtoehtoa: mesh cullataan ennen
+        // piirtoa (ei aktiivisten meshien listassa) tai materiaali/
+        // shader ei piirrä (isReady false / alpha 0). Nämä
+        // kentät erottavat ne toisistaan suoraan.
+        let meshIsReady = null;
+        let meshInActiveMeshes = null;
+        let meshMaterialAlpha = null;
+        let meshTotalVertices = null;
+        let meshBoundingSphereRadius = null;
         try {
           if (bodyMesh?.getBoundingInfo) {
             const c = bodyMesh.getBoundingInfo().boundingBox.centerWorld;
             if (c) meshWorldCenter = { x: r2(c.x), y: r2(c.y), z: r2(c.z) };
             meshIsVisible = bodyMesh.isVisible ?? null;
+            const r = bodyMesh.getBoundingInfo().boundingSphere?.radiusWorld;
+            if (typeof r === "number") meshBoundingSphereRadius = r2(r);
           }
         } catch { /* maailmankeskipiste on vapaaehtoinen */ }
+        try {
+          if (bodyMesh?.isReady) meshIsReady = bodyMesh.isReady();
+        } catch { /* isReady on vapaaehtoinen */ }
+        try {
+          const active = scene?.getActiveMeshes?.();
+          const list = active?.data ?? active ?? [];
+          if (bodyMesh && list && typeof list.indexOf === "function") {
+            meshInActiveMeshes = list.indexOf(bodyMesh) !== -1;
+          }
+        } catch { /* aktiivilista on vapaaehtoinen */ }
+        try {
+          const mat = bodyMesh?.material;
+          if (mat && typeof mat.alpha === "number") meshMaterialAlpha = mat.alpha;
+        } catch { /* alpha on vapaaehtoinen */ }
+        try {
+          if (bodyMesh?.getTotalVertices) meshTotalVertices = bodyMesh.getTotalVertices();
+        } catch { /* verteksimäärä on vapaaehtoinen */ }
         try {
           if (bodyMesh?.computeWorldMatrix && bodyMesh?.getBoundingInfo) {
             bodyMesh.computeWorldMatrix(true);
@@ -4006,6 +4037,11 @@ try {
           meshWorldCenter,
           meshWorldCenterFresh,
           meshIsVisible,
+          meshIsReady,
+          meshInActiveMeshes,
+          meshMaterialAlpha,
+          meshTotalVertices,
+          meshBoundingSphereRadius,
           headingDeg: Math.round(pose.headingRad * 180 / Math.PI),
           leg: pose.leg,
           phase: t.run.phase,

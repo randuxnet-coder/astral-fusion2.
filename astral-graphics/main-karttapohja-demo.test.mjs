@@ -320,6 +320,14 @@ test("karttapohja-demo: ?diag=trams näyttää vaunun juuren TODELLISEN paikan, 
   assert.match(diag, /meshWorldCenterFresh/, "diag.trams paljastaa tuoreen maailmankeskipisteen");
   assert.match(diag, /computeWorldMatrix\(true\)/, "tuore keskipiste laskee matriisin uudelleen");
   assert.match(diag, /meshIsVisible/, "diag.trams paljastaa meshin näkyvyyslipun");
+  // 2027-01-01: mesh on maailmassa oikein, mutta vaunua ei näy —
+  // diag erottaa cullauksen (ei aktiivisten listassa) shader-/
+  // materiaaliviasta (isReady / alpha) ja väärästä rajauspallosta.
+  assert.match(diag, /meshIsReady/, "diag.trams paljastaa meshin valmiustilan");
+  assert.match(diag, /meshInActiveMeshes/, "diag.trams paljastaa onko mesh aktiivisten listassa");
+  assert.match(diag, /meshMaterialAlpha/, "diag.trams paljastaa materiaalin alphan");
+  assert.match(diag, /meshTotalVertices/, "diag.trams paljastaa verteksimäärän");
+  assert.match(diag, /meshBoundingSphereRadius/, "diag.trams paljastaa rajauspallon säteen");
   assert.match(diag, /x: Math\.round\(pose\.x \* 10\) \/ 10/, "looginen pose säilyy vertailukohtana");
 });
 
