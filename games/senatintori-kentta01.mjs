@@ -74,6 +74,16 @@ export const KAIVURI_SOIL_BITE_WIDTH_FRONT_M = 2.46;
 export const KAIVURI_SOIL_BITE_RADIUS_X_M = 1.3;
 export const KAIVURI_SOIL_BITE_RADIUS_Z_M = 0.78;
 export const KAIVURI_SOIL_DUMP_ANGLE_FRONT_RAD = 0.34;
+// Maafysiikka (hiekkalaatikko / Raksa, takakauha): kapeampi
+// kauha kuin etukauha (0,90 m leveä, 0,68 m syvä, täyttö 0,82;
+// kippaus diggerBucket + rototiltTilt, raja 0,30 rad).
+export const KAIVURI_SOIL_CAPACITY_REAR_M3 = 2.8;
+export const KAIVURI_SOIL_MAX_DEPTH_REAR_M = 0.68;
+export const KAIVURI_SOIL_BITE_WIDTH_REAR_M = 0.90;
+export const KAIVURI_SOIL_BITE_RADIUS_X_REAR_M = 0.52;
+export const KAIVURI_SOIL_BITE_RADIUS_Z_REAR_M = 0.48;
+export const KAIVURI_SOIL_BITE_FILL_REAR = 0.82;
+export const KAIVURI_SOIL_DUMP_ANGLE_REAR_RAD = 0.30;
 export const KAIVURI_SOIL_DUMP_MIN_M3 = 0.015;
 // Kaivunapin askel (Raksan digPatchStep): 2,8 m säde, 0,18 m.
 export const KAIVURI_DIG_BUTTON_RADIUS_M = 2.8;

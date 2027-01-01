@@ -6,6 +6,13 @@ import assert from "node:assert/strict";
 import {
   KAIVURI_KENTTA_RECT, KAIVURI_KENTTA_STEP_M, KAIVURI_KENTTA_BASE_Y,
   KAIVURI_PARK, KAIVURI_REMOTE_RANGE_M,
+  KAIVURI_SOIL_CAPACITY_FRONT_M3, KAIVURI_SOIL_CAPACITY_REAR_M3,
+  KAIVURI_SOIL_MAX_DEPTH_FRONT_M, KAIVURI_SOIL_MAX_DEPTH_REAR_M,
+  KAIVURI_SOIL_BITE_WIDTH_FRONT_M, KAIVURI_SOIL_BITE_WIDTH_REAR_M,
+  KAIVURI_SOIL_BITE_RADIUS_X_M, KAIVURI_SOIL_BITE_RADIUS_X_REAR_M,
+  KAIVURI_SOIL_BITE_RADIUS_Z_M, KAIVURI_SOIL_BITE_RADIUS_Z_REAR_M,
+  KAIVURI_SOIL_BITE_FILL_REAR, KAIVURI_SOIL_DUMP_ANGLE_FRONT_RAD,
+  KAIVURI_SOIL_DUMP_ANGLE_REAR_RAD,
   kenttaDimensions, sampleKenttaHeights, kenttaHeightAt,
   alterKenttaHeights, kenttaVertexShade, kaivuriInRemoteRange,
 } from "./senatintori-kentta01.mjs";
@@ -23,6 +30,26 @@ test("kentän mitat: 230x142 m, 1 m ruudukko, 33 033 kärkeä", () => {
   assert.equal(dims.vertexCount, 33033);
   // Vertailu: hiekkalaatikko 100x100 m / 0,5 m = 40 401 kärkeä.
   assert.ok(dims.vertexCount < 40401, "kenttä on kevyempi kuin hiekkalaatikko");
+});
+
+test("maafysiikan takavakiot: hiekkalaatikon takakauha sellaisenaan", () => {
+  // Etukauha on leveä (2,46 m, 7,8 m³); takakauha kapea
+  // (0,90 m, 2,8 m³, 0,68 m syvä, täyttö 0,82).
+  assert.equal(KAIVURI_SOIL_CAPACITY_FRONT_M3, 7.8);
+  assert.equal(KAIVURI_SOIL_CAPACITY_REAR_M3, 2.8);
+  assert.equal(KAIVURI_SOIL_MAX_DEPTH_FRONT_M, 0.88);
+  assert.equal(KAIVURI_SOIL_MAX_DEPTH_REAR_M, 0.68);
+  assert.equal(KAIVURI_SOIL_BITE_WIDTH_FRONT_M, 2.46);
+  assert.equal(KAIVURI_SOIL_BITE_WIDTH_REAR_M, 0.90);
+  assert.equal(KAIVURI_SOIL_BITE_RADIUS_X_M, 1.3);
+  assert.equal(KAIVURI_SOIL_BITE_RADIUS_X_REAR_M, 0.52);
+  assert.equal(KAIVURI_SOIL_BITE_RADIUS_Z_M, 0.78);
+  assert.equal(KAIVURI_SOIL_BITE_RADIUS_Z_REAR_M, 0.48);
+  assert.equal(KAIVURI_SOIL_BITE_FILL_REAR, 0.82);
+  assert.equal(KAIVURI_SOIL_DUMP_ANGLE_FRONT_RAD, 0.34);
+  assert.equal(KAIVURI_SOIL_DUMP_ANGLE_REAR_RAD, 0.30);
+  assert.ok(KAIVURI_SOIL_CAPACITY_REAR_M3 < KAIVURI_SOIL_CAPACITY_FRONT_M3,
+    "takakauha on pienempi kuin etukauha");
 });
 
 test("näytteistys vale-maailmalla: ylin pinta voittaa, tyhjä kohta 0", () => {

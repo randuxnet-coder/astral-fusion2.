@@ -1,7 +1,7 @@
 // Taikurin Kaivuri pelisivulla — regressiotestit.
 // Lähde-väitteet demosta + adapterin excludedGroundRect-käyttäytyminen.
 // Tarkoitus: kone + koko kenttä pysyvät pelisivulla, pelin säännöt
-// eivät muutu, takapään ohjaimet eivät ole tässä työssä.
+// eivät muutu, takapään ohjaimet ovat mukana Raksasta sellaisenaan.
 // Ohjaus on KAUKO-OHJAUS (Mika 2026-12-31 18:55): taikuri ei
 // mene ohjaamoon lainkaan, vaan ohjaa konetta vierestä jalassa
 // 30 m säteellä.
@@ -106,15 +106,18 @@ test("demo: ajo omalla ajotikulla, etutyötikku käännetyllä akselilla", () =>
   mustContain(demoSrc, "kaivuri.setFrontSupports(true)", "tukijalat työssä");
 });
 
-test("demo: kaivu + kippaus (nappi + kauhan leikkaus)", () => {
+test("demo: kaivu + kippaus (nappi + kauhan leikkaus, molemmat asemat)", () => {
   mustContain(demoSrc, "kaivuriBucketCut(dt)", "kauhan leikkaus joka ruudulla");
-  mustContain(demoSrc, 'type !== "frontBucket"', "vain etukauha leikkaa");
+  mustContain(demoSrc, 'type !== "frontBucket"', "vain etukauha leikkaa edestä");
+  mustContain(demoSrc, 'type !== "rearBucket"', "vain takakauha leikkaa takaa");
   mustContain(demoSrc, "kaivuriDigAtBucket()", "Kaiva-nappi kauhan kohdalla");
   mustContain(demoSrc, "KAIVURI_DIG_BUTTON_RADIUS_M", "kaivun säde 2,8 m");
   mustContain(demoSrc, "depositKaivuriSoil()", "kippaus kasaksi");
   mustContain(demoSrc, "KIPPAÄ MAA (\"", "kippausnapin teksti");
   mustContain(demoSrc, "updateKaivuriSoilPayload()", "maapallo kauhassa");
-  mustContain(demoSrc, "KAIVURI_SOIL_DUMP_ANGLE_FRONT_RAD", "kallistuskippaus 0,34 rad");
+  mustContain(demoSrc, "KAIVURI_SOIL_DUMP_ANGLE_FRONT_RAD", "kallistuskippaus 0,34 rad edessä");
+  mustContain(demoSrc, "KAIVURI_SOIL_DUMP_ANGLE_REAR_RAD", "kallistuskippaus 0,30 rad takana");
+  mustContain(demoSrc, "kaivuriSoilLoads[kaivuriStation]", "kuorma on asemakohtainen");
 });
 
 test("demo: koneen ohjaimet näkyvät vain 30 m säteellä, taikuri jalassa", () => {
@@ -141,13 +144,63 @@ test("demo: pelin säännöt eivät muutu — keräys vain kävellessä", () => 
     "taikuri seuraa kaivettua maata");
 });
 
-test("demo: takapään 5 joystickia EIVÄT kuulu tähän työhön", () => {
-  for (const id of ["diggerLeftStick", "diggerRightStick", "diggerExtensionStick",
-    "diggerRototiltStick", "scissorStick", "kaivuriRear", "rearSupportsButton"]) {
-    assert.ok(!demoSrc.includes(id), "takapään ohjain ei saa olla pelisivulla: " + id);
+test("demo: takapään 5 joystickia + liukusäädin Raksasta sellaisenaan", () => {
+  // Kaikki 5 takajoystickia + tilanapit + LEVY-liuku.
+  for (const id of ["scissorStick", "diggerLeftStick", "diggerRightStick",
+    "diggerExtensionStick", "diggerRototiltStick"]) {
+    mustContain(demoSrc, `attachKaivuriJoystick("${id}"`, "takajoystick " + id);
+    mustContain(htmlSrc, `id="${id}"`, "HTML-elementti " + id);
   }
-  mustContain(demoSrc, "Takapään 5 joystickia EIVÄT kuulu tähän työhön",
-    "seuraava askel kirjattu");
+  mustContain(demoSrc, 'attachKaivuriJoystick("scissorStick"', "saksilava");
+  mustContain(demoSrc, "kaivuri.rotatePlatform(x * 1.25 * dt)", "saksilavan pyöritys");
+  mustContain(demoSrc, "kaivuri.lift(-y * 1.6 * dt)", "saksilavan nosto");
+  mustContain(demoSrc, "kaivuri.rotateDigger(x * 1.5 * dt)", "kääntö");
+  mustContain(demoSrc, "kaivuri.moveDiggerArm(-y * 1.25 * dt)", "varsi (hiekkalaatikon akseli)");
+  mustContain(demoSrc, "kaivuri.moveDiggerBucket(x * 1.5 * dt)", "takakauha");
+  mustContain(demoSrc, "kaivuri.moveDiggerBoom(-y * 1.15 * dt)", "takapuomi");
+  mustContain(demoSrc, "kaivuri.extendDiggerBoom(x * 0.8 * dt)", "jatke puomi");
+  mustContain(demoSrc, "kaivuri.extendDiggerArm(-y * 0.8 * dt)", "jatke varsi");
+  mustContain(demoSrc, "kaivuri.rotateDiggerRototilt(x * 1.5 * dt)", "rototiltin kääntö");
+  mustContain(demoSrc, "kaivuri.tiltDiggerRototilt(y * 1.2 * dt)", "rototiltin kallistus");
+  mustContain(demoSrc, "kaivuri.driveControl(-y, x, dt)", "keskijoystickin ajo (hiekkalaatikko)");
+  mustContain(demoSrc, "kaivuri.setRearSupports(true)", "takatuet tikuista");
+  mustContain(demoSrc, "scissorModeButton", "saksilavan tilanappi");
+  mustContain(demoSrc, "VAIHDA KIPPIIN", "saksilavan tilan vaihtoteksti");
+  mustContain(demoSrc, "centerModeButton", "keskijoystickin tilanappi");
+  mustContain(demoSrc, "VAIHDA AJOON", "keskijoystickin tilan vaihtoteksti");
+  mustContain(demoSrc, "dozerHeightSlider", "LEVY-liukusäädin");
+  mustContain(demoSrc, "kaivuri.setDozerHeight(height)", "puskulevyn korkeus");
+  mustContain(demoSrc, "KAIVURI_SOIL_CAPACITY_REAR_M3", "takakuorman kapasiteetti tuotu");
+});
+
+test("demo: takapään asema näkyy ja vaihtuu Raksan mallilla", () => {
+  mustContain(demoSrc, "selectKaivuriStation", "aseman valinta");
+  mustContain(demoSrc, "data-kaivuri-station", "TAKAPÄÄ/ETUPÄÄ-napit");
+  mustContain(demoSrc, 'selectKaivuriStation("front")', "oletus ETUPÄÄ");
+  mustContain(demoSrc, "kaivuriRearControlsEl.hidden = !rearSelected", "takaryhmä piiloon etupäässä");
+  mustContain(demoSrc, "kaivuriFrontControlsEl.hidden = rearSelected", "eturyhmä piiloon takapäässä");
+  mustContain(demoSrc, 'kaivuri.setCenterMode("rototilt")', "takapäässä keskijoystick rototiltissä");
+  mustContain(demoSrc, "(TAKAPÄÄ)", "tilavihje näyttää aseman");
+  mustContain(htmlSrc, 'data-kaivuri-station="rear"', "TAKAPÄÄ-nappi HTML:ssä");
+  mustContain(htmlSrc, 'data-kaivuri-station="front"', "ETUPÄÄ-nappi HTML:ssä");
+  mustContain(htmlSrc, 'id="kaivuriRearControls"', "takaryhmä HTML:ssä");
+  mustContain(htmlSrc, 'id="kaivuriFrontControls"', "eturyhmä HTML:ssä");
+});
+
+test("demo: takapään ohjaimet vain 30 m säteellä, taikuri jalassa", () => {
+  // Jokainen takatikun veto portitetaan kantamalla (kuten
+  // etutyötikku); kiinni oleva tikku + ulos kävely ei aja.
+  const rearHandlers = demoSrc.split('attachKaivuriJoystick("scissorStick"')[1];
+  assert.ok(rearHandlers, "takapään ohjaimet puuttuvat");
+  const guardCount = (rearHandlers.match(/if \(!kaivuriRemoteActive\(\)\) return;/g) || []).length;
+  assert.ok(guardCount >= 5, "jokaisella 5 takatikulla kantamaportti, löytyi " + guardCount);
+  mustContain(demoSrc, 'kaivuriControlsEl.style.display = kaivuriRemoteActive() ? "" : "none"',
+    "koko ohjainryhmä vain kantamalla (myös takapää)");
+  // Keskijoystick on vain takapäässä — etupään ohjaimet
+  // (työtikku + ajotikku) eivät saa muuttua.
+  mustContain(demoSrc, 'attachKaivuriJoystick("kaivuriWorkStick"', "etutyötikku ennallaan");
+  mustContain(demoSrc, 'attachKaivuriJoystick("kaivuriDriveStick"', "ajotikku ennallaan");
+  mustContain(demoSrc, "kaivuri.moveLoader(y * dt)", "etutyötikun käännetty akseli ennallaan");
 });
 
 test("demo: kaivu rakennusten/radan alta sallittu — ei maskia", () => {
@@ -159,12 +212,21 @@ test("demo: kaivu rakennusten/radan alta sallittu — ei maskia", () => {
 
 test("html: kaivurin kauko-ohjaimet ja napit (44 px)", () => {
   for (const id of ["kaivuriControls", "kaivuriWorkStick", "kaivuriDriveStick",
-    "kaivuriDigBtn", "kaivuriDumpBtn"]) {
+    "kaivuriDigBtn", "kaivuriDumpBtn", "kaivuriStationRow", "kaivuriFrontControls",
+    "kaivuriRearControls", "scissorStick", "scissorModeButton", "scissorModeLabel",
+    "diggerLeftStick", "diggerRightStick", "diggerExtensionStick", "diggerRototiltStick",
+    "centerModeButton", "dozerHeightControl", "dozerHeightSlider", "dozerHeightValue"]) {
     mustContain(htmlSrc, `id="${id}"`, "HTML-elementti " + id);
   }
   assert.ok(!htmlSrc.includes('id="kaivuriActionBtn"'), "nousunappia ei ole");
   mustContain(htmlSrc, "#kaivuriDriveStick", "ajotikun CSS");
   mustContain(htmlSrc, "#kaivuriWorkStick", "työtikun CSS");
+  mustContain(htmlSrc, "#diggerLeftStick", "takavasemman CSS");
+  mustContain(htmlSrc, "#diggerRototiltStick", "keskijoystickin CSS");
+  mustContain(htmlSrc, "#dozerHeightSlider", "LEVY-liu'un CSS");
   mustContain(htmlSrc, "min-height:44px", "napit vähintään 44 px");
   mustContain(htmlSrc, "joystick-knob", "tikun nuppi");
+  mustContain(htmlSrc, "KÄÄNTÖ / VARSI", "vasemman tikun nimiö");
+  mustContain(htmlSrc, "PUOMI / KAUHA", "oikean tikun nimiö");
+  mustContain(htmlSrc, "AJO / ROTOTILTTI", "keskijoystickin nimiö");
 });
