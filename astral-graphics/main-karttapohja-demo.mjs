@@ -1515,7 +1515,8 @@ try {
   // kaataisi latauksen TDZ-virheeseen (sama vikaluokka kuin
   // earcut/VertexBuffer/Ray: testit eivät lataa sivua).
   let kaivuriStation = "front";
-  const kaivuriControlsEl = document.querySelector("#kaivuriControls");
+  const kaivuriRemoteControlsEl = document.querySelector("#kaivuriRemoteControls");
+  const kaivuriGoToBtn = document.querySelector("#kaivuriGoToBtn");
   const kaivuriDumpBtn = document.querySelector("#kaivuriDumpBtn");
   const kaivuriDigBtn = document.querySelector("#kaivuriDigBtn");
   // Automaattikaivuu (Mika 2027-01-02 16:32): koneen ohjelma,
@@ -1950,6 +1951,34 @@ try {
     refreshKaivuriAutoButtons();
   });
   refreshKaivuriAutoButtons();
+  // Koneen paikannin (Mika 2027-01-02 17:33): kone katosi
+  // 3D-näkymästä kahdessa selaintarkistuksessa, joten kamera
+  // siirretään koneen luo napista. Vain kameran siirto, ei
+  // koneen ohjaus — ei kantamaporttia, toimii myös kantaman
+  // ulkopuolella. Seuranta kytketään pois (käyttäjä palaa
+  // siihen "Vapaa kamera" / "Seuraa enkeliä" -napilla);
+  // oletustila ei muutu pysyvästi. Kohde PAIKALLEEN, kuten
+  // seurannassa (suora target-sijoitus kutsuisi setteriä ja
+  // laskisi säteen vanhasta paikasta). Käsittelijä ajetaan
+  // vasta klikistä, joten myöhemmin määritelty `followWizard`
+  // on silloin jo alustettu (ei TDZ-ongelmaa).
+  function goToKaivuri() {
+    const mx = kaivuri.root.position.x, my = kaivuri.root.position.y, mz = kaivuri.root.position.z;
+    if (povMode) setPovMode(false);
+    followWizard = false;
+    if (freeCameraTest) {
+      runtime.camera.position = new Babylon.Vector3(mx + 10, my + 8, mz + 10);
+      runtime.camera.setTarget(new Babylon.Vector3(mx, my + 1, mz));
+    } else {
+      runtime.camera.target.x = mx;
+      runtime.camera.target.y = my + 1;
+      runtime.camera.target.z = mz;
+      runtime.camera.radius = 14;
+      runtime.camera.beta = 1.0;
+    }
+    updateWizardButtons();
+  }
+  if (kaivuriGoToBtn) kaivuriGoToBtn.addEventListener("click", () => goToKaivuri());
   // Automaatin askel joka ruudulla: ajaa konetta itse
   // (driveControl) ja seuraa maata akseleillaan — kuten
   // kauko-ohjauksen askel, mutta ilman kantamaporttia
@@ -2490,6 +2519,7 @@ try {
             : wiz.mode === "fly"
               ? ` · enkeli lentää (${wiz.y.toFixed(1)} m)`
               : ` · enkeli (${wiz.x.toFixed(0)}, ${wiz.z.toFixed(0)})`;
+    const kaivuriPos = ` · kone (${kaivuri.root.position.x.toFixed(0)}, ${kaivuri.root.position.z.toFixed(0)})`;
     const board = boardableTram();
     const climb = climbableLadder();
     const cab = cabEnterable();
@@ -2499,7 +2529,7 @@ try {
     const cameraLabel = freeCameraTest
       ? ` · vapaa kamera (korkeus ${runtime.camera.position.y.toFixed(1)} m)`
       : ` · säde ${runtime.camera.radius.toFixed(1)} m`;
-    return `${at}${board ? " · nouse ratikkaan!" : ""}${climb ? " · kiipeä nosturiin!" : ""}${cab ? " · mene ohjaamoon!" : ""}${kaivuriRemote ? " · kaivuri kauko-ohjauksessa" + (kaivuriStation === "rear" ? " (TAKAPÄÄ)" : " (ETUPÄÄ)") : (kaivuriDist <= KAIVURI_REMOTE_RANGE_M * 2 ? " · kaivuri: mene lähemmäs (kauko-ohjaus 30 m)" : "")}${kaivuriAutoStatusText()}${slewBack ? " · käännä ohjaamo takaisin ennen poistumista!" : ""}${waveT >= 0 ? " · heiluttaa" : ""}${(character === TAIKURI30_ID || character === REAPER_ID) ? `${wiz.action ? ` · ${wiz.action.kind === "hoodRat" ? "huppu ja rotta" : (wiz.action.kind === "scythe" ? "viikate" : wiz.action.kind)}` : ""}${wiz.airborne && wiz.mode !== "fly" ? " · hyppy" : ""}` : ""}${cameraLabel} · z ${wiz.z.toFixed(0)}`;
+    return `${at}${kaivuriPos}${board ? " · nouse ratikkaan!" : ""}${climb ? " · kiipeä nosturiin!" : ""}${cab ? " · mene ohjaamoon!" : ""}${kaivuriRemote ? " · kaivuri kauko-ohjauksessa" + (kaivuriStation === "rear" ? " (TAKAPÄÄ)" : " (ETUPÄÄ)") : (kaivuriDist <= KAIVURI_REMOTE_RANGE_M * 2 ? " · kaivuri: mene lähemmäs (kauko-ohjaus 30 m)" : "")}${kaivuriAutoStatusText()}${slewBack ? " · käännä ohjaamo takaisin ennen poistumista!" : ""}${waveT >= 0 ? " · heiluttaa" : ""}${(character === TAIKURI30_ID || character === REAPER_ID) ? `${wiz.action ? ` · ${wiz.action.kind === "hoodRat" ? "huppu ja rotta" : (wiz.action.kind === "scythe" ? "viikate" : wiz.action.kind)}` : ""}${wiz.airborne && wiz.mode !== "fly" ? " · hyppy" : ""}` : ""}${cameraLabel} · z ${wiz.z.toFixed(0)}`;
   }
   function updateWizardButtons() {
     const controls = document.querySelector("#controls");
@@ -2521,13 +2551,17 @@ try {
     // vain 30 m säteellä koneesta; taikuri kävelee jalassa,
     // joten valikkoa ei piiloteta eikä kameraa käännetä.
     // Päivitetään 100 ms ajastimella (ratikan tapaan).
-    // Automaatti käynnissä pitää paneelin näkyvissä myös
+    // Automaatti käynnissä pitää ohjaimet näkyvissä myös
     // kantaman ulkopuolella (2027-01-02): käyttäjän on
     // päästävä "Pysäytä automaatti" -nappiin milloin vain.
     // Manuaaliset ohjaimet portitetaan yhä kantamalla
     // käsittelijöissään.
-    if (kaivuriControlsEl) {
-      kaivuriControlsEl.style.display = kaivuriRemoteActive() || kaivuriAuto.running ? "" : "none";
+    // Paikannin (Mika 2027-01-02 17:33): "Koneen luo" -rivi
+    // on paneelissa mutta piilotettavan sisäosan ulkopuolella,
+    // joten se pysyy näkyvissä myös kantaman ulkopuolella —
+    // vain sisäosa (#kaivuriRemoteControls) piilotetaan.
+    if (kaivuriRemoteControlsEl) {
+      kaivuriRemoteControlsEl.style.display = kaivuriRemoteActive() || kaivuriAuto.running ? "" : "none";
     }
     refreshKaivuriAutoButtons();
     const boardBtn = document.querySelector("#wizardBoardBtn");

@@ -150,8 +150,8 @@ test("demo: kaivu + kippaus (nappi + kauhan leikkaus, molemmat asemat)", () => {
 });
 
 test("demo: koneen ohjaimet näkyvät vain 30 m säteellä, taikuri jalassa", () => {
-  mustContain(demoSrc, 'kaivuriControlsEl.style.display = kaivuriRemoteActive() || kaivuriAuto.running ? "" : "none"',
-    "ohjaimet vain kantamalla — paitsi automaatti käynnissä, jotta Pysäytä-nappiin pääsee myös kantaman ulkopuolella (2027-01-02)");
+  mustContain(demoSrc, 'kaivuriRemoteControlsEl.style.display = kaivuriRemoteActive() || kaivuriAuto.running ? "" : "none"',
+    "kauko-ohjaimet (sisäosa) vain kantamalla — paitsi automaatti käynnissä, jotta Pysäytä-nappiin pääsee myös kantaman ulkopuolella (2027-01-02); paikanninrivi pysyy näkyvissä (2027-01-02 17:33)");
   mustContain(demoSrc, 'if (wiz.mode === "drive") controls.dataset.driving',
     "valikkoa ei piiloteta kaivurin takia (vain auto)");
   mustContain(demoSrc, "kaivuri kauko-ohjauksessa", "tilavihje kantamalla");
@@ -223,8 +223,8 @@ test("demo: takapään ohjaimet vain 30 m säteellä, taikuri jalassa", () => {
   assert.ok(rearHandlers, "takapään ohjaimet puuttuvat");
   const guardCount = (rearHandlers.match(/if \(!kaivuriRemoteActive\(\)\) return;/g) || []).length;
   assert.ok(guardCount >= 5, "jokaisella 5 takatikulla kantamaportti, löytyi " + guardCount);
-  mustContain(demoSrc, 'kaivuriControlsEl.style.display = kaivuriRemoteActive() || kaivuriAuto.running ? "" : "none"',
-    "koko ohjainryhmä vain kantamalla (myös takapää) — paitsi automaatti käynnissä (2027-01-02)");
+  mustContain(demoSrc, 'kaivuriRemoteControlsEl.style.display = kaivuriRemoteActive() || kaivuriAuto.running ? "" : "none"',
+    "kauko-ohjaimet (sisäosa) vain kantamalla (myös takapää) — paitsi automaatti käynnissä (2027-01-02); paikanninrivi pysyy näkyvissä (2027-01-02 17:33)");
   // Keskijoystick on vain takapäässä — etupään ohjaimet
   // (työtikku + ajotikku) eivät saa muuttua.
   mustContain(demoSrc, 'attachKaivuriJoystick("kaivuriWorkStick"', "etutyötikku ennallaan");
@@ -577,4 +577,92 @@ test("demo: kaivu palauttaa kaivetun määrän, kippaus onnistumisen", () => {
   mustContain(demoSrc, "if (amount <= KAIVURI_SOIL_DUMP_MIN_M3) return false;",
     "kippaus kertoo kun ei ole mitään kipattavaa");
   mustContain(demoSrc, "return true;", "kippaus palauttaa onnistumisen");
+});
+
+test("demo: tilarivi näyttää koneen koordinaatit taikurin vieressä (2027-01-02 17:33)", () => {
+  // Valinta: tilarivi, ei paneelin ylärivi — #status rivittyy
+  // (overflow-wrap:anywhere), ja taikurin koordinaatit ovat jo
+  // samassa rivissä, joten koneen kuuluvat niiden viereen.
+  // Muoto pyöristettynä kokonaisluvuiksi, kuten taikurilla.
+  mustContain(demoSrc,
+    " · kone (${kaivuri.root.position.x.toFixed(0)}, ${kaivuri.root.position.z.toFixed(0)})",
+    "koneen koordinaatit tilarivillä");
+  mustContain(demoSrc, "const kaivuriPos = ` · kone (",
+    "koneen sijainti omana osanaan tilarivillä");
+  // Ei regressiota: taikurin sijainti säilyy tilarivillä.
+  mustContain(demoSrc, " · enkeli (${wiz.x.toFixed(0)}, ${wiz.z.toFixed(0)})",
+    "taikurin sijainti yhä tilarivillä");
+  const statusFn = demoSrc.split("function wizardStatusText()")[1];
+  assert.ok(statusFn, "wizardStatusText puuttuu");
+  assert.ok(statusFn.indexOf("kaivuriPos") < statusFn.indexOf("kaivuri kauko-ohjauksessa"),
+    "koneen koordinaatit heti taikurin sijainnin jälkeen");
+});
+
+test("html: Koneen luo -nappi kaivurin paneelissa, aina näkyvissä (2027-01-02 17:33)", () => {
+  mustContain(htmlSrc, 'id="kaivuriGoToBtn"', "Koneen luo -nappi");
+  mustContain(htmlSrc, "Koneen luo", "napin teksti");
+  mustContain(htmlSrc, 'id="kaivuriLocatorRow"', "paikanninrivi");
+  mustContain(htmlSrc, 'id="kaivuriRemoteControls"', "kauko-ohjainten sisäosa");
+  // Nappi on paneelissa (kaivuriControls) mutta piilotettavan
+  // sisäosan ulkopuolella: paikanninrivi ennen sisäosaa.
+  const panel = htmlSrc.indexOf('id="kaivuriControls"');
+  const locator = htmlSrc.indexOf('id="kaivuriLocatorRow"');
+  const inner = htmlSrc.indexOf('id="kaivuriRemoteControls"');
+  assert.ok(panel >= 0 && locator > panel && inner > locator,
+    "paikanninrivi paneelissa ennen kauko-ohjainten sisäosaa");
+  // Paneelin ulko-osaa ei piiloteta enää (sisäosa piilotetaan):
+  // ulkoisessa divissä ei ole display:none-tyyliä.
+  const panelTag = htmlSrc.slice(panel - 30, panel + 60);
+  assert.ok(!panelTag.includes('style="display:none"'),
+    "paneelin ulko-osa aina näkyvissä (sisäosa piilotetaan kantaman ulkopuolella)");
+  // Sisäosa alkaa piilossa (JS näyttää sen kantamalla 100 ms ajastimella).
+  assert.ok(htmlSrc.includes('<div id="kaivuriRemoteControls" style="display:none"'),
+    "kauko-ohjainten sisäosa alkaa piilossa");
+  // Nappi saa paneelin nappityylin (min 44 px): #kaivuriControls
+  // button -sääntö kattaa myös paikanninnapin.
+  mustContain(htmlSrc, "#kaivuriControls button{pointer-events:auto;min-width:44px;min-height:44px",
+    "paikanninnappi vähintään 44 px (paneelin nappityyli)");
+});
+
+test("demo: Koneen luo siirtää kameran koneen luo ilman kantamaporttia (2027-01-02 17:33)", () => {
+  mustContain(demoSrc, 'document.querySelector("#kaivuriGoToBtn")', "napin haku");
+  mustContain(demoSrc, 'kaivuriGoToBtn.addEventListener("click", () => goToKaivuri())',
+    "napin kytkentä");
+  mustContain(demoSrc, "function goToKaivuri()", "kameran siirto omana funktionaan");
+  const fn = demoSrc.split("function goToKaivuri()")[1];
+  assert.ok(fn, "goToKaivuri puuttuu");
+  const body = fn.slice(0, fn.indexOf("\n  }\n"));
+  // Kohde koneen sijaintiin (kenttien muokkaus paikallaan,
+  // kuten seurannassa — suora sijoitus kutsuisi setteriä).
+  assert.ok(body.includes("runtime.camera.target.x = mx")
+    && body.includes("runtime.camera.target.y = my + 1")
+    && body.includes("runtime.camera.target.z = mz"),
+    "kameran kohde koneen sijaintiin (x, y+1, z)");
+  assert.ok(body.includes("runtime.camera.radius = 14"),
+    "säde 14 m (12–18 m haarukassa)");
+  assert.ok(body.includes("runtime.camera.beta = 1.0"),
+    "beta 1,0 — ylhäältä sivusta");
+  // Seuranta pois, jotta seuranta ei vedä kameraa takaisin
+  // taikuriin; käyttäjä palaa siihen Seuraa-napilla.
+  assert.ok(body.includes("followWizard = false"),
+    "seuranta pois siirron ajaksi");
+  assert.ok(body.includes("updateWizardButtons()"),
+    "Seuraa-napin teksti päivittyy (Vapaa kamera)");
+  // Ei kantamaporttia: vain kameran siirto, toimii myös
+  // kantaman ulkopuolella.
+  assert.ok(!body.includes("kaivuriRemoteActive"),
+    "Koneen luo -napissa ei kantamaporttia");
+  // POV-tila pois päältä, jotta siirto näkyy (kuten ohjaamosta poistuttaessa).
+  assert.ok(body.includes("if (povMode) setPovMode(false)"),
+    "POV-tila pois ennen siirtoa");
+});
+
+test("demo: vain kauko-ohjainten sisäosa piiloutuu kantaman ulkopuolella (2027-01-02 17:33)", () => {
+  // Ulkoista paneelia ei enää piiloteta kokonaan (paikannin
+  // pysyy näkyvissä); sisäosa piilotetaan kantaman ulkopuolella.
+  assert.ok(!demoSrc.includes("kaivuriControlsEl.style.display"),
+    "ulkoista paneelia ei piiloteta enää");
+  mustContain(demoSrc,
+    'kaivuriRemoteControlsEl.style.display = kaivuriRemoteActive() || kaivuriAuto.running ? "" : "none"',
+    "sisäosa piilotetaan kantaman ulkopuolella (paitsi automaatti käynnissä)");
 });
