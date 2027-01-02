@@ -245,11 +245,16 @@ export const KARTTAPOHJA_GROUND_KINDS = Object.freeze(new Set([
 // pelisivulla (games/senatintori-kentta01.mjs): näiden kasvot
 // jätetään eristä pois kentän suorakaiteen alueelta, jotta
 // korkeuskenttä ON maanpinta siinä eikä z-taistele kirjaston
-// kanssa. Pohjalevy ("ground"), portaat ("step") ja puisto
-// ("park") EIVÄT kuulu tähän: levy jää kuoppien pohjaksi,
-// portaat ovat 3D-rakenne kentän päällä.
+// kanssa. Portaat ("step") ja puisto ("park") EIVÄT kuulu
+// tähän: portaat ovat 3D-rakenne kentän päällä. Pohjalevy
+// ("ground") KUULUU tähän 2027-01-02 lähtien (Mika: kuopan
+// täytyy näyttää kuopalta): ennen levy jäi kuoppien pohjaksi
+// ja rajoitti näkyvän syvyyden 0,12 metriin, vaikka data
+// kaivautuu 0,88 metriin — nyt kuoppa näyttää todellisen
+// syvyytensä. (Näytteistys games/senatintori-kentta01.mjs:ssä
+// ei ota levyä mukaan: sen alla kenttä pysyy 0,06 m:ssä.)
 export const KARTTAPOHJA_KENTTA_GROUND_KINDS = Object.freeze(new Set([
-  "terrain", "plaza-slab", "street",
+  "terrain", "plaza-slab", "street", "ground",
 ]));
 
 function normalOf(a, b, c) {

@@ -14,7 +14,8 @@ import {
   KAIVURI_SOIL_BITE_FILL_REAR, KAIVURI_SOIL_DUMP_ANGLE_FRONT_RAD,
   KAIVURI_SOIL_DUMP_ANGLE_REAR_RAD,
   kenttaDimensions, sampleKenttaHeights, kenttaHeightAt,
-  alterKenttaHeights, kenttaVertexShade, kaivuriInRemoteRange,
+  alterKenttaHeights, kenttaVertexShade, kenttaVertexColor,
+  kaivuriInRemoteRange,
   kaivuriMoundShape, kaivuriGroundYAt,
 } from "./senatintori-kentta01.mjs";
 import { createSenatintori } from "./astral-world-senatintori01.mjs";
@@ -182,6 +183,25 @@ test("kaivuriInRemoteRange: kauko-ohjaus 30 m, raja-arvot 29/30/31 m", () => {
   assert.equal(kaivuriInRemoteRange(root, { mode: "drive", x: -60, z: 28 }), false, "autossa ei kauko-ohjata");
   assert.equal(kaivuriInRemoteRange(root, { mode: "ride", x: -60, z: 28 }), false, "ratikassa ei kauko-ohjata");
   assert.equal(kaivuriInRemoteRange(root, { mode: "walk", x: 20, z: 46 }), false, "aloituspiste kaukana");
+});
+
+test("kenttaVertexColor: koskematon valkoinen, syvä kuoppa tummanruskea", () => {
+  assert.deepEqual(kenttaVertexColor(0, 0), [1, 1, 1, 1]);
+  assert.deepEqual(kenttaVertexColor(0, 0.2), [1, 1, 1, 1], "nostettu maa vaalea");
+  assert.deepEqual(kenttaVertexColor(-0.5, 0), [1, 1, 1, 1], "täytetty kuoppa vaalea");
+  // 0,9 m syvä: shade 0,4, ruskea (0,4 / 0,3 / 0,22) — likiarvo,
+  // sillä 0,4*0,75 ja 0,4*0,55 eivät ole tarkkoja binäärissä.
+  const deep = kenttaVertexColor(0, -0.9);
+  assert.ok(Math.abs(deep[0] - 0.4) < 1e-9);
+  assert.ok(Math.abs(deep[1] - 0.3) < 1e-9, "vihreä " + deep[1]);
+  assert.ok(Math.abs(deep[2] - 0.22) < 1e-9, "sininen " + deep[2]);
+  assert.equal(deep[3], 1);
+  // 0,45 m syvä: shade 0,7, f 0,5 -> (0,7 / 0,6125 / 0,5425).
+  const half = kenttaVertexColor(0, -0.45);
+  assert.ok(Math.abs(half[0] - 0.7) < 1e-9);
+  assert.ok(Math.abs(half[1] - 0.6125) < 1e-9, "vihreä " + half[1]);
+  assert.ok(Math.abs(half[2] - 0.5425) < 1e-9, "sininen " + half[2]);
+  assert.ok(half[0] > half[1] && half[1] > half[2], "ruskea: punainen > vihreä > sininen");
 });
 
 test("maakasa: muoto tilavuudesta, koneen maan korkeus (kenttä + portaat + kasa)", () => {

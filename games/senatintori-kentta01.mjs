@@ -245,6 +245,19 @@ export function kenttaVertexShade(originalLocal, currentLocal) {
   return dugTerrainShade(currentLocal - originalLocal);
 }
 
+// Kaivetun kohdan väri (RGBA): tummuus + ruskea maa.
+// Tuore kaivettu maa on ruskeaa (sama ruskea kuin kipatut
+// kasat, 0,38/0,29/0,19); koskematon pinta pysyy luonnollisena
+// (valkoinen kerroin) ja nostettu maa vaaleana — kuoppa
+// näyttää kaivetulta maalta eikä tummalta mukulakiveltä
+// (Mika 2027-01-02: "sen täytyy näyttää kuopalta").
+export function kenttaVertexColor(originalLocal, currentLocal) {
+  const shade = kenttaVertexShade(originalLocal, currentLocal);
+  const depth = Math.max(0, originalLocal - currentLocal);
+  const f = Math.min(1, depth / 0.9);
+  return [shade, shade * (1 - 0.25 * f), shade * (1 - 0.45 * f), 1];
+}
+
 // Kipattu maakasat (2027-01-02, Mika: "maakasat pitäisi saada
 // reagoimaan renkaisiin — jos kasaa ei työnnetä puskulevyllä
 // tai työkalulla, kone nousee sen päälle"):

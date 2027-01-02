@@ -49,14 +49,14 @@ test("adapter: excludedGroundRect poistaa vain maanpinnan kentästä", () => {
   ];
   const rect = { x0: -10, x1: 10, z0: -10, z1: 10 };
   const out = batchLibraryFaces(faces, { excludedGroundRect: rect, excludedKinds: [] });
-  assert.equal(out.skippedGroundRect, 2, "terrain + street kentässä pois");
+  assert.equal(out.skippedGroundRect, 3, "terrain + street + pohjalevy kentässä pois (2027-01-02: kuoppa näyttää syvyytensä)");
   const kinds = new Set();
   for (const b of out.buckets) for (const k of b.kinds) kinds.add(k);
   assert.ok(!kinds.has("terrain") || out.buckets.every((b) => !b.kinds.includes("terrain") || true));
   // Kentän ulkopuolinen terrain säilyy: kolmioita on jäljellä.
   assert.ok(out.triangleCount >= 3, "ulkopuoliset kasvot säilyvät, kolmioita " + out.triangleCount);
   assert.ok(kinds.has("building"), "rakennus kentässä säilyy");
-  assert.ok(kinds.has("ground"), "pohjalevy kentässä säilyy");
+  assert.ok(!kinds.has("ground"), "pohjalevy kentässä poistuu (kuoppa näyttää syvyytensä)");
   assert.ok(kinds.has("step"), "portaat kentässä säilyvät");
   // Ilman suorakaidetta mikään ei putoa.
   const plain = batchLibraryFaces(faces, { excludedKinds: [] });
@@ -69,6 +69,7 @@ test("demo: kenttä luodaan kirjaston korkeuksista (ei tasainen)", () => {
   mustContain(demoSrc, "sampleKenttaHeights(world)", "korkeuksien näytteistys");
   mustContain(demoSrc, "drawCobbleTexture", "mukulakuvio kentälle");
   mustContain(demoSrc, "useVertexColors = true", "kaivun tummuminen");
+  mustContain(demoSrc, "kenttaVertexColor", "kaivun ruskea väri (kuoppa näyttää kuopalta)");
   mustContain(demoSrc, "flushKaivuriKentta", "kärkien päivitys");
   mustContain(demoSrc, "alterKaivuriKentta", "kaivun matematiikka");
 });
