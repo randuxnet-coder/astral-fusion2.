@@ -103,7 +103,7 @@ export const SENATINTORI_TEXTURES = Object.freeze([
     ]) }),
     canvas: '640x256',
     colors: Object.freeze({ background: '#f4f1ea', border: '#3a3e42', text: '#33302a' }),
-    note: 'Nosturin kyltti: valkoinen laatta 4,0x1,6 m tornin eteläpinnalla (152, 21, 70,8) + Mikan oma tuotantoteksti viivakirjaimina kolmella rivillä ("R&X Enterprises presents" / "Mika Härkönen productions" / "Seikka", kapiteelikorkeus 0,235 m, 188 vetoa). Teksti on Mikan oma, ei ulkopuolinen brändi (Mika 2026-12-16 11:14 EET); kuvien HOAS/99-merkit ovat yhä kiellettyjä.',
+    note: 'Nosturin kyltti: valkoinen laatta 4,0x1,6 m tornin eteläpinnalla (-45, 21, 31,3) + Mikan oma tuotantoteksti viivakirjaimina kolmella rivillä ("R&X Enterprises presents" / "Mika Härkönen productions" / "Seikka", kapiteelikorkeus 0,235 m, 188 vetoa). Teksti on Mikan oma, ei ulkopuolinen brändi (Mika 2026-12-16 11:14 EET); kuvien HOAS/99-merkit ovat yhä kiellettyjä.',
     texts: Object.freeze(['R&X Enterprises presents', 'Mika Härkönen productions', 'Seikka']),
     status: 'geometry',
   }),

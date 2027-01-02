@@ -241,6 +241,22 @@ export const KARTTAPOHJA_GROUND_KINDS = Object.freeze(new Set([
   "terrain", "ground", "plaza-slab", "park", "step",
 ]));
 
+// Maanpinnan lajit, jotka Kaivurin muokattava kenttä korvaa
+// pelisivulla (games/senatintori-kentta01.mjs): näiden kasvot
+// jätetään eristä pois kentän suorakaiteen alueelta, jotta
+// korkeuskenttä ON maanpinta siinä eikä z-taistele kirjaston
+// kanssa. Portaat ("step") ja puisto ("park") EIVÄT kuulu
+// tähän: portaat ovat 3D-rakenne kentän päällä. Pohjalevy
+// ("ground") KUULUU tähän 2027-01-02 lähtien (Mika: kuopan
+// täytyy näyttää kuopalta): ennen levy jäi kuoppien pohjaksi
+// ja rajoitti näkyvän syvyyden 0,12 metriin, vaikka data
+// kaivautuu 0,88 metriin — nyt kuoppa näyttää todellisen
+// syvyytensä. (Näytteistys games/senatintori-kentta01.mjs:ssä
+// ei ota levyä mukaan: sen alla kenttä pysyy 0,06 m:ssä.)
+export const KARTTAPOHJA_KENTTA_GROUND_KINDS = Object.freeze(new Set([
+  "terrain", "plaza-slab", "street", "ground",
+]));
+
 function normalOf(a, b, c) {
   const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2];
   const vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
@@ -319,6 +335,14 @@ export function batchLibraryFaces(facesOrWorld, options = {}) {
   const faces = Array.isArray(facesOrWorld) ? facesOrWorld : facesOrWorld.faces();
   const detailKinds = new Set(options.detailKinds || []);
   const excludedKinds = new Set(options.excludedKinds || KARTTAPOHJA_EXCLUDED_KINDS);
+  // Kaivurin kenttä: maanpinnan kasvot pois kentän suorakaiteen
+  // alueelta (keskipisteen mukaan — kentän reunat on mitattu
+  // katujen väliin, joten yksikään kasvo ei jää osittain päälle;
+  // ks. senatintori-kentta01.mjs). Muut lajit (rakennukset,
+  // rata, kojut, portaat) jäävät kentän päälle.
+  const excludedGroundRect = options.excludedGroundRect || null;
+  let skippedGroundRect = 0;
+  // Osien rajat tasaisille normaaleille (korjauskierros 5, kohta 7):
   // Kääntyvän nosturin yläosan kasvot (isCraneTopSourceId): ne
   // asennetaan omina mesheinään (demo), eivät värieriin.
   const excludedSourceIds = new Set(options.excludedSourceIds || []);
@@ -367,6 +391,16 @@ export function batchLibraryFaces(facesOrWorld, options = {}) {
     // kirjastoon, mutta näkymään ei asenneta yhtään niiden kasvoa.
     if (excludedKinds.has(face.kind)) { skippedExcluded++; continue; }
     if (excludedSourceIds.has(face.sourceId)) { skippedSourceIds++; continue; }
+    if (excludedGroundRect && KARTTAPOHJA_KENTTA_GROUND_KINDS.has(face.kind)) {
+      let cx = 0, cz = 0;
+      for (const p of face.v) { cx += p[0]; cz += p[2]; }
+      cx /= face.v.length; cz /= face.v.length;
+      if (cx >= excludedGroundRect.x0 && cx <= excludedGroundRect.x1
+        && cz >= excludedGroundRect.z0 && cz <= excludedGroundRect.z1) {
+        skippedGroundRect++;
+        continue;
+      }
+    }
     const n = normalOf(face.v[0], face.v[1], face.v[2]);
     if (n === null) { skippedDegenerate++; continue; }
     const isGround = KARTTAPOHJA_GROUND_KINDS.has(face.kind);
@@ -408,6 +442,7 @@ export function batchLibraryFaces(facesOrWorld, options = {}) {
     skippedDegenerate,
     skippedExcluded,
     skippedSourceIds,
+    skippedGroundRect,
     vertexCount: list.reduce((n, b) => n + b.vertexCount, 0),
   });
 }
@@ -593,6 +628,7 @@ export function createKarttapohjaBatches(options) {
   const batched = batchLibraryFaces(world, {
     detailKinds: world.loading().detailKinds,
     excludedSourceIds: [...craneTopIds, ...carouselIds],
+    excludedGroundRect: options?.excludedGroundRect || null,
   });
   return Object.freeze({ world, batched, summary: describeBatches(batched), craneTopIds, carouselIds });
 }

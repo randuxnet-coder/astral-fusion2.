@@ -157,3 +157,60 @@ test("loader and excavator moving members form continuous parented joint chains"
     engine.dispose();
   }
 });
+
+test("rear boom swings through a slot in the body instead of through solid metal",()=>{
+  const {engine,scene,vehicle}=makeVehicle();
+  try{
+    vehicle.setRearSupports(true);
+    const digBoom=scene.getTransformNodeByName("excavator-boom-pivot");
+    const boomTip=scene.getTransformNodeByName("excavator-main-boom-extension");
+    // The boom bar is 0.3 m thick, so its centreline must stay at least
+    // 0.15 m plus a small margin clear of every rear body part. Collect
+    // the body by name prefix, so the check also bites on the old solid
+    // counterweight and turntable instead of only on the new slotted ones.
+    const clearance=.17;
+    const body=scene.meshes.filter((m)=>/^(excavator-counterweight|excavator-turntable|rear-chassis|rear-deck)/.test(m.name));
+    assert.ok(body.length>=5,"rear body parts found: "+body.length);
+    assert.ok(body.some((m)=>m.name.startsWith("excavator-counterweight")),"counterweight present");
+    assert.ok(body.some((m)=>m.name.startsWith("excavator-turntable")),"turntable present");
+    // Slab test: does the segment hit the box expanded by the clearance?
+    const hitsBox=(p0,p1,min,max)=>{
+      let t0=0,t1=1;
+      for(const axis of ["x","y","z"]){
+        const d=p1[axis]-p0[axis];
+        if(Math.abs(d)<1e-12){
+          if(p0[axis]<min[axis]||p0[axis]>max[axis]) return false;
+        }else{
+          let a=(min[axis]-p0[axis])/d,b=(max[axis]-p0[axis])/d;
+          if(a>b){const t=a;a=b;b=t;}
+          t0=Math.max(t0,a);t1=Math.min(t1,b);
+          if(t0>t1) return false;
+        }
+      }
+      return true;
+    };
+    for(let target=-1.35;target<=1.05+1e-9;target+=.15){
+      vehicle.moveDiggerBoom(target-vehicle.state.diggerBoom);
+      assert.ok(Math.abs(vehicle.state.diggerBoom-target)<1e-9,"boom reaches "+target);
+      // No scene.render() here: the test scene has no camera. Forcing the
+      // world matrices marks each bounding info dirty, and getBoundingInfo
+      // recomputes the world box from the fresh matrix.
+      digBoom.computeWorldMatrix(true);
+      const m=digBoom.getWorldMatrix();
+      const p0=Babylon.Vector3.TransformCoordinates(new Babylon.Vector3(0,0,0),m);
+      const p1=Babylon.Vector3.TransformCoordinates(boomTip.position.clone(),m);
+      for(const mesh of body){
+        mesh.computeWorldMatrix(true);
+        const box=mesh.getBoundingInfo().boundingBox;
+        const min={x:box.minimumWorld.x-clearance,y:box.minimumWorld.y-clearance,z:box.minimumWorld.z-clearance};
+        const max={x:box.maximumWorld.x+clearance,y:box.maximumWorld.y+clearance,z:box.maximumWorld.z+clearance};
+        assert.ok(!hitsBox(p0,p1,min,max),
+          "boom centreline stays clear of "+mesh.name+" at diggerBoom "+target.toFixed(2));
+      }
+    }
+  }finally{
+    vehicle.dispose();
+    scene.dispose();
+    engine.dispose();
+  }
+});

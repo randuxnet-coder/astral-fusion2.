@@ -76,7 +76,13 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
   const articulation = node("rear-axle-line-ball-joint",root,0,0,0);
   const rear = node("rear-independent-4x4", articulation, 0, 0, -2.65);
   box("front-chassis",front,2.55,.62,4.8,0,1.02,0,dark);
-  box("rear-chassis",rear,2.55,.62,4.8,0,1.02,0,dark);
+  // Rear chassis with a boom slot: the main boom swings down through the
+  // rear-top corner of a solid chassis at deep lower, so the centre strip
+  // is open for the last 0.55 m of the frame. Side rails and the front
+  // centre stay full height, so the frame keeps its silhouette.
+  box("rear-chassis-left",rear,.975,.62,4.8,-.7875,1.02,0,dark);
+  box("rear-chassis-right",rear,.975,.62,4.8,.7875,1.02,0,dark);
+  box("rear-chassis-center",rear,.6,.62,4.25,0,1.02,.275,dark);
   roundedBox("front-hood",front,2.25,.78,1.7,0,1.62,1.28,paint,.18);
   roundedBox("rear-deck",rear,2.35,.24,2.9,0,1.42,-.15,paint,.09);
 
@@ -268,8 +274,17 @@ export function createVehicle8x8Test01(B, scene, options = {}) {
 
   // Independent rear excavator, mounted behind the platform.
   const excavator = node("rear-rotating-excavator",rear,0,1.75,-1.30);
-  cyl("excavator-turntable",excavator,1.35,.34,0,0,0,steel);
-  roundedBox("excavator-counterweight",excavator,1.45,.8,1.1,0,.52,-.55,paint,.17);
+  // Slew ring as two side blocks with a central boom slot: the main boom
+  // swings through the middle of the ring at deep lower, so the ring
+  // leaves a 0.5 m channel for the 0.3 m boom instead of solid metal.
+  box("excavator-turntable-left",excavator,.425,.34,1.35,-.4625,0,0,steel);
+  box("excavator-turntable-right",excavator,.425,.34,1.35,.4625,0,0,steel);
+  // Counterweight as two side cheeks with a central boom slot: the main
+  // boom swings through the middle of the counterweight when lowered,
+  // so the body leaves a 0.6 m channel for it instead of the boom
+  // passing through solid metal. The boom itself is untouched.
+  box("excavator-counterweight-left",excavator,.425,.8,1.1,-.5125,.52,-.55,paint);
+  box("excavator-counterweight-right",excavator,.425,.8,1.1,.5125,.52,-.55,paint);
   const digBoom = node("excavator-boom-pivot",excavator,0,.72,.18);
   const excavatorBoomHingePin=cyl("excavator-boom-hinge-pin",excavator,.3,1.08,0,.72,.18,yellow);
   excavatorBoomHingePin.rotation.z=Math.PI/2;

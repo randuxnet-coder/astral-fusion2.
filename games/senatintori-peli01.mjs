@@ -163,7 +163,7 @@ export const SENATINTORI_PELI_KRISTALLIT = Object.freeze([
   { id: "peli:9-lansi", label: "Länsipuoli", x: -100, z: 20, y: 0.06, color: "#a8e10c" },
   { id: "peli:10-etela", label: "Eteläpuoli / Aleksanterinkatu", x: 0, z: 100, y: 0.06, color: "#12b5a5" },
   { id: "peli:11-pohjoinen", label: "Pohjoispuoli", x: -60, z: -110, y: 0.06, color: "#e14eca" },
-  { id: "peli:12-nosturi", label: "Nosturin juuri", x: 148, z: 69.5, y: 0.06, color: "#f2f2f2" },
+  { id: "peli:12-nosturi", label: "Nosturin juuri", x: -49, z: 30, y: 0.06, color: "#f2f2f2" },
   { id: "peli:13-lounais", label: "Lounaiskulma", x: -100, z: 36.6, y: 0.06, color: "#ffb020" },
 ]);
 

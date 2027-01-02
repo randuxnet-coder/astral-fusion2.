@@ -139,7 +139,77 @@
     #controls[data-driving="true"] .ctrl-box{display:none!important}
     #vehicleActionBtn{pointer-events:auto;min-width:44px;min-height:48px;max-width:52vw;padding:12px 18px;border:1px solid #fff5;border-radius:999px;background:#e7bd6b;color:#101b29;font:600 14px system-ui,sans-serif;box-shadow:0 3px 12px #0008;white-space:normal}
     #vehicleActionBtn:active{transform:scale(.96)}
-    #angelFlightControls{position:absolute;right:14px;bottom:64px;display:flex;flex-direction:column;align-items:flex-end;gap:8px;pointer-events:none}
+    /* Kaivurin ohjaimet — kauko-ohjaus (2026-12-31, Mika:
+       "Ei ohjaamossa, vaan vieressä"): näkyvät vain 30 m
+       säteellä koneesta (demo ohjaa displaya). Ajotikku
+       (AJO/OHJAUS) on oma joystickinsa, sillä taikurin oma
+       tikku liikkuu taikuria jalassa; työtikku sen yllä kuten
+       Raksassa; Kaiva + KIPPAÄ MAA ylimpänä. */
+    #kaivuriControls{position:absolute;right:14px;bottom:8px;display:flex;flex-direction:column;align-items:flex-end;gap:8px;pointer-events:none}
+    #kaivuriControls button{pointer-events:auto;min-width:44px;min-height:44px;padding:10px 16px;border:1px solid #fff5;border-radius:999px;background:#e7bd6b;color:#101b29;font:600 14px system-ui,sans-serif;box-shadow:0 3px 12px #0008;white-space:normal}
+    #kaivuriControls button:active{transform:scale(.96)}
+    #kaivuriControls button:disabled{opacity:.45}
+    #kaivuriWorkStick,#kaivuriDriveStick{pointer-events:auto;width:112px;height:112px;border-radius:50%;border:2px solid #ffffff55;background:#ffffff14;position:relative;touch-action:none}
+    #kaivuriFrontControls{display:contents}
+    #kaivuriFrontControls[hidden]{display:none}
+    #kaivuriRearControls{display:contents}
+    #kaivuriRearControls[hidden]{display:none}
+    #kaivuriStationRow{pointer-events:auto;display:flex;gap:8px}
+    #kaivuriStationRow button{padding:8px 12px;font-size:12px}
+    #kaivuriStationRow button[aria-pressed="true"]{background:#fff;color:#101b29}
+    /* Automaattikaivuu (2027-01-02, Mika: käyttäjä valitsee
+       kaivu- ja purkupaikan, automatiikka jatkaa kunnes
+       käyttäjä puuttuu väliin): kolme nappia samassa rivissä
+       kuin aseman valinta — merkintä vaatii kantaman,
+       käynnistys/pysäytys on koneen ohjelma. */
+    #kaivuriAutoRow{pointer-events:auto;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
+    #kaivuriAutoRow button{padding:8px 12px;font-size:12px}
+    #kaivuriLocatorRow{pointer-events:auto;display:flex;justify-content:flex-end}
+    #kaivuriRemoteControls{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+    /* Takapään ohjaimet Raksan sijoittelulla, sovitettuna
+       pelisivulle: vasen tikku taikurin joystickin yläpuolella
+       (se säilyy käytössä), oikea tikku Kaiva/KIPPAÄ-sarakkeen
+       yläpuolella, jatke sen yllä, keskimmäinen alhaalla
+       keskellä 170 px korkeudella (Raksan 76 px peittäisi
+       kapealla puhelimella TAKAPÄÄ-napin), saksilava ylhäällä
+       oikealla. LEVY-liuku ja tilanvaihto ovat vasemmassa
+       sarakkeessa tikkujen yläpuolella (ks. alla), eivät
+       alakeskellä. Kaikki näkyvät vain 30 m säteellä
+       (demo ohjaa #kaivuriControls-näkyvyyttä). */
+    .kaivuri-rear-stick{pointer-events:auto;border-radius:50%;border:2px solid #ffffff55;background:#ffffff14;position:fixed;touch-action:none;z-index:160;display:flex;align-items:center;justify-content:center}
+    .kaivuri-rear-stick .joystick-label{position:absolute;top:8px;left:0;right:0;text-align:center;font:700 10px/1 system-ui,sans-serif;letter-spacing:.06em;color:#fff;pointer-events:none}
+    #diggerLeftStick{left:14px;bottom:140px;width:112px;height:112px}
+    #diggerRightStick{right:14px;bottom:170px;width:112px;height:112px}
+    #diggerExtensionStick{right:38px;bottom:296px;width:68px;height:68px}
+    #diggerExtensionStick .joystick-knob{width:28px;height:28px;margin:-14px 0 0 -14px}
+    #diggerRototiltStick{left:50%;transform:translateX(-50%);bottom:170px;width:112px;height:112px}
+    #kaivuriScissorControl{position:fixed;right:14px;top:76px;z-index:160;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none}
+    #scissorStick{position:relative;width:104px;height:104px}
+    #scissorStick .joystick-knob{width:38px;height:38px;margin:-19px 0 0 -19px}
+    #scissorModeLabel{padding:5px 8px;border-radius:7px;background:#182321d9;color:#fff;font:700 10px/1 system-ui,sans-serif;white-space:nowrap}
+    /* Takapään tilanvaihto + LEVY vasemmassa sarakkeessa
+       takatikkujen yläpuolella (2027-01-01, selaintarkistus):
+       ne olivat alakeskellä, missä LEVY-liuku peitti
+       VAIHDA AJOON -napin yläreunan ja molemmat peittivät
+       ✦ Toimi -napin — nappi ei vaihtanut tilaa. Nyt ne
+       ovat vasemmalla (left:14px, ei translateX-muunnosta,
+       jotta napautus osuu kohdalleen), LEVY alempana
+       (290 px) ja tilanvaihto sen yllä (326 px), eivätkä
+       ne mene minkään muun ohjaimen päälle. */
+    #centerModeButton{position:fixed;left:14px;bottom:326px;z-index:160}
+    #dozerHeightControl{position:fixed;left:14px;bottom:290px;z-index:160;width:148px;display:flex;align-items:center;gap:7px;padding:5px 8px;border:1px solid #ffffff80;border-radius:9px;background:#182321e8;color:#fff;font:700 9px/1 system-ui,sans-serif;box-sizing:border-box;touch-action:none;user-select:none;pointer-events:auto}
+    #dozerHeightSlider{width:100%;min-width:0;height:18px;margin:0;accent-color:#d9a83d;touch-action:none}
+    #dozerHeightValue{min-width:47px;text-align:right;font-size:8px;letter-spacing:.02em}
+    .joystick-knob{position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px 0 0 -24px;border-radius:50%;background:#e7bd6b;border:2px solid #fff3;box-shadow:0 2px 10px #0008}
+    /* Lentopainikkeet keskellä alarivin yläpuolella
+       (2027-01-01, selaintarkistus): ne olivat oikeassa
+       sarakkeessa (bottom:64px), missä "Lähde lentoon"
+       peitti etupaneelin AJO-tikun yläosan, joten täyttä
+       ylös-vetoa ei saanut pidettyä. Nyt ne ovat keskellä
+       (left:0/right:0, ei translateX-muunnosta) alarivin
+       (joystick/Toimi/mykistys) yläpuolella, eivätkä ne
+       mene minkään tikun päälle. */
+    #angelFlightControls{position:fixed;left:0;right:0;bottom:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;pointer-events:none}
     #angelFlightControls button{pointer-events:auto;min-width:44px;min-height:44px;max-width:52vw;padding:10px 16px;border:1px solid #fff5;border-radius:999px;background:#e7bd6b;color:#101b29;font:600 14px system-ui,sans-serif;box-shadow:0 3px 12px #0008;white-space:normal}
     #angelFlightControls button:active{transform:scale(.96)}
   </style>
@@ -184,6 +254,55 @@
       <output id="craneTrolleyValue">14.5 m</output>
     </div>
     <button id="vehicleActionBtn" type="button" style="display:none" aria-label="Poistu autosta">Poistu autosta</button>
+    <!-- Taikurin Kaivuri — kauko-ohjaus (2026-12-31, Mika:
+         "Ei ohjaamossa, vaan vieressä"): taikuri ohjaa konetta
+         vierestä jalassa 30 m säteellä. Ajotikku (AJO/OHJAUS),
+         työtikku (PUOMI/TELESKOOPPI), Kaiva, KIPPAÄ MAA.
+         Kauko-ohjaimet näkyvät vain kantamalla (demo ohjaa
+         sisäosan displaya); "Koneen luo" -paikannin on aina
+         näkyvissä (Mika 2027-01-02 17:33).
+         Takapää (2026-12-31, Mika: "Jatketaan niiden kanssa
+         heti kun mahdollista"): 5 joystickia + LEVY-liuku
+         Raksasta sellaisenaan; TAKAPÄÄ/ETUPÄÄ vaihtaa asemaa. -->
+    <div id="kaivuriControls" aria-label="Kaivurin kauko-ohjaimet">
+      <!-- Koneen paikannin (Mika 2027-01-02 17:33): kone katosi
+           3D-näkymästä kahdessa tarkistuksessa. Vain kameran
+           siirto, ei kantamaporttia — nappi on aina näkyvissä.
+           Kauko-ohjaimet (sisäosa) näkyvät vain kantamalla. -->
+      <div id="kaivuriLocatorRow" aria-label="Kaivurin paikannus">
+        <button id="kaivuriGoToBtn" type="button" aria-label="Siirrä kamera kaivurin luo">📍 Koneen luo</button>
+      </div>
+      <div id="kaivuriRemoteControls" style="display:none" aria-label="Kaivurin kauko-ohjaimet kantamalla">
+        <div id="kaivuriStationRow" aria-label="Kaivurin aseman valinta">
+          <button type="button" data-kaivuri-station="rear" aria-pressed="false">TAKAPÄÄ</button>
+          <button type="button" data-kaivuri-station="front" aria-pressed="true">ETUPÄÄ</button>
+        </div>
+        <button id="kaivuriDigBtn" type="button" aria-label="Kaiva torin maata kauhan kohdalta">⛏️ Kaiva</button>
+        <button id="kaivuriDumpBtn" type="button" disabled aria-label="Kippaa maa kauhasta, kauha on tyhjä">KIPPAÄ MAA</button>
+        <div id="kaivuriAutoRow" aria-label="Automaattikaivuu">
+          <button id="kaivuriAutoMarkDigBtn" type="button" aria-label="Merkitse kaivupaikka koneen nykyisestä sijainnista">Merkitse kaivupaikka</button>
+          <button id="kaivuriAutoMarkDumpBtn" type="button" aria-label="Merkitse purkupaikka koneen nykyisestä sijainnista">Merkitse purkupaikka</button>
+          <button id="kaivuriAutoStartBtn" type="button" aria-label="Käynnistä tai pysäytä automaattikaivuu">Käynnistä automaatti</button>
+        </div>
+        <div id="kaivuriFrontControls">
+          <div id="kaivuriWorkStick" role="application" aria-label="Työ: pystyliike kuormain, vaakaliike teleskooppi"><div class="joystick-knob"></div></div>
+          <div id="kaivuriDriveStick" role="application" aria-label="Ajo: eteen ja taakse, ohjaus sivuille"><div class="joystick-knob"></div></div>
+        </div>
+        <div id="kaivuriRearControls" hidden aria-label="Takapään ohjaimet">
+          <div id="kaivuriScissorControl" aria-label="Saksilavan joystick-ohjaus">
+            <span id="scissorModeLabel">NOSTO + PYÖRITYS</span>
+            <div id="scissorStick" class="kaivuri-rear-stick" role="application" aria-label="Saksilavan joystick: pystyliike nosto, vaakaliike pyöritys"><div class="joystick-knob"></div></div>
+            <button id="scissorModeButton" type="button">VAIHDA KIPPIIN</button>
+          </div>
+          <div id="diggerLeftStick" class="kaivuri-rear-stick" role="application" aria-label="Kaivinkoneen vasen joystick: kääntö ja varsi"><span class="joystick-label">KÄÄNTÖ / VARSI</span><div class="joystick-knob"></div></div>
+          <div id="diggerRightStick" class="kaivuri-rear-stick" role="application" aria-label="Kaivinkoneen oikea joystick: puomi ja kauha"><span class="joystick-label">PUOMI / KAUHA</span><div class="joystick-knob"></div></div>
+          <div id="diggerExtensionStick" class="kaivuri-rear-stick" role="application" aria-label="Pieni jatkejoystick: oikealle pääpuomin jatke ulos, ylös toisen puomin jatke ulos; vasemmalle ja alas sisään"><span class="joystick-label">JATKE</span><div class="joystick-knob"></div></div>
+          <div id="diggerRototiltStick" class="kaivuri-rear-stick" role="application" aria-label="Keskimmäinen joystick: ajaminen tai rototiltin ohjaus"><span class="joystick-label">AJO / ROTOTILTTI</span><div class="joystick-knob"></div></div>
+          <button id="centerModeButton" type="button">VAIHDA AJOON</button>
+          <div id="dozerHeightControl" aria-label="Puskulevyn korkeuden säätö"><span>LEVY</span><input id="dozerHeightSlider" type="range" min="0" max="100" value="20" aria-label="Puskulevy ylös ja alas"><span id="dozerHeightValue">KESKELLÄ</span></div>
+        </div>
+      </div>
+    </div>
     <div id="angelFlightControls" aria-label="Enkelin lentämisen ohjaimet">
       <button id="angelFlightBtn" type="button" style="display:none">🪽 Lähde lentoon</button>
       <button id="angelRiseBtn" type="button" style="display:none">⬆ Nouse</button>

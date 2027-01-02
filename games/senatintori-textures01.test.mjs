@@ -15,16 +15,26 @@ import {
   drawRoofTexture,
   drawSlabTexture,
   drawTerraceTexture,
+  drawKenttaTexture,
+  redrawKenttaCobbleRect,
+  paintKenttaSoil,
+  kenttaTextureGeom,
+  kenttaStoneBrightness,
   senatintoriSeededRandom,
 } from "./senatintori-textures01.mjs";
 
 function recordingCtx() {
-  const calls = { rects: [], fills: [] };
+  const calls = { rects: [], fills: [], gradients: [] };
   return {
     calls,
     set fillStyle(v) { this._fill = v; calls.fills.push(v); },
     get fillStyle() { return this._fill; },
     fillRect(x, y, w, h) { calls.rects.push([x, y, w, h, this._fill]); },
+    createRadialGradient(x0, y0, r0, x1, y1, r1) {
+      const grad = { stops: [], addColorStop(o, c) { this.stops.push([o, c]); } };
+      calls.gradients.push(grad);
+      return grad;
+    },
     save() {},
     restore() {},
     beginPath() {},
@@ -249,4 +259,103 @@ test("katto: sileä peltikatto, ei saumaverkkoa, laatta 8x4 m", () => {
   const out2 = drawRoofTexture(ctx2, { baseColor: "#7a8a6a" });
   assert.deepEqual(ctx.calls.rects, ctx2.calls.rects);
   assert.deepEqual(out, out2);
+});
+
+test("kentän maatekstuuri: geometria 2048x1264, kivi 0,5 m = 4,5 px", () => {
+  const geom = kenttaTextureGeom(2048, 1264);
+  assert.equal(geom.nx, 460, "230 m / 0,5 m");
+  assert.equal(geom.nz, 284, "142 m / 0,5 m");
+  assert.ok(Math.abs(geom.stonePxX - 4.45) < 0.01, "kiven leveys px " + geom.stonePxX);
+  assert.ok(Math.abs(geom.stonePxY - 4.45) < 0.01, "kiven korkeus px " + geom.stonePxY);
+  assert.ok(Math.abs(geom.stonePxX - geom.stonePxY) < 0.01, "neliöpikselit");
+  // Kiven kirkkaus: deterministinen, ±18, vaihtelee kivien välillä.
+  assert.equal(kenttaStoneBrightness(3, 5), kenttaStoneBrightness(3, 5));
+  assert.ok(kenttaStoneBrightness(3, 5) >= -18 && kenttaStoneBrightness(3, 5) <= 18);
+  const vals = new Set();
+  for (let i = 0; i < 50; i++) vals.add(kenttaStoneBrightness(i, i * 3));
+  assert.ok(vals.size > 10, "kirkkaus vaihtelee");
+});
+
+test("kentän maatekstuuri: koko kentän mukulakivi, sauma taustana, deterministinen", () => {
+  // Pieni kangas samalla mittakaavalla (64 px / 7,2 m = 8,9 px/m):
+  // 14x9 kiveä — täyden 2048-kankaan piirtäminen testissä olisi
+  // 130 640 kiveä, geometria testataan erikseen yllä.
+  const ctx = recordingCtx();
+  const out = drawKenttaTexture(ctx, { width: 64, height: 40, fieldWidthM: 7.2, fieldHeightM: 4.5 });
+  assert.equal(out.stones, 14 * 9, "14x9 kiveä");
+  assert.equal(out.width, 64);
+  assert.equal(ctx.calls.fills[0], "#5f6265", "sauma taustana");
+  assert.equal(ctx.calls.rects[0][2], 64, "tausta koko kangas");
+  // Kivien väri on mukulakiven pohja ±18 (201,196,184).
+  const stoneFills = ctx.calls.fills.filter((f) => f.startsWith("rgb(2"));
+  assert.ok(stoneFills.length > 0);
+  for (const f of stoneFills) {
+    const m = /^rgb\((\d+),(\d+),(\d+)\)$/.exec(f);
+    assert.ok(m, f);
+    assert.ok(+m[1] >= 183 && +m[1] <= 219, "punainen " + f);
+  }
+  const ctx2 = recordingCtx();
+  const out2 = drawKenttaTexture(ctx2, { width: 64, height: 40, fieldWidthM: 7.2, fieldHeightM: 4.5 });
+  assert.deepEqual(ctx.calls.rects, ctx2.calls.rects);
+  assert.deepEqual(out, out2);
+});
+
+test("kentän mukulakiven palautus: suorakaide täsmää alkuperäisen piirron kanssa", () => {
+  const opts = { width: 64, height: 40, fieldWidthM: 7.2, fieldHeightM: 4.5 };
+  const full = recordingCtx();
+  drawKenttaTexture(full, opts);
+  // Koko kankaan palautus: samat kivisuorakaiteet kuin alkuperäisessä.
+  const back = recordingCtx();
+  const out = redrawKenttaCobbleRect(back, { px0: 0, py0: 0, px1: 64, py1: 40, ...opts });
+  assert.ok(out.stones > 0, "kiviä palautettu " + out.stones);
+  const sortRects = (rs) => rs.map((r) => JSON.stringify(r)).sort();
+  // Taustatäyttö pois molemmista; kivet samoissa paikoissa samoilla väreillä.
+  // Reunan yli kääntyvät kopiot, jotka jäävät kokonaan kankaan
+  // ulkopuolelle (x+w < 0), eivät näy — suodatetaan pois vertailusta.
+  const visible = (rs) => rs.filter((r) => r[0] + r[2] > 0 && r[0] < 64 && r[1] + r[3] > 0 && r[1] < 40);
+  assert.deepEqual(sortRects(visible(back.calls.rects.slice(1))), sortRects(visible(full.calls.rects.slice(1))));
+  // Osittainen palautus: vain leikkaavat kivet, tausta vain suorakaiteelle.
+  const part = recordingCtx();
+  const pout = redrawKenttaCobbleRect(part, { px0: 10, py0: 10, px1: 30, py1: 20, ...opts });
+  assert.deepEqual(part.calls.rects[0], [10, 10, 20, 10, "#5f6265"], "tausta vain suorakaiteelle");
+  assert.ok(pout.stones > 0 && pout.stones < out.stones, "osittainen palautus");
+  assert.ok(part.calls.rects.slice(1).every((r) => r[0] + r[2] >= 10 && r[0] <= 30
+    && r[1] + r[3] >= 10 && r[1] <= 20), "vain leikkaavat kivet");
+});
+
+test("kentän multa: syvyys 0 ei maalaa, syvä ruskea läiskä + paakut, deterministinen", () => {
+  const none = recordingCtx();
+  const nout = paintKenttaSoil(none, { px: 32, py: 20, radiusPx: 7, depthF: 0, seed: 5 });
+  assert.equal(nout.speckles, 0);
+  assert.equal(none.calls.rects.length, 0, "syvyys 0 ei maalaa");
+  assert.equal(none.calls.gradients.length, 0);
+
+  const ctx = recordingCtx();
+  const out = paintKenttaSoil(ctx, { px: 32, py: 20, radiusPx: 7, depthF: 1, seed: 5 });
+  assert.equal(out.speckles, 12, "12 paakkua/pikkukiveä");
+  assert.equal(ctx.calls.gradients.length, 1, "yksi säteittäinen läiskä");
+  const grad = ctx.calls.gradients[0];
+  assert.deepEqual(grad.stops[0], [0, "rgba(139,109,71,1.000)"], "keskusta täysi multa");
+  assert.deepEqual(grad.stops[2], [1, "rgba(139,109,71,0)"], "reuna häipyy");
+  // Läiskä täytetään gradientilla; paakut ruskeina/harmaina.
+  assert.ok(ctx.calls.fills.some((f) => typeof f === "object"), "gradientti täyttönä");
+  const speckleFills = ctx.calls.fills.filter((f) => typeof f === "string" && f.startsWith("rgba("));
+  assert.ok(speckleFills.some((f) => f.startsWith("rgba(105,80,50,")), "tumma paakku");
+  assert.ok(speckleFills.some((f) => f.startsWith("rgba(170,140,105,")), "vaalea paakku");
+  assert.ok(speckleFills.some((f) => f.startsWith("rgba(150,145,135,")), "harmaa pikkukivi");
+
+  // Puoliksi kaivettu: läiskän alpha puolittuu.
+  const half = recordingCtx();
+  paintKenttaSoil(half, { px: 32, py: 20, radiusPx: 7, depthF: 0.5, seed: 5 });
+  assert.deepEqual(half.calls.gradients[0].stops[0], [0, "rgba(139,109,71,0.500)"]);
+  assert.deepEqual(half.calls.gradients[0].stops[1], [0.7, "rgba(139,109,71,0.425)"]);
+
+  // Deterministinen: sama seed, samat paakut (gradientti-objektit
+  // vertaillaan pysähdysten kautta, sillä funktio addColorStop
+  // ei ole deepEqual-verrattavissa).
+  const ctx2 = recordingCtx();
+  paintKenttaSoil(ctx2, { px: 32, py: 20, radiusPx: 7, depthF: 1, seed: 5 });
+  const flat = (c) => c.calls.rects.map((r) => [r[0], r[1], r[2], r[3], typeof r[4] === "object" ? "gradient" : r[4]]);
+  assert.deepEqual(flat(ctx), flat(ctx2));
+  assert.deepEqual(ctx.calls.gradients[0].stops, ctx2.calls.gradients[0].stops);
 });

@@ -109,9 +109,10 @@ test("karttapohja-demo: pieni `babylon` on käytössä vain mountin sisällä", 
   assert.match(source, /new babylon\.Mesh\(/);
 });
 
-test("karttapohja-demo: ?hahmo=taikuri-3-0 valitsee uuden taikurin suoraan (etusivun kortti)", () => {
+test("karttapohja-demo: oletushahmo on Taikuri 3.0, valinta resolveInitialCharacterId:n kautta (Mika 2026-12-25)", () => {
   const source = readFileSync(demoPath, "utf8");
-  assert.match(source, /let character = requestedCharacter === TAIKURI30_ID \? TAIKURI30_ID : REAPER_ID;/, "Viikatemies on oletus ja Taikuri 3.0 valitaan eksplisiittisesti");
+  assert.match(source, /let character = resolveInitialCharacterId\(saved30, requestedCharacter, loadLastCharacter\(window\.localStorage\)\);/, "alkuhahmo ratkaistaan funktiolla, ei suoralla Viikatemies-oletuksella");
+  assert.doesNotMatch(source, /let character = requestedCharacter === TAIKURI30_ID \? TAIKURI30_ID : REAPER_ID;/, "suora Viikatemies-oletus (enkeli) ei saa palata");
 });
 
 test("karttapohja-demo: bucketMaterial käyttää tuotua Babylon-nimiavaruutta", () => {
@@ -436,7 +437,7 @@ test("karttapohja-demo: taikuri — ensimmäinen pelattava hahmo kartalla (2026-
   // näkyy tikkaiden juurella ja tasanteella, tasanne on
   // groundYAtissa ja sen reuna rajoittaa kävelyä (40 m pudotus),
   // yläpäässä astutaan tasanteelle ja alapäässä takaisin maahan.
-  assert.match(source, /climbStep, climbPose, isOnCranePlatform, isCabDoorNear, wrapAngle, slewStep, craneDoorAt, isCraneAligned, craneTopPointAt, CRANE_HOOK, hookStep, hookLoadY, CAB_STICK_MAX_TILT_RAD, cabStickTilts, CRANE_LADDER, CRANE_PLATFORM, CRANE_CAB, CRANE_PIVOT, CLIMB_START_DISTANCE_M/, "kiipeämisen logiikka tuodaan");
+  assert.match(source, /climbStep, climbPose, isOnCranePlatform, isCabDoorNear, wrapAngle, slewStep, craneDoorAt, isCraneAligned, craneTopPointAt, CRANE_HOOK, hookStep, hookLoadY, CAB_STICK_MAX_TILT_RAD, cabStickTilts, CRANE_LADDER, CRANE_PLATFORM, CRANE_CAB, CRANE_PIVOT, CRANE_WALK_TARGET, CLIMB_START_DISTANCE_M/, "kiipeämisen logiikka tuodaan");
   assert.match(source, /function climbableLadder\(\)/, "kiipeämisen ehto on oma apuri");
   assert.match(source, /function startClimb\(\)/, "kiipeämisen aloitus on oma apuri");
   assert.match(source, /wiz\.mode = "climb";/, "kiipeäminen on oma tila");
@@ -458,7 +459,7 @@ test("karttapohja-demo: taikuri — ensimmäinen pelattava hahmo kartalla (2026-
 test("karttapohja-demo: taikuri — ohjaamon sisustus ja sisäänmeno (2026-12-18)", () => {
   const source = stripComments(readFileSync(demoPath, "utf8"));
   // Logiikka (CRANE_CAB + isCabDoorNear) tuodaan, tila on 'cab'.
-  assert.match(source, /isCabDoorNear, wrapAngle, slewStep, craneDoorAt, isCraneAligned, craneTopPointAt, CRANE_HOOK, hookStep, hookLoadY, CAB_STICK_MAX_TILT_RAD, cabStickTilts, CRANE_LADDER, CRANE_PLATFORM, CRANE_CAB, CRANE_PIVOT, CLIMB_START_DISTANCE_M/, "ohjaamon logiikka tuodaan");
+  assert.match(source, /isCabDoorNear, wrapAngle, slewStep, craneDoorAt, isCraneAligned, craneTopPointAt, CRANE_HOOK, hookStep, hookLoadY, CAB_STICK_MAX_TILT_RAD, cabStickTilts, CRANE_LADDER, CRANE_PLATFORM, CRANE_CAB, CRANE_PIVOT, CRANE_WALK_TARGET, CLIMB_START_DISTANCE_M/, "ohjaamon logiikka tuodaan");
   assert.match(source, /function cabEnterable\(\)/, "sisäänmenon ehto on oma apuri");
   assert.match(source, /function enterCab\(\)/, "sisäänmeno on oma apuri");
   assert.match(source, /function exitCab\(\)/, "ulosmeno on oma apuri");
@@ -471,7 +472,7 @@ test("karttapohja-demo: taikuri — ohjaamon sisustus ja sisäänmeno (2026-12-1
   assert.match(source, /wiz\.yaw = CRANE_CAB\.exitYaw;/, "ulostullessa kasvot pohjoiseen");
   assert.match(source, /if \(povMode\) setPovMode\(false\);/, "ulosmeno poistuu POV:stä");
   // Istuma-asento ohjaamossa, korkeus on ohjaamon lattia —
-  // istuin on tasanteen rajauksen ulkopuolella (z 69,5), joten
+  // istuin on tasanteen rajauksen ulkopuolella (z 30), joten
   // groundYAt palauttaisi maan.
   assert.match(source, /if \(wiz\.mode === "ride" \|\| wiz\.mode === "cab" \|\| wiz\.mode === "drive"\) \{\s*sitPose\(live\);/, "istuimella istuma-asento");
   assert.match(source, /: wiz\.mode === "cab"\s*\? CRANE_CAB\.floorY/, "ohjaamossa korkeus on ohjaamon lattia");
@@ -495,8 +496,10 @@ test("karttapohja-demo: taikuri — nosturin kääntyminen ohjaamosta (2026-12-1
   // mesheinään kääntyvän solmun alle — muuten ne sulautuisivat
   // värieriin eikä niitä voisi kääntää erikseen. (Kehityskierros
   // 1: samassa kutsussa myös karusellin pyörivä osa pois
-  // eristä — excludeCarousel.)
-  assert.match(source, /createKarttapohjaBatches\(\{ excludeCraneTop: true, excludeCarousel: true \}\)/, "yläosa pois värieristä");
+  // eristä — excludeCarousel. Kaivuri 2026-12-31: lisäksi
+  // excludedGroundRect piilottaa kirjaston maanpinnan kentän
+  // alueelta, jotta muokattava korkeuskenttä on maanpinta.)
+  assert.match(source, /createKarttapohjaBatches\(\{ excludeCraneTop: true, excludeCarousel: true(, excludedGroundRect: KAIVURI_KENTTA_RECT)? \}\)/, "yläosa pois värieristä");
   assert.match(source, /new Babylon\.TransformNode\("karttapohja-crane-top", scene\)/, "kääntyvä solmu on");
   assert.match(source, /craneTop\.position = new Babylon\.Vector3\(CRANE_PIVOT\.x, 0, CRANE_PIVOT\.z\)/, "solmu maston akselilla");
   assert.match(source, /mesh\.parent = craneTop;/, "yläosan meshit solmun alla");
@@ -533,10 +536,10 @@ test("karttapohja-demo: taikuri — nosturin kääntyminen ohjaamosta (2026-12-1
 test("karttapohja-demo: nosturin yläosa pyörii maston akselilla, ei karkaa (pivot-korjaus 2026-12-23)", async () => {
   // Kärjet ovat kirjaston maailman koordinaateissa; solmun alla
   // niiden on oltava akselin suhteen, muuten solmun paikka
-  // (+152, +69,5) lisättäisiin kärkiin ja yläosa renderöityisi
-  // 166 m kaakkoon mastosta eikä pyörisi akselinsa ympäri
-  // (todettu NullEngine-kokeella: koukku (166,5, 34,9, 69,5)
-  // päätyi (318,5, 34,9, 139)). Sama vika selittää, miksei
+  // (-45, +30) lisättäisiin kärkiin ja yläosa renderöityisi
+  // 54 m lounaaseen mastosta eikä pyörisi akselinsa ympäri
+  // (todettu NullEngine-kokeella: koukku (-30,5, 34,9, 30)
+  // päätyi (-75,5, 34,9, 60)). Sama vika selittää, miksei
   // ohjaamoa/laseja/tikkuja löytynyt ulkoa eikä puomin valoriviä
   // näkynyt yöllä — nekin olivat siirtyneinä.
   const source = stripComments(readFileSync(demoPath, "utf8"));
@@ -551,10 +554,10 @@ test("karttapohja-demo: nosturin yläosa pyörii maston akselilla, ei karkaa (pi
   const engine = new NullEngine();
   const scene = new Scene(engine);
   const pivot = new TransformNode("top", scene);
-  pivot.position = new Vector3(152, 0, 69.5);
+  pivot.position = new Vector3(-45, 0, 30);
   // Koukkuplokin keskipiste kirjaston koordinaateissa; demossa
   // kärjet tehdään akselin suhteen ennen meshin rakentamista.
-  const hookLocal = [166.5 - 152, 34.9, 69.5 - 69.5];
+  const hookLocal = [-30.5 + 45, 34.9, 30 - 30];
   const mesh = new Mesh("hook", scene);
   const vd = new VertexData();
   vd.positions = [...hookLocal, ...hookLocal, ...hookLocal];
@@ -567,12 +570,12 @@ test("karttapohja-demo: nosturin yläosa pyörii maston akselilla, ei karkaa (pi
     return Vector3.TransformCoordinates(new Vector3(...hookLocal), mesh.getWorldMatrix());
   };
   const at0 = worldAt(0);
-  assert.ok(Math.abs(at0.x - 166.5) < 0.01 && Math.abs(at0.y - 34.9) < 0.01 && Math.abs(at0.z - 69.5) < 0.01,
-    `kääntö 0: koukku puomin alla (166,5, 34,9, 69,5), saatiin (${at0.x.toFixed(2)}, ${at0.y.toFixed(2)}, ${at0.z.toFixed(2)})`);
+  assert.ok(Math.abs(at0.x + 30.5) < 0.01 && Math.abs(at0.y - 34.9) < 0.01 && Math.abs(at0.z - 30) < 0.01,
+    `kääntö 0: koukku puomin alla (-30,5, 34,9, 30), saatiin (${at0.x.toFixed(2)}, ${at0.y.toFixed(2)}, ${at0.z.toFixed(2)})`);
   const atHalf = worldAt(0.5);
-  assert.ok(Math.abs(atHalf.x - 164.72) < 0.01 && Math.abs(atHalf.z - 62.55) < 0.01,
-    `kääntö 0,5 rad: koukku kiertää akselia (164,72, 62,55), saatiin (${atHalf.x.toFixed(2)}, ${atHalf.z.toFixed(2)})`);
-  assert.ok(Math.abs(Math.hypot(atHalf.x - 152, atHalf.z - 69.5) - 14.5) < 0.01,
+  assert.ok(Math.abs(atHalf.x + 32.28) < 0.01 && Math.abs(atHalf.z - 23.05) < 0.01,
+    `kääntö 0,5 rad: koukku kiertää akselia (-32,28, 23,05), saatiin (${atHalf.x.toFixed(2)}, ${atHalf.z.toFixed(2)})`);
+  assert.ok(Math.abs(Math.hypot(atHalf.x + 45, atHalf.z - 30) - 14.5) < 0.01,
     "koukku pysyy 14,5 m etäisyydellä mastosta kääntyessä");
   engine.dispose();
 });
@@ -610,7 +613,7 @@ test("karttapohja-demo: taikuri — koukun nosto/lasku + ohjainsauvat ohjaamosta
   assert.match(source, /loadY: Math\.round\(hookLoadY\(craneHookY\) \* 100\) \/ 100,/, "diag näyttää kuorman korkeuden");
   assert.match(source, /hookWorld: craneTopPointAt\(/, "diag näyttää koukun maailmanpaikan");
   assert.match(source, /function applyCraneTrolley\(offsetM\)/, "kelkka siirtää koukun ja kuorman puomin paikallisella akselilla");
-  assert.match(source, /positions\[i\] = 148\.06 \+ \(worldX - 148\.06\) \* scale - CRANE_PIVOT\.x;/, "työpuomi pidennetään ilman tornin korkeuden muutosta");
+  assert.match(source, /positions\[i\] = -48\.94 \+ \(worldX \+ 48\.94\) \* scale - CRANE_PIVOT\.x;/, "työpuomi pidennetään ilman tornin korkeuden muutosta");
   assert.match(source, /trolleyControl\.style\.display = wiz\.mode === "cab" \? "flex" : "none";/, "liukusäädin näkyy vain ohjaamossa");
   assert.match(source, /stickLeftDeg: Math\.round\(craneSlewInput \* CAB_STICK_MAX_TILT_RAD \* 180 \/ Math\.PI\),/, "diag näyttää vasemman tikun kallistuksen");
   assert.match(source, /stickRightDeg: Math\.round\(craneHookInput \* CAB_STICK_MAX_TILT_RAD \* 180 \/ Math\.PI\),/, "diag näyttää oikean tikun kallistuksen");
@@ -640,7 +643,7 @@ test("karttapohja-demo: taikuri — rento asento + sormiotteet (2026-12-19)", ()
 
 test("karttapohja-demo: Taikuri 3.0 — hahmonvalinta napautettavissa + kristallihehku loitsussa (2026-12-23)", () => {
   const html = readFileSync(resolve(root, "experiments/astral-graphics-chase01/karttapohja.html"), "utf8");
-  // Viikatemies on oletus; Taikuri 3.0 säilyy erikseen valittavana vertailuhahmona.
+  // Taikuri 3.0 on oletus (Mika 2026-12-25); Viikatemies säilyy erikseen valittavana hahmona.
   assert.match(html, /id="charReaperBtn"/, "Viikatemiehen valinta on näkyvissä");
   assert.match(html, /id="char30Btn"/, "Taikuri 3.0:n vertailuvalinta on näkyvissä");
   const source = stripComments(readFileSync(demoPath, "utf8"));
@@ -1405,8 +1408,8 @@ test("karttapohja-demo: korjauskierros 6 — uudelleenyritys, suuntiman tyhjenny
   // palautti kuolinpaikan elämät 3/3).
   assert.match(source, /peli = resetPeli\(\);\n        resetWizardToStart\(\);\n        hidePeliOverlay\(\);\n        savePeli\(window\.localStorage, peli\);\n        saveProgress30\(\);\n        saveProgressV1\(\);/, "uudelleenyritys tallentaa sijainnin heti (gameOver)");
   // P4a: setWalkTarget asettaa suuntiman AINA, ei vain magneetti-
-  // haarassa — (65,69) ei ole kristallin luona, joten vanha
-  // suuntima (NW 145 m) jäi voimaan nosturille-kävelyssä.
+  // haarassa — (-45,27) ei ole kristallin luona, joten vanha
+  // suuntima jäi voimaan nosturille-kävelyssä.
   assert.match(source, /if \(snapped !== walkTarget\) \{\n        walkTarget = snapped;\n      \}\n      try \{ mapWindow\?\.setBearingTarget\?\.?\(walkTarget\); \} catch \{/, "setWalkTarget asettaa suuntiman aina (magneetin ulkopuolella)");
   // P4b: "Kävele nosturille" -nappi on Taikuri-laatikossa
   // HTML:ssä — Nosturi-laatikossa se piiloutui laatikon mukana

@@ -41,7 +41,7 @@ import { chunkLodDistance, lodForDistance } from "./SenaatintoriChunks.mjs";
 import { groundEmissiveColor } from "./SenaatintoriGroundLight.mjs";
 import { buildGlowPointMeshData, clockBacklightEmissive, createSenatintoriDayNight, senatintoriGlowPoints } from "../games/senatintori-day-night01.mjs";
 import { createKarttapohjaBatches, batchLibraryFaces, karttapohjaMaterialSpec, resetKarttapohjaCamera, SENATINTORI_CLOCK_HANDS, clockFaceFrame, clockHandAngles, clockHandWorldDirection, SENATINTORI_KARUSELLI_KESKIPISTE } from "../games/senatintori-karttapohja-adapter01.mjs";
-import { drawChurchFacadeTexture, drawCobbleTexture, drawCopperTexture, drawFacadeTexture, drawGraniteTexture, drawRoofTexture, drawSlabTexture, drawTerraceTexture, SENATINTORI_TEXTURE_TILES } from "../games/senatintori-textures01.mjs";
+import { drawChurchFacadeTexture, drawCobbleTexture, drawCopperTexture, drawFacadeTexture, drawGraniteTexture, drawRoofTexture, drawSlabTexture, drawTerraceTexture, drawKenttaTexture, redrawKenttaCobbleRect, paintKenttaSoil, SENATINTORI_TEXTURE_TILES } from "../games/senatintori-textures01.mjs";
 import { frameKarttapohjaStart } from "../games/senatintori-framing01.mjs";
 import { createSenatintoriKarttapohjaMap, KARTTAPOHJA_OBSERVATORY_URL, KARTTAPOHJA_PANEL_DEFAULT_TOP, KARTTAPOHJA_WALK_ARRIVE_M, karttapohjaCameraSafety, karttapohjaCameraPositionFromArc, karttapohjaCameraOcclusionCap, karttapohjaDefaultMini3dLayout, karttapohjaInvulnerabilityScale, karttapohjaJoystickResponse, karttapohjaPovCameraClamp, karttapohjaRecoverPanelPosition, karttapohjaPanelDefaultTopFromTitle, karttapohjaPanelExceedsVisible, karttapohjaSnapWalkTarget, karttapohjaVisibleRect, karttapohjaClampIntoVisibleRect, karttapohjaWalkDirection, readKarttapohjaPrefs, writeKarttapohjaPrefs } from "../games/senatintori-karttapohja-map01.mjs";
 import { KARTTAPOHJA_BOXES, karttapohjaBoxVisible, karttapohjaBoxesVisible, readKarttapohjaBoxPrefs, writeKarttapohjaBoxPrefs } from "../games/senatintori-ohjainlaatikot01.mjs";
@@ -55,8 +55,12 @@ import { aaniTones, createAani, aaniUnlock, aaniSetMuted, aaniCanPlay } from "..
 import { createWizardRenderer } from "./taikuri-render01.mjs";
 import { createAngelRenderer } from "./AngelCharacter01.mjs";
 import { REAPER_ID, stepReaperCharacter, createReaperRenderer } from "./Viikatemies01.mjs";
-import { cloneParts, moveWizard, sitPose, walkPose, idlePose, gripFingers, climbStep, climbPose, isOnCranePlatform, isCabDoorNear, wrapAngle, slewStep, craneDoorAt, isCraneAligned, craneTopPointAt, CRANE_HOOK, hookStep, hookLoadY, CAB_STICK_MAX_TILT_RAD, cabStickTilts, CRANE_LADDER, CRANE_PLATFORM, CRANE_CAB, CRANE_PIVOT, CLIMB_START_DISTANCE_M, CRANE_TROLLEY, craneTrolleyOffset, tramLocalToWorld, tramWorldYaw, saveTaikuri, loadTaikuri } from "./taikuri-logic01.mjs";
+import { cloneParts, moveWizard, sitPose, walkPose, idlePose, gripFingers, climbStep, climbPose, isOnCranePlatform, isCabDoorNear, wrapAngle, slewStep, craneDoorAt, isCraneAligned, craneTopPointAt, CRANE_HOOK, hookStep, hookLoadY, CAB_STICK_MAX_TILT_RAD, cabStickTilts, CRANE_LADDER, CRANE_PLATFORM, CRANE_CAB, CRANE_PIVOT, CRANE_WALK_TARGET, CLIMB_START_DISTANCE_M, CRANE_TROLLEY, craneTrolleyOffset, tramLocalToWorld, tramWorldYaw, saveTaikuri, loadTaikuri } from "./taikuri-logic01.mjs";
 import { TAIKURI30_ID, resolveInitialCharacterId, buildTaikuri30, spellMix, wandToHand, recenterWandDecorations, bowPose, bowAngle, victoryPose, ripaskaPose, gripFingers30, taikuri30Step, resolveWizardMove, collidesAt, saveTaikuri30, loadTaikuri30, saveLastCharacter, loadLastCharacter } from "./taikuri-3-0-logic01.mjs";
+import { createVehicle8x8Test01 } from "../board-source/board/liitutaulu/vehicle-8x8-test01.mjs";
+import { dugTerrainShade } from "./sandboxTerrainShade.mjs";
+import { createKaivuriAuto, kaivuriAutoMarkDig, kaivuriAutoMarkDump, kaivuriAutoStart, kaivuriAutoStop, kaivuriAutoStep } from "./kaivuri-auto01.mjs";
+import { KAIVURI_KENTTA_RECT, KAIVURI_KENTTA_STEP_M, KAIVURI_KENTTA_BASE_Y, KAIVURI_PARK, KAIVURI_REMOTE_RANGE_M, KAIVURI_SOIL_CAPACITY_FRONT_M3, KAIVURI_SOIL_BITE_MAX_M, KAIVURI_SOIL_MAX_DEPTH_FRONT_M, KAIVURI_SOIL_BITE_WIDTH_FRONT_M, KAIVURI_SOIL_BITE_RADIUS_X_M, KAIVURI_SOIL_BITE_RADIUS_Z_M, KAIVURI_SOIL_DUMP_ANGLE_FRONT_RAD, KAIVURI_SOIL_CAPACITY_REAR_M3, KAIVURI_SOIL_MAX_DEPTH_REAR_M, KAIVURI_SOIL_BITE_WIDTH_REAR_M, KAIVURI_SOIL_BITE_RADIUS_X_REAR_M, KAIVURI_SOIL_BITE_RADIUS_Z_REAR_M, KAIVURI_SOIL_BITE_FILL_REAR, KAIVURI_SOIL_DUMP_ANGLE_REAR_RAD, KAIVURI_SOIL_DUMP_MIN_M3, KAIVURI_DIG_BUTTON_RADIUS_M, KAIVURI_DIG_BUTTON_DEPTH_M, KAIVURI_KENTTA_TEX, KAIVURI_KENTTA_TEX_UPLOAD_MS, kenttaDimensions, sampleKenttaHeights, kenttaHeightAt, alterKenttaHeights, kenttaTexturePx, kenttaDigRect, kenttaSoilDepthF, kaivuriInRemoteRange, kaivuriMoundShape, kaivuriGroundYAt } from "../games/senatintori-kentta01.mjs";
 
 /** Tähtikipinä 3.0:n loitsuun: litteä 5-sakarainen tähti (billboard).
  *  Rakennetaan suoraan kolmioista (VertexData-viuhka keskipisteestä):
@@ -157,7 +161,7 @@ let drawerSwipe = null;
 try {
   const requestedBackend = new URLSearchParams(window.location.search).get("backend");
   const preferWebGPU = requestedBackend !== "webgl2";
-  const { world, batched, summary, craneTopIds, carouselIds } = createKarttapohjaBatches({ excludeCraneTop: true, excludeCarousel: true });
+  const { world, batched, summary, craneTopIds, carouselIds } = createKarttapohjaBatches({ excludeCraneTop: true, excludeCarousel: true, excludedGroundRect: KAIVURI_KENTTA_RECT });
   const framing = frameKarttapohjaStart(world);
   const chunkBounds = new Map(world.chunks().map((c) => [c.id, c.bounds]));
   const loading = world.loading();
@@ -425,17 +429,17 @@ try {
   // pitäisi saada kääntymään"): yläosan osat jätettiin värieristä
   // pois (excludeCraneTop) ja asennetaan tässä omina mesheinään
   // TransformNode-solmun alle — solmun kierto maston akselin
-  // (152, 69,5) ympäri kääntää koko yläosan yhtenä kokonaisuutena
+  // (-45, 30) ympäri kääntää koko yläosan yhtenä kokonaisuutena
   // (ohjaamo, puomi, vastapuomi, huippu + vetotangot, koukku).
   // Meshit rakennetaan osien omista kasvoista samalla erittelyllä
   // kuin värierät (batchLibraryFaces yhdelle osalle = yksi erä),
   // joten materiaalit ja normaalit ovat samat kuin staattisilla
   // erillä. Kärjet ovat kirjaston maailman koordinaateissa, joten
   // ne on tehtävä solmun suhteen (miinus akseli x/z) — muuten
-  // solmun paikka (+152, +69,5) lisättäisiin kärkiin ja koko
-  // yläosa renderöityisi 166 m kaakkoon mastosta eikä pyörisi
+  // solmun paikka (-45, +30) lisättäisiin kärkiin ja koko
+  // yläosa renderöityisi 54 m lounaaseen mastosta eikä pyörisi
   // akselinsa ympäri (todettu NullEngine-kokeella 2026-12-23:
-  // koukku (166,5, 34,9, 69,5) päätyi (318,5, 34,9, 139)).
+  // koukku (-30,5, 34,9, 30) päätyi (-75,5, 34,9, 60)).
   // Meshejä EI jäädytetä (ne liikkuvat).
   const craneTop = new Babylon.TransformNode("karttapohja-crane-top", scene);
   craneTop.position = new Babylon.Vector3(CRANE_PIVOT.x, 0, CRANE_PIVOT.z);
@@ -468,11 +472,11 @@ try {
           if (sourceId === "senatintori:square:crane:jib-truss") {
             // Pidennä työpuomi noin 52 metriin ja tasaa se vaakasuoraan.
             // Tornin korkeus ei muutu: ristikko pysyy y=44,2 m tasossa,
-            // ja kärki ulottuu noin x=200 m:iin Senaatintorin kadun yli.
+            // ja kärki ulottuu noin x=3 m:iin torin keskelle.
             const worldX = positions[i];
-            const oldCenterY = 37.975 + (worldX - 148.06) * 0.301;
+            const oldCenterY = 37.975 + (worldX + 48.94) * 0.301;
             const scale = 52 / 19.47;
-            positions[i] = 148.06 + (worldX - 148.06) * scale - CRANE_PIVOT.x;
+            positions[i] = -48.94 + (worldX + 48.94) * scale - CRANE_PIVOT.x;
             positions[i + 1] = 44.2 + (positions[i + 1] - oldCenterY);
           } else {
             positions[i] -= CRANE_PIVOT.x;
@@ -1125,6 +1129,16 @@ try {
   // kirjaston estäjiä + portaiden sulkua (eivät portaille).
   let peli = loadPeli(window.localStorage) || createPeli();
   const peliPeopleColliders = [...wizardObstacles, SENATINTORI_PELI_PORTAAT_ESTE];
+  // Taikurin Kaivurin muokattava kenttä (2026-12-31): kentän tila
+  // luodaan alempana (roadsterin jälkeen); ennen sitä kenttää ei
+  // ole, joten korkeus on null. Funktio on nostettu, jotta sekä
+  // peliGroundYAt (ihmiset) että groundYAt (taikuri) voivat
+  // käyttää sitä viimeisenä vaihtoehtonaan.
+  let kaivuriKentta = null;
+  function kenttaGroundYAt(x, z) {
+    if (!kaivuriKentta) return null;
+    return kenttaHeightAt(kaivuriKentta.heights, kaivuriKentta.dims, KAIVURI_KENTTA_RECT, x, z);
+  }
   // Ihmisten maan korkeus: ratikkalaiturit 0,28 m, muualla 0,06 m.
   // Portaita ei ole (käytävä on suljettu), eikä nosturin tasannetta
   // (sinne ei ole kävelyreittiä maasta).
@@ -1133,7 +1147,7 @@ try {
       const p = stop.platform;
       if (x >= p.x0 && x <= p.x1 && z >= p.z0 && z <= p.z1) return p.y;
     }
-    return WIZARD_GROUND_Y;
+    return kenttaGroundYAt(x, z) ?? WIZARD_GROUND_Y;
   }
   // Seikka-pelin äänet (kehityskierros 1): syntetisoidut WebAudio-
   // äänet, ei tiedostoja. AudioContext luodaan vasta ensimmäisestä
@@ -1202,17 +1216,19 @@ try {
   const saved30 = wizardModelOk ? loadTaikuri30(window.localStorage) : null;
   const savedV1 = wizardModelOk ? loadTaikuri(window.localStorage) : null;
   // ?hahmo=taikuri-3-0 (etusivun "Uusi taikuri" -kortti) valitsee suoraan
-  // uuden taikurin; muuten viimeksi pelattu, sitten tallennettu 3.0, tai V1.
+  // uuden taikurin; muuten viimeksi pelattu, muuten 3.0 (oletushahmo
+  // 2026-12-25, Mika: kamera seuraa 3.0:aa pelin käynnistyksessä).
   // (Korjauskierros 2: ilman viimeksi pelattua V1 palautui 3.0:ksi,
   // koska tallennettu 3.0 voitti aina — ja paikka luettiin väärästä tallenteesta.)
   const requestedCharacter = new URLSearchParams(window.location.search).get("hahmo");
-  let character = requestedCharacter === TAIKURI30_ID ? TAIKURI30_ID : REAPER_ID; // Viikatemies on oletushahmo.
+  let character = resolveInitialCharacterId(saved30, requestedCharacter, loadLastCharacter(window.localStorage)); // Oletus Taikuri 3.0 (Mika 2026-12-25); Viikatemies valitaan erikseen napista.
   const saved = character === TAIKURI30_ID ? (saved30 || savedV1) : (savedV1 || saved30);
   let spellsCast = saved30?.spells || 0;
   let emotesUsed = saved30?.emotes || 0;
   let lastSave30 = 0;
   let lastSaveV1 = 0;
-  // Tila: mode 'walk' | 'ride' | 'climb'; ride: tramKey + seat (vaunun paikallinen
+  // Tila: mode 'walk' | 'drive' | 'ride' | 'climb' |
+  // 'cab' | 'fly'; ride: tramKey + seat (vaunun paikallinen
   // istuin [x, z], lattia TRAM_FLOOR_Y); climb: y = jalkojen korkeus tikkailla,
   // onPlatform = taikuri seisoo nosturin tasanteella (y 40,25 m).
   // 3.0:n lisäkentät: y = hypyn korkeus maan yläpuolella, vy, airborne, action.
@@ -1221,6 +1237,841 @@ try {
   let roadsterState = { ...ROADSTER_START, speed: 0 };
   let vehicleExitRequested = false;
   const vehicleActionBtn = document.querySelector("#vehicleActionBtn");
+
+  // --- Taikurin Kaivuri pelissä (2026-12-31, Mika: "Raksa oli
+  // testi alusta kaivinkoneelle, joka on tarkoitus tulla peliin
+  // taikurin ohjattavaksi ajoneuvoksi auton ja torninosturin
+  // rinnalle") ---
+  // Koko kenttä on muokattavaa maata (EI laikkua): korkeuskenttä
+  // kattaa aukion avoimen maan (x -115..115, z -94..48, 1 m
+  // ruudukko, 33 033 kärkeä). Korkeudet on alustettu kirjaston
+  // maan korkeuksista (games/senatintori-kentta01.mjs), ja
+  // kirjaston maanpinta on piilotettu kentän alueelta
+  // (excludedGroundRect yllä), jotta korkeuskenttä ON maanpinta
+  // eikä z-taistele. Kaivu on sallittu kaikkialla kentällä —
+  // myös rakennusten, radan, kojujen ja portaiden alta (Mika
+  // 2026-12-31 18:11; painovoima/romahdus on myöhempi vaihe).
+  // Takapään 5 joystickia EIVÄT kuulu tähän työhön — ne ovat
+  // seuraava askel (Raksassa ne on jo portattu, pelisivulle ne
+  // tuodaan erikseen). Torninosturin ohjaus on koskematon.
+  const kaivuriKenttaDims = kenttaDimensions();
+  const kaivuriSampled = sampleKenttaHeights(world);
+  kaivuriKentta = {
+    heights: kaivuriSampled.heights,
+    heightsOriginal: kaivuriSampled.heights.slice(),
+    dims: kaivuriSampled.dims,
+    dirty: false,
+    mesh: null,
+    positions: null,
+    normals: null,
+    indices: null,
+    vertexGrid: null,
+    // Maatekstuuri (laatoittamaton, yksi kangas): textureRect on
+    // kaivun likainen ruudukkoalue, joka maalataan uudelleen
+    // flushissa; textureDirty odottaa kuristettua päivitystä.
+    texture: null,
+    textureCtx: null,
+    textureRect: null,
+    textureDirty: false,
+    lastTexUpload: 0,
+  };
+  {
+    const dims = kaivuriKenttaDims;
+    const mesh = Babylon.MeshBuilder.CreateGround("taikurin-kaivuri-kentta", {
+      width: dims.width, height: dims.height,
+      subdivisionsX: dims.nx - 1, subdivisionsY: dims.nz - 1, updatable: true,
+    }, scene);
+    mesh.position.set(dims.cx, KAIVURI_KENTTA_BASE_Y, dims.cz);
+    mesh.isPickable = false;
+    mesh.metadata = { astral: { kaivuriKentta: true } };
+    const positions = mesh.getVerticesData(Babylon.VertexBuffer.PositionKind);
+    const normals = mesh.getVerticesData(Babylon.VertexBuffer.NormalKind);
+    const indices = mesh.getIndices();
+    const uvs = mesh.getVerticesData(Babylon.VertexBuffer.UVKind);
+    const vertexCount = positions.length / 3;
+    const vertexGrid = new Int32Array(vertexCount);
+    for (let vi = 0; vi < vertexCount; vi++) {
+      const lx = positions[vi * 3];
+      const lz = positions[vi * 3 + 2];
+      const ix = Math.round((lx + dims.width / 2) / KAIVURI_KENTTA_STEP_M);
+      const iz = Math.round((lz + dims.height / 2) / KAIVURI_KENTTA_STEP_M);
+      const gi = Math.max(0, Math.min(dims.nz - 1, iz)) * dims.nx + Math.max(0, Math.min(dims.nx - 1, ix));
+      vertexGrid[vi] = gi;
+      positions[vi * 3 + 1] = kaivuriKentta.heights[gi];
+      // Laatoittamaton maatekstuuri: UVt 0..1 kentän yli
+      // (u länsi->itä, v pohjoinen->etelä) — mukulakivi
+      // jatkuu yhtenä ruudukkona eikä toistu 4 m välein.
+      if (uvs) {
+        uvs[vi * 2] = (lx + dims.width / 2) / dims.width;
+        uvs[vi * 2 + 1] = (lz + dims.height / 2) / dims.height;
+      }
+    }
+    // Yksi kangas koko kentälle (2048x1264, 8,9 px/m):
+    // mukulakivi samalla 0,5 m kivikoolla kuin laatta, mutta
+    // yhtenäisenä — koskematon pinta säilyttää ilmeensä.
+    // Mip-kartat päällä (kenttä näkyy usein kokonaan kaukaa).
+    const kenttaTex = new Babylon.DynamicTexture("kaivuri-kentta-tex",
+      { width: KAIVURI_KENTTA_TEX.width, height: KAIVURI_KENTTA_TEX.height }, scene, true);
+    drawKenttaTexture(kenttaTex.getContext(), {});
+    kenttaTex.update();
+    if (Babylon.Texture?.CLAMP_ADDRESSMODE !== undefined) {
+      kenttaTex.wrapU = Babylon.Texture.CLAMP_ADDRESSMODE;
+      kenttaTex.wrapV = Babylon.Texture.CLAMP_ADDRESSMODE;
+    }
+    const kenttaMaterial = new Babylon.StandardMaterial("kaivuri-kentta-mat", scene);
+    kenttaMaterial.diffuseColor = new Babylon.Color3(1, 1, 1);
+    kenttaMaterial.diffuseTexture = kenttaTex;
+    kenttaMaterial.specularColor = new Babylon.Color3(0.02, 0.02, 0.02);
+    mesh.material = kenttaMaterial;
+    // Ei kärkivärejä: kaivetun maan väri on tekstuurissa
+    // (multa), eikä kärkisävy saa tummentaa sitä toiseen
+    // kertaan — kentän väri tulee yksin tekstuurista.
+    kaivuriKentta.mesh = mesh;
+    kaivuriKentta.positions = positions;
+    kaivuriKentta.normals = normals;
+    kaivuriKentta.indices = indices;
+    kaivuriKentta.vertexGrid = vertexGrid;
+    kaivuriKentta.texture = kenttaTex;
+    kaivuriKentta.textureCtx = kenttaTex.getContext();
+    if (uvs) mesh.updateVerticesData(Babylon.VertexBuffer.UVKind, uvs);
+  }
+  // Maatekstuurin maalaus likaiselle ruudukkoalueelle:
+  // mukulakivi palautetaan ensin (tarkka uudelleenpiirto),
+  // sitten multa kaivettujen kärkien kohdalle syvyyden
+  // mukaan. Kutsutaan vain flushista, kun textureRect on.
+  function repaintKaivuriKenttaTexture(rect) {
+    const k = kaivuriKentta;
+    const texW = KAIVURI_KENTTA_TEX.width, texH = KAIVURI_KENTTA_TEX.height;
+    const step = KAIVURI_KENTTA_STEP_M;
+    const pxPerM = texW / k.dims.width;
+    // Pikselisuorakaide: ruudukkoalue + 1 solun marginaali
+    // (mullan läiskät ulottuvat ~0,75 m kärjen yli).
+    const x0w = KAIVURI_KENTTA_RECT.x0 + (rect.ix0 - 1) * step;
+    const x1w = KAIVURI_KENTTA_RECT.x0 + (rect.ix1 + 1) * step;
+    const z0w = KAIVURI_KENTTA_RECT.z0 + (rect.iz0 - 1) * step;
+    const z1w = KAIVURI_KENTTA_RECT.z0 + (rect.iz1 + 1) * step;
+    const [px0, pyTop] = kenttaTexturePx(x0w, z1w, texW, texH);
+    const [px1, pyBottom] = kenttaTexturePx(x1w, z0w, texW, texH);
+    redrawKenttaCobbleRect(k.textureCtx, {
+      px0, py0: pyTop, px1, py1: pyBottom,
+      width: texW, height: texH,
+    });
+    for (let iz = rect.iz0; iz <= rect.iz1; iz++) {
+      for (let ix = rect.ix0; ix <= rect.ix1; ix++) {
+        const gi = iz * k.dims.nx + ix;
+        const f = kenttaSoilDepthF(k.heightsOriginal[gi], k.heights[gi]);
+        if (!(f > 0.02)) continue;
+        const wx = KAIVURI_KENTTA_RECT.x0 + ix * step;
+        const wz = KAIVURI_KENTTA_RECT.z0 + iz * step;
+        const [px, py] = kenttaTexturePx(wx, wz, texW, texH);
+        paintKenttaSoil(k.textureCtx, {
+          px, py, radiusPx: 0.75 * pxPerM, depthF: f, seed: gi + 1,
+        });
+      }
+    }
+  }
+  function flushKaivuriKentta() {
+    if (!kaivuriKentta) return;
+    const k = kaivuriKentta;
+    if (k.dirty) {
+      for (let vi = 0; vi < k.vertexGrid.length; vi++) {
+        const gi = k.vertexGrid[vi];
+        k.positions[vi * 3 + 1] = k.heights[gi];
+      }
+      k.mesh.updateVerticesData(Babylon.VertexBuffer.PositionKind, k.positions);
+      Babylon.VertexData.ComputeNormals(k.positions, k.indices, k.normals);
+      k.mesh.updateVerticesData(Babylon.VertexBuffer.NormalKind, k.normals);
+      k.mesh.refreshBoundingInfo();
+      k.dirty = false;
+    }
+    // Tekstuuri: maalaus kankaalle heti (halpaa, vain likainen
+    // alue), GPU-päivitys kuristettuna — flush ajetaan joka
+    // freimi kaivun aikana, eikä 10 Mt tekstuuria saa ladata
+    // joka freimi. Odotava päivitys valuu läpi seuraavilla
+    // flush-kutsuilla (kaivun askel kutsuu flushia joka freimi).
+    if (k.textureRect) {
+      repaintKaivuriKenttaTexture(k.textureRect);
+      k.textureRect = null;
+      k.textureDirty = true;
+    }
+    if (k.textureDirty && Date.now() - k.lastTexUpload >= KAIVURI_KENTTA_TEX_UPLOAD_MS) {
+      k.texture.update();
+      k.textureDirty = false;
+      k.lastTexUpload = Date.now();
+    }
+  }
+  function alterKaivuriKentta(x, z, radiusX, delta, radiusZ = radiusX) {
+    if (!kaivuriKentta) return false;
+    const changed = alterKenttaHeights(kaivuriKentta.heights, kaivuriKentta.dims,
+      KAIVURI_KENTTA_RECT, x, z, radiusX, delta, radiusZ);
+    if (changed) {
+      kaivuriKentta.dirty = true;
+      const rect = kenttaDigRect(kaivuriKentta.dims, KAIVURI_KENTTA_RECT, x, z, radiusX, radiusZ);
+      const prev = kaivuriKentta.textureRect;
+      kaivuriKentta.textureRect = prev ? {
+        ix0: Math.min(prev.ix0, rect.ix0), ix1: Math.max(prev.ix1, rect.ix1),
+        iz0: Math.min(prev.iz0, rect.iz0), iz1: Math.max(prev.iz1, rect.iz1),
+      } : rect;
+    }
+    return changed;
+  }
+  // Alkuperäiset normaalit + värit paikoilleen.
+  kaivuriKentta.dirty = true;
+  flushKaivuriKentta();
+
+  // Kone: sama jaettu moduuli kuin Raksassa, pysäköity
+  // aukion eteläosaan (-60, 28), keula pohjoiseen (yaw π).
+  // Työmaatarvikkeet (multa/kivikasa/lava) EIVÄT tule peliin:
+  // Kipatut maakasat (2027-01-02, Mika): kasat ovat koneen
+  // ajettava pinta — kone nousee niiden päälle, ellei niitä
+  // työnnetä puskulevyllä tai kauhalla pois. Kasa {x, z, rx, rz,
+  // h, volume, mesh}; h on huippu maan (kenttä/portaat) yläpuolella.
+  const kaivuriMounds = [];
+  function kaivuriFieldYAt(x, z) {
+    return kenttaHeightAt(kaivuriKentta.heights, kaivuriKentta.dims, KAIVURI_KENTTA_RECT, x, z);
+  }
+  // Koneen maan korkeus kohdassa: kenttä / portaat / kasat.
+  function kaivuriGroundYAtPoint(x, z) {
+    return kaivuriGroundYAt(kaivuriFieldYAt, kirkkoGroundY, kaivuriMounds, x, z);
+  }
+  // Kasan verkon muoto + paikka tilavuudesta (kippauksen pallo);
+  // kasa on maan päällä, joten sen keskus seuraa maan korkeutta.
+  function syncKaivuriMoundMesh(mound) {
+    const shape = kaivuriMoundShape(mound.volume);
+    mound.rx = shape.rx; mound.rz = shape.rz; mound.h = shape.h;
+    mound.mesh.scaling.set(shape.rx * 2, shape.ry * 2, shape.rz * 2);
+    const base = kaivuriGroundYAt(kaivuriFieldYAt, kirkkoGroundY, [], mound.x, mound.z) ?? KAIVURI_KENTTA_BASE_Y;
+    mound.mesh.position.set(mound.x, base + 0.18, mound.z);
+  }
+  function removeKaivuriMound(mound) {
+    const i = kaivuriMounds.indexOf(mound);
+    if (i !== -1) kaivuriMounds.splice(i, 1);
+    mound.mesh.dispose();
+  }
+  // Koneen maan seuranta: etu- ja takamoduulin kohdalta
+  // (keskipiste ±2,65 m keulan suunnassa; pyörät moduuleissa
+  // z ±1,62 m). Korkeus on akseleiden keskiarvo ja kallistus
+  // niiden erotuksesta — kone nousee kasan/portaan päälle
+  // etuakseli edellä ja vajoaa monttuun, kun monttu on
+  // riittävän suuri. Kallistus rajataan ±0,30 rad.
+  function updateKaivuriGroundFollow() {
+    const yaw = kaivuri.root.rotation.y;
+    const fx = Math.sin(yaw), fz = Math.cos(yaw);
+    const cx = kaivuri.root.position.x, cz = kaivuri.root.position.z;
+    const frontY = kaivuriGroundYAtPoint(cx + fx * 2.65, cz + fz * 2.65);
+    const rearY = kaivuriGroundYAtPoint(cx - fx * 2.65, cz - fz * 2.65);
+    if (frontY === null || frontY === undefined || rearY === null || rearY === undefined) return;
+    kaivuri.root.position.y = (frontY + rearY) / 2;
+    // Keula on paikallinen +z: etu korkeammalla -> nokka ylös
+    // on negatiivinen rotation.x.
+    const pitch = Math.max(-0.30, Math.min(0.30, -Math.atan2(frontY - rearY, 5.3)));
+    kaivuri.root.rotation.x = pitch;
+  }
+  // Puskulevy (takana, leveys 3,4 m, paikallinen z n. -5,3 m)
+  // työntää kasoja, kun levy on alhaalla (liuku ALHAALLA,
+  // korkeus <= 0,7) ja kone liikkuu. Taaksepäin ajettaessa
+  // kasa työnnetään mukana; eteenpäin ajettaessa levy
+  // tasoittaa yli ajetun kasan paikallaan. Kasa poistuu,
+  // kun sen tilavuus painuu alle kippausrajan.
+  function pushKaivuriMoundsWithDozer(dx, dz, dt) {
+    if (kaivuri.state.dozerHeight > 0.7) return;
+    if (Math.hypot(dx, dz) < 0.001 || dt <= 0) return;
+    const yaw = kaivuri.root.rotation.y;
+    const fx = Math.sin(yaw), fz = Math.cos(yaw);
+    const backward = dx * fx + dz * fz < 0;
+    const cx = kaivuri.root.position.x, cz = kaivuri.root.position.z;
+    for (const mound of [...kaivuriMounds]) {
+      const ox = mound.x - cx, oz = mound.z - cz;
+      const fwd = ox * fx + oz * fz;
+      const right = -ox * fz + oz * fx;
+      if (fwd < -6.2 || fwd > -4.4 || Math.abs(right) > 1.8) continue;
+      if (backward) { mound.x += dx; mound.z += dz; }
+      mound.volume *= Math.exp(-1.0 * dt);
+      if (mound.volume <= KAIVURI_SOIL_DUMP_MIN_M3) removeKaivuriMound(mound);
+      else syncKaivuriMoundMesh(mound);
+    }
+  }
+  // ne ovat kiinteissä maailmakoordinaateissa (9,-3)/(9,3)/
+  // (1,8) torin keskellä eivätkä seuraa konetta — hiekkalaatikko
+  // käyttää samaa valintaa (includeWorksiteProps: false).
+  const kaivuri = createVehicle8x8Test01(Babylon, scene, {
+    position: { x: KAIVURI_PARK.x, z: KAIVURI_PARK.z },
+    includeWorksiteProps: false,
+  });
+  kaivuri.root.rotation.y = KAIVURI_PARK.yaw;
+  kaivuri.root.position.y = kaivuriGroundYAtPoint(KAIVURI_PARK.x, KAIVURI_PARK.z) ?? KAIVURI_KENTTA_BASE_Y;
+  const kaivuriSoilMaterial = new Babylon.StandardMaterial("kaivuri-maa", scene);
+  kaivuriSoilMaterial.diffuseColor = new Babylon.Color3(0.38, 0.29, 0.19);
+  kaivuriSoilMaterial.specularColor = new Babylon.Color3(0.025, 0.025, 0.025);
+  // Kuorma on asemakohtainen (hiekkalaatikko / Raksa: soilLoads
+  // [station]); takakauha täyttyy omasta leikkauksestaan.
+  const kaivuriSoilLoads = { front: 0, rear: 0 };
+  const kaivuriSoilPayloads = { front: null, rear: null };
+  const kaivuriSoilLastTip = { front: null, rear: null };
+  const kaivuriSoilDigPass = { front: null, rear: null };
+  // Aseman valinta Raksan data-station-mallilla (TAKAPÄÄ/
+  // ETUPÄÄ). Määritellään tässä ylhäällä, sillä dump-napin
+  // päivitys lukee sitä jo asetuksen aikana — myöhäinen `let`
+  // kaataisi latauksen TDZ-virheeseen (sama vikaluokka kuin
+  // earcut/VertexBuffer/Ray: testit eivät lataa sivua).
+  let kaivuriStation = "front";
+  const kaivuriRemoteControlsEl = document.querySelector("#kaivuriRemoteControls");
+  const kaivuriGoToBtn = document.querySelector("#kaivuriGoToBtn");
+  const kaivuriDumpBtn = document.querySelector("#kaivuriDumpBtn");
+  const kaivuriDigBtn = document.querySelector("#kaivuriDigBtn");
+  // Automaattikaivuu (Mika 2027-01-02 16:32): koneen ohjelma,
+  // tilakone puhtaassa moduulissa (kaivuri-auto01.mjs).
+  // Määritellään tässä ylhäällä, sillä joystickien ja nappien
+  // käsittelijät kutsuvat pysäytystä jo asetuksen aikana —
+  // myöhäinen `let` kaataisi latauksen TDZ-virheeseen (sama
+  // vikaluokka kuin earcut/VertexBuffer/Ray).
+  const kaivuriAuto = createKaivuriAuto();
+  const kaivuriAutoMarkDigBtn = document.querySelector("#kaivuriAutoMarkDigBtn");
+  const kaivuriAutoMarkDumpBtn = document.querySelector("#kaivuriAutoMarkDumpBtn");
+  const kaivuriAutoStartBtn = document.querySelector("#kaivuriAutoStartBtn");
+  let kaivuriDumpButtonState = "";
+  // Kauko-ohjaus (Mika 2026-12-31 18:55: "Ei ohjaamossa,
+  // vaan vieressä, se laite on kauko-ohjattava 30 metriä
+  // riittää että taikuri saa ohjaimet"): taikuri ei mene
+  // koneeseen lainkaan, vaan seisoo sen vieressä jalassa ja
+  // ohjaa sitä 30 m säteellä. Etäisyys mitataan joka
+  // kutsulla — updateWizardButtons 100 ms ajastimella
+  // (ratikan tapaan) päivittää ohjainten näkyvyyden, ja
+  // askeleen joka ruutu portittaa ajon + kaivun.
+  let kaivuriDriveAxes = { x: 0, y: 0 };
+  function kaivuriDistanceM() {
+    return Math.hypot(wiz.x - kaivuri.root.position.x, wiz.z - kaivuri.root.position.z);
+  }
+  function kaivuriRemoteActive() {
+    return kaivuriInRemoteRange(
+      { x: kaivuri.root.position.x, z: kaivuri.root.position.z }, wiz, KAIVURI_REMOTE_RANGE_M);
+  }
+  function refreshKaivuriDumpButton() {
+    if (!kaivuriDumpBtn) return;
+    // Kippausnapin teksti seuraa VALITUN aseman kuormaa
+    // (Raksa: soilLoads[selectedStation]).
+    const amount = kaivuriSoilLoads[kaivuriStation];
+    const label = amount > KAIVURI_SOIL_DUMP_MIN_M3
+      ? "KIPPAÄ MAA (" + amount.toFixed(1).replace(".", ",") + ")"
+      : "KIPPAÄ MAA";
+    const state = label + "|" + (amount <= KAIVURI_SOIL_DUMP_MIN_M3);
+    if (state === kaivuriDumpButtonState) return;
+    kaivuriDumpButtonState = state;
+    kaivuriDumpBtn.textContent = label;
+    kaivuriDumpBtn.disabled = amount <= KAIVURI_SOIL_DUMP_MIN_M3;
+    kaivuriDumpBtn.setAttribute("aria-label", amount > KAIVURI_SOIL_DUMP_MIN_M3
+      ? "Kippaa maa kauhasta, kuormaa " + amount.toFixed(1).replace(".", ",")
+      : "Kippaa maa kauhasta, kauha on tyhjä");
+  }
+  function updateKaivuriSoilPayload(station = kaivuriStation) {
+    const tool = kaivuri.getWorkToolNode(station);
+    if (!tool) return;
+    let payload = kaivuriSoilPayloads[station];
+    if (!payload || payload.parent !== tool) {
+      if (payload) payload.dispose();
+      payload = Babylon.MeshBuilder.CreateSphere("kaivuri-maa-kauhassa-" + station,
+        { diameter: 0.72, segments: 10 }, scene);
+      payload.parent = tool;
+      payload.position.set(0, -0.34, 0.34);
+      payload.material = kaivuriSoilMaterial;
+      kaivuriSoilPayloads[station] = payload;
+    }
+    const amount = kaivuriSoilLoads[station];
+    payload.setEnabled(amount > KAIVURI_SOIL_DUMP_MIN_M3);
+    const capacity = station === "front" ? KAIVURI_SOIL_CAPACITY_FRONT_M3 : KAIVURI_SOIL_CAPACITY_REAR_M3;
+    const fill = Math.max(0, Math.min(1, amount / capacity));
+    payload.scaling.set(0.45 + fill * 2.35, 0.20 + fill * 0.95, 0.38 + fill * 1.35);
+    payload.position.set(0, -0.43 + fill * 0.20, 0.34);
+    refreshKaivuriDumpButton();
+  }
+  function depositKaivuriSoil(station = kaivuriStation) {
+    const amount = kaivuriSoilLoads[station];
+    if (amount <= KAIVURI_SOIL_DUMP_MIN_M3) return false;
+    const tool = kaivuri.getWorkToolNode(station);
+    if (!tool) return false;
+    const forward = tool.getDirection(new Babylon.Vector3(0, 0, 1)).normalize();
+    const down = tool.getDirection(new Babylon.Vector3(0, -1, 0)).normalize();
+    const point = tool.getAbsolutePosition().add(forward.scale(0.62)).add(down.scale(0.24));
+    // Pelisivulla ei ole lavoja — aina kasa kentälle. Kasa
+    // rekisteröidään ajettavaksi pinnaksi: kone nousee sen
+    // päälle (kaivuriGroundYAt), ellei sitä työnnetä pois.
+    const mound = Babylon.MeshBuilder.CreateSphere("kaivuri-kipattu-maa",
+      { diameter: 1, segments: 12 }, scene);
+    mound.material = kaivuriSoilMaterial;
+    const shape = kaivuriMoundShape(amount);
+    kaivuriMounds.push({ x: point.x, z: point.z, rx: shape.rx, rz: shape.rz, h: shape.h, volume: amount, mesh: mound });
+    syncKaivuriMoundMesh(kaivuriMounds[kaivuriMounds.length - 1]);
+    kaivuriSoilLoads[station] = 0;
+    kaivuriSoilDigPass[station] = null;
+    updateKaivuriSoilPayload(station);
+    return true;
+  }
+  // Kauha kauhoo kasan kuormaan: palauttaa kauhotun määrän (m³).
+  // Kärjen kohdalla oleva kasa kauhotaan ensin — kenttää ei
+  // kaiveta kasan alta.
+  function scoopKaivuriMoundAt(x, z, radius, maxTake) {
+    let best = null, bestD2 = Infinity;
+    for (const m of kaivuriMounds) {
+      const d2 = (x - m.x) * (x - m.x) + (z - m.z) * (z - m.z);
+      if (d2 < bestD2) { bestD2 = d2; best = m; }
+    }
+    if (!best || Math.sqrt(bestD2) > radius + best.rx || maxTake <= 0) return 0;
+    const take = Math.min(best.volume, maxTake);
+    best.volume -= take;
+    if (best.volume <= KAIVURI_SOIL_DUMP_MIN_M3) removeKaivuriMound(best);
+    else syncKaivuriMoundMesh(best);
+    return take;
+  }
+  // Palauttaa kaivetun määrän (m³) — 0 jos maa ei antanut
+  // mitään (pohja loppu) tai kauha on täysi. Kenttäpolku
+  // lisää kuormaa vain jos maa todella madaltui (ennen:
+  // kuorma kasvoi vaikka alterKaivuriKentta ei muuttanut
+  // mitään — ilmaista maata tyhjästä; leikkauspolku tarkistaa
+  // paluuarvon jo ennestään).
+  function kaivuriDigAtBucket(station = kaivuriStation) {
+    // Kaiva-nappi kaivaa ANNETUN aseman kauhan kohdalla
+    // (etukauha tai takakauha) ja täyttää sen aseman kuorman.
+    // Oletus on valittu asema (Kaiva-nappi); automaatti
+    // antaa aina "front" (vain etuasema, 2027-01-02).
+    const tool = kaivuri.getWorkToolNode(station);
+    if (!tool) return 0;
+    const forward = tool.getDirection(new Babylon.Vector3(0, 0, 1)).normalize();
+    const down = tool.getDirection(new Babylon.Vector3(0, -1, 0)).normalize();
+    const tip = tool.getAbsolutePosition().add(forward.scale(0.58)).add(down.scale(0.34));
+    // Kaivettu maa täyttää valitun aseman kauhan — sama kaava
+    // kuin kauhan leikkaus (bite × leveys × 8,0; Raksan
+    // kippauskorjaus). Takakauha on kapeampi (0,90 m).
+    const biteWidth = station === "front"
+      ? KAIVURI_SOIL_BITE_WIDTH_FRONT_M : KAIVURI_SOIL_BITE_WIDTH_REAR_M;
+    const capacity = station === "front"
+      ? KAIVURI_SOIL_CAPACITY_FRONT_M3 : KAIVURI_SOIL_CAPACITY_REAR_M3;
+    const removedVolume = KAIVURI_DIG_BUTTON_DEPTH_M * biteWidth * 1.0;
+    const bite = removedVolume * 8.0;
+    const free = capacity - kaivuriSoilLoads[station];
+    const scooped = scoopKaivuriMoundAt(tip.x, tip.z, KAIVURI_DIG_BUTTON_RADIUS_M, Math.min(bite, free));
+    if (scooped > 0) {
+      kaivuriSoilLoads[station] = Math.min(capacity,
+        kaivuriSoilLoads[station] + scooped);
+      updateKaivuriSoilPayload(station);
+      return scooped;
+    }
+    const changed = alterKaivuriKentta(tip.x, tip.z, KAIVURI_DIG_BUTTON_RADIUS_M, -KAIVURI_DIG_BUTTON_DEPTH_M);
+    flushKaivuriKentta();
+    const dug = changed ? bite : 0;
+    kaivuriSoilLoads[station] = Math.min(capacity,
+      kaivuriSoilLoads[station] + dug);
+    updateKaivuriSoilPayload(station);
+    return dug;
+  }
+  // Etutyötikku (PUOMI/TELESKOOPPI) Raksasta sellaisenaan:
+  // kosketusjoystick, nuppi seuraa sormea, onMove (x, y, dt)
+  // joka ruudulla. Pystyakseli on KÄÄNNETTY hiekkalaatikkoon
+  // nähden (moveLoader(y*dt)): ylös-veto nostaa puomin.
+  function attachKaivuriJoystick(id, onMove, knobTravel = 34, onRelease = null, setSupportsOnDown = true) {
+    const pad = document.querySelector("#" + id);
+    if (!pad) return;
+    const knob = pad.querySelector(".joystick-knob");
+    let activePointer = null, axis = { x: 0, y: 0 }, frameId = null, lastFrame = 0;
+    const update = (event) => {
+      const rect = pad.getBoundingClientRect();
+      const radius = Math.min(rect.width, rect.height) * 0.34;
+      const x = Math.max(-1, Math.min(1, (event.clientX - (rect.left + rect.width / 2)) / radius));
+      const y = Math.max(-1, Math.min(1, (event.clientY - (rect.top + rect.height / 2)) / radius));
+      axis = { x, y };
+      if (knob) knob.style.transform = "translate(" + (x * knobTravel) + "px," + (y * knobTravel) + "px)";
+    };
+    const tick = (time) => {
+      if (activePointer === null) return;
+      const dt = lastFrame ? Math.min((time - lastFrame) / 1000, 0.05) : 0;
+      lastFrame = time;
+      if (dt > 0 && !kaivuri.state.toolSwitching) onMove(axis.x, axis.y, dt);
+      frameId = requestAnimationFrame(tick);
+    };
+    pad.addEventListener("pointerdown", (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      if (activePointer !== null) return;
+      activePointer = event.pointerId;
+      pad.setPointerCapture(activePointer);
+      // Tukijalat alas kosketuksesta: true/etupää -> etu,
+      // "rear" -> taka (kaivurin tikut vaativat takatuet),
+      // false -> ei mitään (ajotikku).
+      if (setSupportsOnDown === "rear") kaivuri.setRearSupports(true);
+      else if (setSupportsOnDown) kaivuri.setFrontSupports(true);
+      update(event);
+      lastFrame = 0;
+      if (frameId !== null) cancelAnimationFrame(frameId);
+      frameId = requestAnimationFrame(tick);
+    });
+    pad.addEventListener("pointermove", (event) => {
+      event.stopPropagation();
+      if (event.pointerId === activePointer) update(event);
+    });
+    const release = (event) => {
+      event.stopPropagation();
+      if (event.pointerId !== activePointer) return;
+      activePointer = null;
+      axis = { x: 0, y: 0 };
+      lastFrame = 0;
+      if (frameId !== null) cancelAnimationFrame(frameId);
+      frameId = null;
+      if (knob) knob.style.transform = "translate(0,0)";
+      onRelease?.();
+    };
+    pad.addEventListener("pointerup", release);
+    pad.addEventListener("pointercancel", release);
+    pad.addEventListener("lostpointercapture", release);
+  }
+  attachKaivuriJoystick("kaivuriWorkStick", (x, y, dt) => {
+    // Manuaalinen syöte pysäyttää automaatin heti (Mika
+    // 2027-01-02 16:32: automatiikka jatkuu kunnes käyttäjä
+    // puuttuu väliin) — ennen kantamaporttia, sillä tikku on
+    // näkyvissä myös kantaman ulkopuolella kun automaatti käy.
+    kaivuriAutoStop(kaivuriAuto, "manual");
+    // Työtikku toimii vain kauko-ohjauksen kantamalla —
+    // tikku on piilossa kantaman ulkopuolella, mutta kiinni
+    // oleva tikku + ulos kävely portitetaan silti tässä.
+    if (!kaivuriRemoteActive()) return;
+    kaivuri.moveLoader(y * dt);
+    kaivuri.extendLoader(x * 1.15 * dt);
+  }, 34);
+  // Ajotikku (AJO/OHJAUS) kauko-ohjaukseen: oma joystickinsa,
+  // sillä taikurin oma joysticki liikkuu taikuria jalassa.
+  // Akselit luetaan askeleessa (kauko-ohjaus portittaa).
+  attachKaivuriJoystick("kaivuriDriveStick", (x, y, dt) => {
+    kaivuriAutoStop(kaivuriAuto, "manual");
+    kaivuriDriveAxes = { x, y };
+  }, 34, () => { kaivuriDriveAxes = { x: 0, y: 0 }; }, false);
+  // Takapään 5 joystickia + liukusäädin Raksasta sellaisenaan
+  // (Mika 2026-12-31 17:05: samat ohjaimet kuin torninosturin
+  // hytissä, auton ratissa ja kaivurissa, kaikilla omansa).
+  // HUOM: takapään akselit ovat hiekkalaatikon kartoituksella
+  // (moveDiggerArm(-y...), moveDiggerBoom(-y...) jne.) — niitä
+  // ei ole käännetty; hiekkalaatikko on referenssi ja suunta
+  // varmistetaan selaintarkistuksessa erikseen (etupään
+  // workStick käyttää käännettyä akselia — siihen ei kosketa).
+  // Keskijoystick on tässä vain takapäässä (etupäässä ei ole
+  // keskijoystickia — etupään ohjaimet pysyvät ennallaan).
+  const kaivuriScissorModeButton = document.querySelector("#scissorModeButton");
+  const kaivuriScissorModeLabel = document.querySelector("#scissorModeLabel");
+  const kaivuriScissorStick = document.querySelector("#scissorStick");
+  let kaivuriScissorMode = "lift";
+  function refreshKaivuriScissorMode() {
+    const tipping = kaivuriScissorMode === "tip";
+    if (kaivuriScissorModeLabel) {
+      kaivuriScissorModeLabel.textContent = tipping ? "KIPPI + LEVENNYS" : "NOSTO + PYÖRITYS";
+    }
+    if (kaivuriScissorModeButton) {
+      kaivuriScissorModeButton.textContent = tipping ? "VAIHDA NOSTOON" : "VAIHDA KIPPIIN";
+    }
+    if (kaivuriScissorStick) {
+      kaivuriScissorStick.setAttribute("aria-label", tipping
+        ? "Saksilavan joystick: pystyliike kippi, vaakaliike levennys"
+        : "Saksilavan joystick: pystyliike nosto, vaakaliike pyöritys");
+    }
+  }
+  if (kaivuriScissorModeButton) {
+    kaivuriScissorModeButton.addEventListener("click", () => {
+      kaivuriScissorMode = kaivuriScissorMode === "lift" ? "tip" : "lift";
+      refreshKaivuriScissorMode();
+    });
+  }
+  attachKaivuriJoystick("scissorStick", (x, y, dt) => {
+    kaivuriAutoStop(kaivuriAuto, "manual");
+    if (!kaivuriRemoteActive()) return;
+    if (kaivuriScissorMode === "lift") {
+      kaivuri.rotatePlatform(x * 1.25 * dt);
+      kaivuri.lift(-y * 1.6 * dt);
+    } else {
+      kaivuri.extendPlatform(x * 0.9 * dt);
+      kaivuri.tiltPlatform(-y * 0.9 * dt);
+    }
+  }, 30, null, false);
+  refreshKaivuriScissorMode();
+  attachKaivuriJoystick("diggerLeftStick", (x, y, dt) => {
+    kaivuriAutoStop(kaivuriAuto, "manual");
+    if (!kaivuriRemoteActive()) return;
+    kaivuri.rotateDigger(x * 1.5 * dt);
+    kaivuri.moveDiggerArm(-y * 1.25 * dt);
+  }, 34, null, "rear");
+  attachKaivuriJoystick("diggerRightStick", (x, y, dt) => {
+    kaivuriAutoStop(kaivuriAuto, "manual");
+    if (!kaivuriRemoteActive()) return;
+    kaivuri.moveDiggerBucket(x * 1.5 * dt);
+    kaivuri.moveDiggerBoom(-y * 1.15 * dt);
+  }, 34, null, "rear");
+  attachKaivuriJoystick("diggerExtensionStick", (x, y, dt) => {
+    kaivuriAutoStop(kaivuriAuto, "manual");
+    if (!kaivuriRemoteActive()) return;
+    kaivuri.extendDiggerBoom(x * 0.8 * dt);
+    kaivuri.extendDiggerArm(-y * 0.8 * dt);
+  }, 18, null, "rear");
+  const kaivuriCenterModeButton = document.querySelector("#centerModeButton");
+  function refreshKaivuriCenterMode() {
+    const driving = kaivuri.state.centerMode === "drive";
+    if (!kaivuriCenterModeButton) return;
+    kaivuriCenterModeButton.textContent = driving ? "VAIHDA ROTOTILTTIIN" : "VAIHDA AJOON";
+    kaivuriCenterModeButton.setAttribute("aria-label", driving
+      ? "Vaihda keskimmäinen joystick rototiltin ohjaukseen"
+      : "Vaihda keskimmäinen joystick ajamiseen");
+  }
+  attachKaivuriJoystick("diggerRototiltStick", (x, y, dt) => {
+    kaivuriAutoStop(kaivuriAuto, "manual");
+    if (!kaivuriRemoteActive()) return;
+    if (kaivuri.state.centerMode === "drive") {
+      // Ajo hiekkalaatikon tapaan (driveControl(-y, x, dt),
+      // kuten etuajotikku Raksassa — ei kuten pelisivun
+      // etuajotikun akselit, jotka luetaan askeleessa).
+      if (Math.abs(x) > 0.08 || Math.abs(y) > 0.08) kaivuri.setRearSupports(false);
+      kaivuri.driveControl(-y, x, dt);
+    } else {
+      kaivuri.rotateDiggerRototilt(x * 1.5 * dt);
+      kaivuri.tiltDiggerRototilt(y * 1.2 * dt);
+    }
+  }, 34, null, "rear");
+  if (kaivuriCenterModeButton) {
+    kaivuriCenterModeButton.addEventListener("click", () => {
+      kaivuriAutoStop(kaivuriAuto, "manual");
+      kaivuri.setCenterMode(kaivuri.state.centerMode === "drive" ? "rototilt" : "drive");
+      refreshKaivuriCenterMode();
+    });
+  }
+  refreshKaivuriCenterMode();
+  const kaivuriDozerSlider = document.querySelector("#dozerHeightSlider");
+  const kaivuriDozerValue = document.querySelector("#dozerHeightValue");
+  function updateKaivuriDozerHeight() {
+    if (!kaivuriDozerSlider) return;
+    const normalized = Number(kaivuriDozerSlider.value) / 100;
+    const height = 0.25 + normalized * 1.30;
+    kaivuri.setDozerHeight(height);
+    if (kaivuriDozerValue) {
+      kaivuriDozerValue.textContent = normalized < 0.34 ? "ALHAALLA" : normalized > 0.72 ? "YLHÄÄLLÄ" : "KESKELLÄ";
+    }
+  }
+  if (kaivuriDozerSlider) {
+    kaivuriDozerSlider.addEventListener("input", updateKaivuriDozerHeight);
+    kaivuriDozerSlider.addEventListener("pointerdown", (event) => event.stopPropagation());
+    kaivuriDozerSlider.addEventListener("touchstart", (event) => event.stopPropagation(), { passive: true });
+    updateKaivuriDozerHeight();
+  }
+  // Aseman valinta Raksan data-station-mallilla: takapää
+  // näyttää 5 takajoystickia + tilanapit + liukusäätimen,
+  // etupää 2 etujoystickia. Vain yhden aseman ohjaimet
+  // näkyvät kerrallaan. Oletus ETUPÄÄ (nykyinen toiminta
+  // säilyy); takapää valitaan TAKAPÄÄ-napista.
+  const kaivuriStationButtons = [...document.querySelectorAll("[data-kaivuri-station]")];
+  const kaivuriFrontControlsEl = document.querySelector("#kaivuriFrontControls");
+  const kaivuriRearControlsEl = document.querySelector("#kaivuriRearControls");
+  function selectKaivuriStation(station) {
+    kaivuriStation = station;
+    kaivuri.setDriveTarget(station);
+    const rearSelected = station === "rear";
+    for (const button of kaivuriStationButtons) {
+      button.setAttribute("aria-pressed", String(button.dataset.kaivuriStation === station));
+    }
+    if (kaivuriFrontControlsEl) kaivuriFrontControlsEl.hidden = rearSelected;
+    if (kaivuriRearControlsEl) kaivuriRearControlsEl.hidden = !rearSelected;
+    if (rearSelected) kaivuri.setCenterMode("rototilt");
+    else kaivuri.setCenterMode("drive");
+    refreshKaivuriCenterMode();
+    refreshKaivuriDumpButton();
+    return station;
+  }
+  for (const button of kaivuriStationButtons) {
+    button.addEventListener("click", () => {
+      kaivuriAutoStop(kaivuriAuto, "manual");
+      selectKaivuriStation(button.dataset.kaivuriStation);
+    });
+  }
+  selectKaivuriStation("front");
+  if (kaivuriDumpBtn) {
+    kaivuriDumpBtn.addEventListener("click", () => {
+      kaivuriAutoStop(kaivuriAuto, "manual");
+      if (kaivuriRemoteActive()) depositKaivuriSoil();
+    });
+    refreshKaivuriDumpButton();
+  }
+  if (kaivuriDigBtn) kaivuriDigBtn.addEventListener("click", () => {
+    kaivuriAutoStop(kaivuriAuto, "manual");
+    if (kaivuriRemoteActive()) kaivuriDigAtBucket();
+  });
+  // Automaattikaivuu (Mika 2027-01-02 16:32): käyttäjä merkitsee
+  // kaivu- ja purkupaikan ajamalla koneen niihin, sitten
+  // käynnistää — automatiikka toistaa kaiva → aja → kippaa,
+  // kunnes käyttäjä puuttuu väliin. Merkintä vaatii kantaman
+  // (kone ajettiin paikalle kauko-ohjauksella); käynnistys on
+  // koneen ohjelma, eikä sitä portiteta kantamalla. Uusi
+  // merkintä kesken ajon pysäyttää automaatin ensin.
+  function refreshKaivuriAutoButtons() {
+    if (kaivuriAutoMarkDigBtn) {
+      kaivuriAutoMarkDigBtn.textContent = kaivuriAuto.digSpot
+        ? `Kaivupaikka ✓ (${kaivuriAuto.digSpot.x.toFixed(0)}, ${kaivuriAuto.digSpot.z.toFixed(0)})`
+        : "Merkitse kaivupaikka";
+      kaivuriAutoMarkDigBtn.disabled = !kaivuriRemoteActive();
+      kaivuriAutoMarkDigBtn.setAttribute("aria-label", kaivuriAuto.digSpot
+        ? `Kaivupaikka merkitty kohdassa ${kaivuriAuto.digSpot.x.toFixed(0)}, ${kaivuriAuto.digSpot.z.toFixed(0)}`
+        : "Merkitse kaivupaikka koneen nykyisestä sijainnista");
+    }
+    if (kaivuriAutoMarkDumpBtn) {
+      kaivuriAutoMarkDumpBtn.textContent = kaivuriAuto.dumpSpot
+        ? `Purkupaikka ✓ (${kaivuriAuto.dumpSpot.x.toFixed(0)}, ${kaivuriAuto.dumpSpot.z.toFixed(0)})`
+        : "Merkitse purkupaikka";
+      kaivuriAutoMarkDumpBtn.disabled = !kaivuriRemoteActive();
+      kaivuriAutoMarkDumpBtn.setAttribute("aria-label", kaivuriAuto.dumpSpot
+        ? `Purkupaikka merkitty kohdassa ${kaivuriAuto.dumpSpot.x.toFixed(0)}, ${kaivuriAuto.dumpSpot.z.toFixed(0)}`
+        : "Merkitse purkupaikka koneen nykyisestä sijainnista");
+    }
+    if (kaivuriAutoStartBtn) {
+      kaivuriAutoStartBtn.textContent = kaivuriAuto.running
+        ? "Pysäytä automaatti" : "Käynnistä automaatti";
+      kaivuriAutoStartBtn.setAttribute("aria-label", kaivuriAuto.running
+        ? "Pysäytä automaattikaivuu" : "Käynnistä automaattikaivuu");
+    }
+  }
+  if (kaivuriAutoMarkDigBtn) kaivuriAutoMarkDigBtn.addEventListener("click", () => {
+    if (!kaivuriRemoteActive()) return;
+    kaivuriAutoStop(kaivuriAuto, "manual");
+    kaivuriAutoMarkDig(kaivuriAuto, kaivuri.root.position.x, kaivuri.root.position.z);
+    refreshKaivuriAutoButtons();
+  });
+  if (kaivuriAutoMarkDumpBtn) kaivuriAutoMarkDumpBtn.addEventListener("click", () => {
+    if (!kaivuriRemoteActive()) return;
+    kaivuriAutoStop(kaivuriAuto, "manual");
+    kaivuriAutoMarkDump(kaivuriAuto, kaivuri.root.position.x, kaivuri.root.position.z);
+    refreshKaivuriAutoButtons();
+  });
+  if (kaivuriAutoStartBtn) kaivuriAutoStartBtn.addEventListener("click", () => {
+    if (kaivuriAuto.running) {
+      kaivuriAutoStop(kaivuriAuto, "manual");
+    } else {
+      // Käynnistys vaatii molemmat paikat; muuten notice
+      // kertoo tilarivillä mikä puuttuu.
+      kaivuriAutoStart(kaivuriAuto, kaivuri.root.position.x, kaivuri.root.position.z);
+    }
+    refreshKaivuriAutoButtons();
+  });
+  refreshKaivuriAutoButtons();
+  // Koneen paikannin (Mika 2027-01-02 17:33): kone katosi
+  // 3D-näkymästä kahdessa selaintarkistuksessa, joten kamera
+  // siirretään koneen luo napista. Vain kameran siirto, ei
+  // koneen ohjaus — ei kantamaporttia, toimii myös kantaman
+  // ulkopuolella. Seuranta kytketään pois (käyttäjä palaa
+  // siihen "Vapaa kamera" / "Seuraa enkeliä" -napilla);
+  // oletustila ei muutu pysyvästi. Kohde PAIKALLEEN, kuten
+  // seurannassa (suora target-sijoitus kutsuisi setteriä ja
+  // laskisi säteen vanhasta paikasta). Käsittelijä ajetaan
+  // vasta klikistä, joten myöhemmin määritelty `followWizard`
+  // on silloin jo alustettu (ei TDZ-ongelmaa).
+  function goToKaivuri() {
+    const mx = kaivuri.root.position.x, my = kaivuri.root.position.y, mz = kaivuri.root.position.z;
+    if (povMode) setPovMode(false);
+    followWizard = false;
+    if (freeCameraTest) {
+      runtime.camera.position = new Babylon.Vector3(mx + 10, my + 8, mz + 10);
+      runtime.camera.setTarget(new Babylon.Vector3(mx, my + 1, mz));
+    } else {
+      runtime.camera.target.x = mx;
+      runtime.camera.target.y = my + 1;
+      runtime.camera.target.z = mz;
+      runtime.camera.radius = 14;
+      runtime.camera.beta = 1.0;
+    }
+    updateWizardButtons();
+  }
+  if (kaivuriGoToBtn) kaivuriGoToBtn.addEventListener("click", () => goToKaivuri());
+  // Automaatin askel joka ruudulla: ajaa konetta itse
+  // (driveControl) ja seuraa maata akseleillaan — kuten
+  // kauko-ohjauksen askel, mutta ilman kantamaporttia
+  // (ohjelma jatkuu vaikka taikuri jäisi yli 30 m päähän).
+  // Tukijalat alas ajon ajaksi, kuten manuaalisessa ajossa.
+  function runKaivuriAuto(dt) {
+    if (kaivuri.state.toolSwitching) return;
+    const prevX = kaivuri.root.position.x, prevZ = kaivuri.root.position.z;
+    kaivuriAutoStep(kaivuriAuto, {
+      x: prevX,
+      z: prevZ,
+      heading: kaivuri.root.rotation.y,
+      load: () => kaivuriSoilLoads.front,
+      dig: () => kaivuriDigAtBucket("front"),
+      dump: () => depositKaivuriSoil("front"),
+      drive: (throttle, steering, stepDt) => {
+        kaivuri.setFrontSupports(false);
+        if (kaivuri.state.connected) kaivuri.setRearSupports(false);
+        kaivuri.driveControl(throttle, steering, stepDt);
+      },
+    }, dt);
+    pushKaivuriMoundsWithDozer(
+      kaivuri.root.position.x - prevX, kaivuri.root.position.z - prevZ, dt);
+    for (const mound of kaivuriMounds) syncKaivuriMoundMesh(mound);
+    updateKaivuriGroundFollow();
+  }
+  // Etukauhan leikkaus joka ruudulla (hiekkalaatikko / Raksa):
+  // kauhan kärki koskettaa kenttää -> maa madaltuu ja kuorma
+  // kasvaa; kallistus yli 0,34 rad kippaa. Takakauhan leikkaus
+  // samalla kaavalla (hiekkalaatikon takavakiot: 0,90 m leveä,
+  // 0,68 m syvä, täyttö 0,82; kippaus diggerBucket + rototiltTilt
+  // yli 0,30 rad) — kuorma on asemakohtainen.
+  function kaivuriBucketCut(dt) {
+    if (kaivuri.state.toolSwitching) return;
+    kaivuriBucketCutStation("front", dt);
+    kaivuriBucketCutStation("rear", dt);
+  }
+  function kaivuriBucketCutStation(station, dt) {
+    const tool = kaivuri.getWorkToolNode(station);
+    if (!tool) return;
+    const type = kaivuri.getWorkToolInfo(station)?.tool;
+    if (station === "front" && type !== "frontBucket") return;
+    if (station === "rear" && type !== "rearBucket") return;
+    updateKaivuriSoilPayload(station);
+    const isFront = station === "front";
+    const bucketDepth = isFront ? KAIVURI_SOIL_MAX_DEPTH_FRONT_M : KAIVURI_SOIL_MAX_DEPTH_REAR_M;
+    const capacity = isFront ? KAIVURI_SOIL_CAPACITY_FRONT_M3 : KAIVURI_SOIL_CAPACITY_REAR_M3;
+    const biteWidth = isFront ? KAIVURI_SOIL_BITE_WIDTH_FRONT_M : KAIVURI_SOIL_BITE_WIDTH_REAR_M;
+    const biteRadiusX = isFront ? KAIVURI_SOIL_BITE_RADIUS_X_M : KAIVURI_SOIL_BITE_RADIUS_X_REAR_M;
+    const biteRadiusZ = isFront ? KAIVURI_SOIL_BITE_RADIUS_Z_M : KAIVURI_SOIL_BITE_RADIUS_Z_REAR_M;
+    const fillFactor = isFront ? 1.0 : KAIVURI_SOIL_BITE_FILL_REAR;
+    const dumpThreshold = isFront ? KAIVURI_SOIL_DUMP_ANGLE_FRONT_RAD : KAIVURI_SOIL_DUMP_ANGLE_REAR_RAD;
+    const forward = tool.getDirection(new Babylon.Vector3(0, 0, 1)).normalize();
+    const down = tool.getDirection(new Babylon.Vector3(0, -1, 0)).normalize();
+    const tip = tool.getAbsolutePosition().add(forward.scale(0.58)).add(down.scale(0.34));
+    const surface = kenttaHeightAt(kaivuriKentta.heights, kaivuriKentta.dims,
+      KAIVURI_KENTTA_RECT, tip.x, tip.z);
+    if (surface === null) return;
+    const travel = kaivuriSoilLastTip[station]
+      ? Math.min(0.24, Babylon.Vector3.Distance(tip, kaivuriSoilLastTip[station])) : 0;
+    kaivuriSoilLastTip[station] = tip.clone();
+    let pass = kaivuriSoilDigPass[station];
+    if (pass && tip.y > pass.entryY + 0.38) {
+      kaivuriSoilDigPass[station] = null;
+      pass = null;
+    }
+    const touching = tip.y <= surface + 0.10 && tip.y >= surface - bucketDepth - 0.04;
+    if (!pass && touching && kaivuriSoilLoads[station] < capacity) {
+      pass = { entryY: surface, cutDepth: 0, maxDepth: bucketDepth };
+      kaivuriSoilDigPass[station] = pass;
+    }
+    if (pass && travel > 0.002 && touching && kaivuriSoilLoads[station] < capacity) {
+      const bite = Math.min(pass.maxDepth - pass.cutDepth, travel * 0.72, KAIVURI_SOIL_BITE_MAX_M);
+      if (bite > 0.001 && alterKaivuriKentta(tip.x, tip.z,
+        biteRadiusX, -bite, biteRadiusZ)) {
+        const removedVolume = bite * biteWidth * fillFactor;
+        pass.cutDepth += bite;
+        kaivuriSoilLoads[station] = Math.min(capacity,
+          kaivuriSoilLoads[station] + removedVolume * 8.0);
+        updateKaivuriSoilPayload(station);
+      }
+    }
+    // Kallistuskippaus: etukauha bucketAngle, takakauha
+    // diggerBucket + rototiltTilt (hiekkalaatikko).
+    const bucketDumpAngle = isFront
+      ? Math.max(0, kaivuri.state.bucketAngle)
+      : Math.max(0, kaivuri.state.diggerBucket) + Math.max(0, kaivuri.state.rototiltTilt);
+    if (bucketDumpAngle > dumpThreshold
+      && kaivuriSoilLoads[station] > KAIVURI_SOIL_DUMP_MIN_M3) {
+      depositKaivuriSoil(station);
+    }
+    flushKaivuriKentta();
+  }
   wizardRenderer = character === REAPER_ID ? reaperRenderer : (character === TAIKURI30_ID ? wizardRenderer30 : wizardRendererV1);
   if (wizardRendererV1) {
     wizardRendererV1.root.setEnabled(character === "taikuri" && !hideWizardsForGhostTest);
@@ -1292,12 +2143,11 @@ try {
   // "Pysäkille"-napista. Toimii molemmilla hahmoilla.
   let walkTarget = null;
   // Kävely nosturille (2026-12-23 korjauskierros, kohta J):
-  // kaksivaiheinen — ensin kadun suulle (65,69), sitten katua
-  // pitkin tikkaiden luo (152,66.5). Suora linja torilta
-  // tikkaille kulkisi täyttölohkojen 2/3 läpi (ne estävät nyt),
-  // joten välipiste kiertää ne kadun kautta. Vaihe nollautuu,
-  // kun kävely peruuntuu (joystick/WASD, ratikka, kiipeäminen).
-  let craneWalkStage = 0;
+  // yksivaiheinen tikkaiden luo (CRANE_WALK_TARGET) — nosturi
+  // on torin lounaiskulmassa avoimella aukiolla, joten reititin
+  // (setWalkTarget, A*) kiertää esteet; aiemmin kaksivaiheinen
+  // kadun suun (65,69) kautta, kun nosturi oli kaakossa
+  // korttelien takana eikä suora linja torilta kulkenut.
   // Jumissa seinää vasten (2026-12-23 korjauskierros, kohta A):
   // peräkkäiset kehykset, joissa kävely kohteeseen ei etene
   // lainkaan — taikuri työntää seinää ikuisesti, ellei kohdetta
@@ -1323,8 +2173,8 @@ try {
       // jotta "0 m" tarkoittaa kristallia, ei napautuskohtaa.
       const snapped = karttapohjaSnapWalkTarget(walkTarget, peli?.crystals);
       // Korjauskierros 6, kohta 4: suuntima asetetaan AINA, ei
-      // vain magneettihaarassa — (65,69) ei ole kristallin
-      // luona, joten vanha suuntima (NW 145 m) jäi voimaan.
+      // vain magneettihaarassa — (-45,27) ei ole kristallin
+      // luona, joten vanha suuntima jäi voimaan.
       if (snapped !== walkTarget) {
         walkTarget = snapped;
       }
@@ -1336,16 +2186,12 @@ try {
       try { route = wizardReitti?.route(wiz.x, wiz.z, walkTarget.x, walkTarget.z); } catch { route = null; }
       if (!route) {
         walkTarget = null;
-        craneWalkStage = 0;
         try { mapWindow?.setWalking?.(false); } catch { /* apuikkuna ei vielä valmis */ }
         try { mapWindow?.clearBearingTarget?.(); } catch { /* suuntima on vapaaehtoinen */ }
         return null;
       }
       walkWaypoints = route;
     }
-    // Kävely nosturille peruuntuu kohteen tyhjennyttyä — paitsi
-    // vaiheen vaihdossa (se asettaa uuden kohteen heti perään).
-    if (!walkTarget) craneWalkStage = 0;
     try { mapWindow?.setWalking?.(!!walkTarget); } catch { /* apuikkuna ei vielä valmis */ }
     return walkTarget;
   }
@@ -1431,7 +2277,9 @@ try {
     // tukimuurin läpi mallintamattomaan kellariin.
     const kirkkoY = kirkkoGroundY(x, z);
     if (kirkkoY !== null) return kirkkoY;
-    return WIZARD_GROUND_Y;
+    // Muokattava kenttä (Kaivuri): taikuri seuraa kaivettua
+    // maata — kuopan pohjalle vajotaan, ei leijuta 0,06 m:ssä.
+    return kenttaGroundYAt(x, z) ?? WIZARD_GROUND_Y;
   }
   // Lähin istuin ovea (doorX) lähimpänä, samalla sivulla (side ±1).
   function nearestSeat(tram, doorX, side) {
@@ -1624,6 +2472,38 @@ try {
     wizardSnapTarget = true;
     if (followWizard) runtime.camera.radius = WIZARD_FOLLOW_RADIUS_WALK;
   }
+  // Automaattikaivuu tilariville: vaihe käynnissä, syy
+  // pysäytettynä, puuttuva paikka käynnistyksen estyessä.
+  function kaivuriAutoStatusText() {
+    if (kaivuriAuto.running) {
+      const phase = {
+        dig: "kaivaa",
+        driveToDump: "ajaa purkupaikalle",
+        dump: "kippaa",
+        driveToDig: "ajaa kaivupaikalle",
+      }[kaivuriAuto.phase];
+      return phase ? ` · Automaatti: ${phase}` : "";
+    }
+    if (kaivuriAuto.phase === "stopped" && kaivuriAuto.stopReason) {
+      const reason = {
+        manual: "käyttäjä puuttui väliin",
+        stuck: "kone jumissa",
+        "no-dig": "kaivu ei tuottanut maata",
+        "dump-failed": "kippaus epäonnistui",
+        "no-target": "kohde puuttuu",
+      }[kaivuriAuto.stopReason] ?? kaivuriAuto.stopReason;
+      return ` · Automaatti: pysäytetty (${reason})`;
+    }
+    if (kaivuriAuto.notice) {
+      const missing = kaivuriAuto.notice === "dig+dump"
+        ? "merkitse ensin kaivu- ja purkupaikka"
+        : kaivuriAuto.notice === "dig"
+          ? "merkitse ensin kaivupaikka"
+          : "merkitse ensin purkupaikka";
+      return ` · Automaatti: ${missing}`;
+    }
+    return "";
+  }
   function wizardStatusText() {
     if (!wizardRenderer) return " · enkeli ei latautunut";
     const at = wiz.mode === "ride"
@@ -1639,14 +2519,17 @@ try {
             : wiz.mode === "fly"
               ? ` · enkeli lentää (${wiz.y.toFixed(1)} m)`
               : ` · enkeli (${wiz.x.toFixed(0)}, ${wiz.z.toFixed(0)})`;
+    const kaivuriPos = ` · kone (${kaivuri.root.position.x.toFixed(0)}, ${kaivuri.root.position.z.toFixed(0)})`;
     const board = boardableTram();
     const climb = climbableLadder();
     const cab = cabEnterable();
+    const kaivuriRemote = kaivuriRemoteActive();
+    const kaivuriDist = kaivuriDistanceM();
     const slewBack = wiz.mode === "cab" && !isCraneAligned(craneSlew);
     const cameraLabel = freeCameraTest
       ? ` · vapaa kamera (korkeus ${runtime.camera.position.y.toFixed(1)} m)`
       : ` · säde ${runtime.camera.radius.toFixed(1)} m`;
-    return `${at}${board ? " · nouse ratikkaan!" : ""}${climb ? " · kiipeä nosturiin!" : ""}${cab ? " · mene ohjaamoon!" : ""}${slewBack ? " · käännä ohjaamo takaisin ennen poistumista!" : ""}${waveT >= 0 ? " · heiluttaa" : ""}${(character === TAIKURI30_ID || character === REAPER_ID) ? `${wiz.action ? ` · ${wiz.action.kind === "hoodRat" ? "huppu ja rotta" : (wiz.action.kind === "scythe" ? "viikate" : wiz.action.kind)}` : ""}${wiz.airborne && wiz.mode !== "fly" ? " · hyppy" : ""}` : ""}${cameraLabel} · z ${wiz.z.toFixed(0)}`;
+    return `${at}${kaivuriPos}${board ? " · nouse ratikkaan!" : ""}${climb ? " · kiipeä nosturiin!" : ""}${cab ? " · mene ohjaamoon!" : ""}${kaivuriRemote ? " · kaivuri kauko-ohjauksessa" + (kaivuriStation === "rear" ? " (TAKAPÄÄ)" : " (ETUPÄÄ)") : (kaivuriDist <= KAIVURI_REMOTE_RANGE_M * 2 ? " · kaivuri: mene lähemmäs (kauko-ohjaus 30 m)" : "")}${kaivuriAutoStatusText()}${slewBack ? " · käännä ohjaamo takaisin ennen poistumista!" : ""}${waveT >= 0 ? " · heiluttaa" : ""}${(character === TAIKURI30_ID || character === REAPER_ID) ? `${wiz.action ? ` · ${wiz.action.kind === "hoodRat" ? "huppu ja rotta" : (wiz.action.kind === "scythe" ? "viikate" : wiz.action.kind)}` : ""}${wiz.airborne && wiz.mode !== "fly" ? " · hyppy" : ""}` : ""}${cameraLabel} · z ${wiz.z.toFixed(0)}`;
   }
   function updateWizardButtons() {
     const controls = document.querySelector("#controls");
@@ -1663,6 +2546,24 @@ try {
         : "Nouse autoon";
       vehicleActionBtn.setAttribute("aria-label", vehicleActionBtn.textContent);
     }
+    // Kaivuri — kauko-ohjaus (Mika 2026-12-31 18:55): koneen
+    // ohjaimet (ajotikku, työtikku, Kaiva, KIPPAÄ MAA) näkyvät
+    // vain 30 m säteellä koneesta; taikuri kävelee jalassa,
+    // joten valikkoa ei piiloteta eikä kameraa käännetä.
+    // Päivitetään 100 ms ajastimella (ratikan tapaan).
+    // Automaatti käynnissä pitää ohjaimet näkyvissä myös
+    // kantaman ulkopuolella (2027-01-02): käyttäjän on
+    // päästävä "Pysäytä automaatti" -nappiin milloin vain.
+    // Manuaaliset ohjaimet portitetaan yhä kantamalla
+    // käsittelijöissään.
+    // Paikannin (Mika 2027-01-02 17:33): "Koneen luo" -rivi
+    // on paneelissa mutta piilotettavan sisäosan ulkopuolella,
+    // joten se pysyy näkyvissä myös kantaman ulkopuolella —
+    // vain sisäosa (#kaivuriRemoteControls) piilotetaan.
+    if (kaivuriRemoteControlsEl) {
+      kaivuriRemoteControlsEl.style.display = kaivuriRemoteActive() || kaivuriAuto.running ? "" : "none";
+    }
+    refreshKaivuriAutoButtons();
     const boardBtn = document.querySelector("#wizardBoardBtn");
     const alightBtn = document.querySelector("#wizardAlightBtn");
     const climbBtn = document.querySelector("#wizardClimbBtn");
@@ -1691,9 +2592,9 @@ try {
       if (show) climbBtn.textContent = wiz.onPlatform ? "🪜 Kiipeä alas" : "🪜 Kiipeä nosturiin";
     }
     // Kävele nosturille (2026-12-23, kohta J): tikkaat ovat
-    // 2D-kartan kaakkoisreunan ulkopuolella, eikä pitkä painallus
-    // voi kohdistaa niihin — nappi vie taikurin tikkaiden luo
-    // kaksivaiheisesti (kadun suu -> tikkaat). Korjauskierros 5:
+    // torin lounaiskulmassa, eikä pitkä painallus voi kohdistaa
+    // niihin tarkasti — nappi vie taikurin tikkaiden luo
+    // (CRANE_WALK_TARGET, reititin kiertää esteet). Korjauskierros 5:
     // nappi on AINA listalla, mistä vain — nosturille kävely on
     // aina mahdollista (ratikasta/ohjaamosta/tikkailta palataan
     // ensin kävelytilaan napin käsittelijässä). Tikkaiden luona
@@ -2397,6 +3298,39 @@ try {
         cameraFollowTargetRadius = WIZARD_FOLLOW_RADIUS_WALK;
       }
     }
+    // Taikurin Kaivuri — kauko-ohjaus (Mika 2026-12-31 18:55):
+    // taikuri kävelee jalassa omalla joystickillaan ja
+    // seurantakamerallaan; koneen AJO/OHJAUS-tikku ajaa konetta
+    // itsenäisesti vain 30 m säteellä. Koneen liike ei liikuta
+    // taikuria eikä taikurin liike konetta. Etutyötikku on oma
+    // joystickinsa (kaivuriWorkStick); kaivu joka ruudulla.
+    if (kaivuriRemoteActive()) {
+      const axes = kaivuriDriveAxes;
+      if (Math.abs(axes.x) > 0.08 || Math.abs(axes.y) > 0.08) {
+        kaivuri.setFrontSupports(false);
+        if (kaivuri.state.connected) kaivuri.setRearSupports(false);
+      }
+      // Ylös = eteenpäin, kuten takatikku ja Raksa: joystickin y on
+      // näytön y (positiivinen alaspäin), joten kaasu on -axes.y.
+      // (Ennen: axes.y, eli ylös-veto ajoi konetta taaksepäin.)
+      const prevKaivuriX = kaivuri.root.position.x, prevKaivuriZ = kaivuri.root.position.z;
+      kaivuri.driveControl(-axes.y, axes.x, dt);
+      // Puskulevy työntää kasoja (levy alhaalla + liike).
+      pushKaivuriMoundsWithDozer(
+        kaivuri.root.position.x - prevKaivuriX, kaivuri.root.position.z - prevKaivuriZ, dt);
+      // Kasat seuraavat maata (kaivu niiden alla painaa ne alas).
+      for (const mound of kaivuriMounds) syncKaivuriMoundMesh(mound);
+      // Kone seuraa maata akseleillaan: kasan päälle noustaan,
+      // monttuun vajotaan, portaat kiivetään (2027-01-02, Mika).
+      // (Ennen: vain keskipisteen kenttäkorkeus, joten kone ajoi
+      // kasojen ja portaiden läpi.)
+      updateKaivuriGroundFollow();
+      kaivuriBucketCut(dt);
+    }
+    // Automaattikaivuu (Mika 2027-01-02 16:32): koneen ohjelma —
+    // jatkuu vaikka taikuri jäisi 30 m kantaman ulkopuolelle
+    // (manuaalinen kauko-ohjaus portitetaan yllä erikseen).
+    if (kaivuriAuto.running) runKaivuriAuto(dt);
     if (wiz.mode === "drive") {
       const passengerSeat = roadster.passengerSeatPosition();
       reaperPassengerRenderer.root.position = new Babylon.Vector3(passengerSeat.x, passengerSeat.y, passengerSeat.z);
@@ -2459,12 +3393,8 @@ try {
         }
         const dir = karttapohjaWalkDirection(wiz.x, wiz.z, steer.x, steer.z);
         if (!dir) {
-          // Perillä: jos kävely nosturille on vaiheessa 1, jatka
-          // vaiheeseen 2 (katua pitkin tikkaiden luo) — setWalkTarget
-          // nollaa vaiheen, joten se luetaan ensin talteen.
-          const wasCraneLeg = craneWalkStage;
+          // Perillä: tyhjennä kohde (reititin vei tikkaiden luo).
           setWalkTarget(null);
-          if (wasCraneLeg === 1) { craneWalkStage = 2; setWalkTarget({ x: 152, z: 66.5 }); }
         } else input = { x: dir.x, z: dir.z };
       }
       if (character === REAPER_ID) {
@@ -2875,7 +3805,7 @@ try {
         // palauttaisi maan (0,06 m), koska tikkaiden kohta on
         // tasanteen rajauksen sisällä mutta onPlatform on jo nollattu.
         // Ohjaamossa korkeus on ohjaamon lattia (40,25 m): istuin
-        // on tasanteen rajauksen ulkopuolella (z 69,5), joten
+        // on tasanteen rajauksen ulkopuolella (z 30), joten
         // groundYAt palauttaisi maan.
         const y = wiz.mode === "climb"
           ? wiz.y
@@ -3079,22 +4009,20 @@ try {
   if (boardBtn) boardBtn.addEventListener("click", () => { const s = boardableTram(); if (s) boardTram(s); });
   const climbBtn = document.querySelector("#wizardClimbBtn");
   if (climbBtn) climbBtn.addEventListener("click", () => { startClimb(); });
-  // Kävele nosturille (2026-12-23, kohta J): kaksivaiheinen kävely
-  // tikkaiden luo — ensin kadun suulle (65,69), sitten katua
-  // pitkin tikkaiden luo; vaiheen vaihto tapahtuu perille
-  // päästyä (stepWizardin saapumishaara).
+  // Kävele nosturille (2026-12-23, kohta J): yksivaiheinen kävely
+  // tikkaiden luo (CRANE_WALK_TARGET); reititin kiertää esteet
+  // ja perille päästyä kohde tyhjenee (stepWizardin saapumishaara).
   const walkToCraneBtn = document.querySelector("#wizardWalkToCraneBtn");
   if (walkToCraneBtn) walkToCraneBtn.addEventListener("click", () => {
     // Korjauskierros 5: aina mahdollista mistä vain — ratikasta
     // pois, ohjaamosta ulos (vain kun ovi on tasanteella, muuten
     // jäädään ohjaamoon), kiipeäminen keskeytetään tikkaiden
-    // juurelle, sitten kaksivaiheinen kävely tikkaiden luo.
+    // juurelle, sitten kävely tikkaiden luo.
     if (wiz.mode === "ride") alightTram();
     if (wiz.mode === "cab") exitCab();
     if (wiz.mode === "climb") { wiz.mode = "walk"; wiz.climbPhase = 0; wiz.y = groundYAt(wiz.x, wiz.z); }
     if (wiz.mode !== "walk") return;
-    craneWalkStage = 1;
-    setWalkTarget({ x: 65, z: 69 });
+    setWalkTarget({ ...CRANE_WALK_TARGET });
   });
   const cabBtn = document.querySelector("#wizardCabBtn");
   if (cabBtn) cabBtn.addEventListener("click", () => { if (wiz.mode === "cab") exitCab(); else enterCab(); });

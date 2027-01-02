@@ -440,3 +440,154 @@ export function drawRoofTexture(ctx, {
   }
   return Object.freeze({ panels, seams: 0, streaks, width, height });
 }
+
+// ---------------------------------------------------------------------------
+// Kaivurin kentän maatekstuuri (2027-01-02): laatoittamaton, yksi
+// kangas koko kentälle (2048x1264 px, 8,9 px/m — ks.
+// KAIVURI_KENTTA_TEX games/senatintori-kentta01.mjs:ssä).
+// Mukulakivi piirretään samalla 0,5 m kivikoolla, samalla
+// pohjalla ([201,196,184]) ja saumalla (#5f6265) kuin laatta
+// (drawCobbleTexture), mutta kiven kirkkaus hajautetaan kiven
+// (si, sj) -indekseistä — ei peräkkäistä RNG:tä — jotta
+// mielivaltainen suorakaide voidaan piirtää uudelleen
+// täsmälleen samana. Siksi kaivun jäljiltä mukulakivi voidaan
+// palauttaa ja multa maalata vain kaivetun kohdan päälle,
+// eikä laatoituksen toisto näy missään: kiviä ei toisteta,
+// ne jatkuvat kentän yli yhtenä ruudukkona.
+// Kankaan yläreuna on kentän ETELÄreuna (DynamicTexture
+// invertY; kenttaTexturePx kenttämoduulissa) — kivirivien
+// parittomuus lasketaan kankaan rivistä, jotta uudelleenpiirto
+// täsmää alkuperäisen kanssa.
+
+/** Kentän kiviruudukko: kivi 0,5 m, pikselikoko kankaasta. */
+export function kenttaTextureGeom(width, height, fieldWidthM = 230, fieldHeightM = 142) {
+  const stonePxX = (width * 0.5) / fieldWidthM;
+  const stonePxY = (height * 0.5) / fieldHeightM;
+  return Object.freeze({
+    stonePxX, stonePxY,
+    nx: Math.round(fieldWidthM / 0.5),
+    nz: Math.round(fieldHeightM / 0.5),
+  });
+}
+
+/** Kiven kirkkausheitto ±18, hajautettuna kiven indekseistä. */
+export function kenttaStoneBrightness(si, sj) {
+  const h = ((si * 73856093) ^ (sj * 19349663)) >>> 0;
+  return (h % 37) - 18;
+}
+
+function kenttaStoneRects(si, sj, geom, width) {
+  // Kivirivi kankaalla: yläreuna (py=0) on etelä (sj=nz-1).
+  const cr = geom.nz - 1 - sj;
+  const x0 = si * geom.stonePxX + (cr % 2 === 1 ? geom.stonePxX / 2 : 0);
+  const y0 = cr * geom.stonePxY;
+  const rects = [[x0 + 0.5, y0 + 0.5, geom.stonePxX - 1, geom.stonePxY - 1]];
+  // Reunan yli kääntyvä kivi piirretään kahteen kertaan
+  // (kuten laatan mukulakivessä), jotta vasen reuna täyttyy.
+  if (x0 + geom.stonePxX > width) {
+    rects.push([x0 + 0.5 - width, y0 + 0.5, geom.stonePxX - 1, geom.stonePxY - 1]);
+  }
+  return rects;
+}
+
+/**
+ * Koko kentän mukulakivi yhdellä kankaalla (ei laatoitusta):
+ * tausta = sauman väri, päällä 460×284 kiveä (0,5 m).
+ * Palauttaa { stones, width, height, stonePx }.
+ */
+export function drawKenttaTexture(ctx, {
+  width = 2048, height = 1264,
+  fieldWidthM = 230, fieldHeightM = 142,
+  base = [201, 196, 184], seam = "#5f6265",
+} = {}) {
+  const geom = kenttaTextureGeom(width, height, fieldWidthM, fieldHeightM);
+  ctx.fillStyle = seam;
+  ctx.fillRect(0, 0, width, height);
+  let stones = 0;
+  for (let sj = 0; sj < geom.nz; sj++) {
+    for (let si = 0; si < geom.nx; si++) {
+      const v = kenttaStoneBrightness(si, sj);
+      ctx.fillStyle = rgb([base[0] + v, base[1] + v, base[2] + v]);
+      for (const [x, y, w, h] of kenttaStoneRects(si, sj, geom, width)) {
+        ctx.fillRect(x, y, w, h);
+      }
+      stones++;
+    }
+  }
+  return Object.freeze({ stones, width, height, stonePx: geom.stonePxX });
+}
+
+/**
+ * Mukulakiven palautus pikselisuorakaiteen alueelta (kaivun
+ * jäljiltä): sauma taustaksi, päällä suorakaiteeseen osuvat
+ * kivet — täsmälleen samat kuin alkuperäisessä piirrossa
+ * (sama hajautus), joten rajaa ei erota. Palauttaa
+ * { stones } (leikkaavien kivien määrä).
+ */
+export function redrawKenttaCobbleRect(ctx, {
+  px0, py0, px1, py1,
+  width = 2048, height = 1264,
+  fieldWidthM = 230, fieldHeightM = 142,
+  base = [201, 196, 184], seam = "#5f6265",
+} = {}) {
+  const geom = kenttaTextureGeom(width, height, fieldWidthM, fieldHeightM);
+  const x0 = Math.max(0, Math.floor(px0)), y0 = Math.max(0, Math.floor(py0));
+  const x1 = Math.min(width, Math.ceil(px1)), y1 = Math.min(height, Math.ceil(py1));
+  ctx.fillStyle = seam;
+  ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
+  // Kivirivit kankaalla: rivi cr vastaa maailman riviä
+  // sj = nz-1-cr; leikkaavat kivet si- ja sj-väleinä.
+  const cr0 = Math.max(0, Math.floor(y0 / geom.stonePxY));
+  const cr1 = Math.min(geom.nz - 1, Math.floor((y1 - 1) / geom.stonePxY));
+  const si0 = Math.max(0, Math.floor(x0 / geom.stonePxX) - 1);
+  const si1 = Math.min(geom.nx - 1, Math.ceil(x1 / geom.stonePxX));
+  let stones = 0;
+  for (let cr = cr0; cr <= cr1; cr++) {
+    const sj = geom.nz - 1 - cr;
+    for (let si = si0; si <= si1; si++) {
+      const v = kenttaStoneBrightness(si, sj);
+      ctx.fillStyle = rgb([base[0] + v, base[1] + v, base[2] + v]);
+      for (const [x, y, w, h] of kenttaStoneRects(si, sj, geom, width)) {
+        if (x + w < x0 || x > x1 || y + h < y0 || y > y1) continue;
+        ctx.fillRect(x, y, w, h);
+      }
+      stones++;
+    }
+  }
+  return Object.freeze({ stones });
+}
+
+// Mullan värit (sama ruskea suku kuin kipatuilla kasoilla
+// ja kärkisävyssä ennen tätä muutosta): pohja, tumma ja
+// vaalea paakku, mukulakivestä sekoittunut harmaa pikkukivi.
+const KENTTA_SOIL_BASE = [139, 109, 71];
+const KENTTA_SOIL_SPECKLES = [
+  [105, 80, 50], [170, 140, 105], [150, 145, 135],
+];
+
+/**
+ * Multaa yhden kaivetun kärjen kohdalle: ruskea, säteittäisesti
+ * haaleneva läiskä (peitto = syvyyskerroin depthF 0..1) +
+ * paakkuja/pikkukiviä. depthF 0 ei maalaa mitään.
+ * Palauttaa { speckles }.
+ */
+export function paintKenttaSoil(ctx, { px, py, radiusPx, depthF, seed = 1 } = {}) {
+  if (!(depthF > 0)) return Object.freeze({ speckles: 0 });
+  const grad = ctx.createRadialGradient(px, py, 0, px, py, radiusPx);
+  grad.addColorStop(0, `rgba(${KENTTA_SOIL_BASE[0]},${KENTTA_SOIL_BASE[1]},${KENTTA_SOIL_BASE[2]},${depthF.toFixed(3)})`);
+  grad.addColorStop(0.7, `rgba(${KENTTA_SOIL_BASE[0]},${KENTTA_SOIL_BASE[1]},${KENTTA_SOIL_BASE[2]},${(depthF * 0.85).toFixed(3)})`);
+  grad.addColorStop(1, `rgba(${KENTTA_SOIL_BASE[0]},${KENTTA_SOIL_BASE[1]},${KENTTA_SOIL_BASE[2]},0)`);
+  ctx.fillStyle = grad;
+  ctx.fillRect(px - radiusPx, py - radiusPx, radiusPx * 2, radiusPx * 2);
+  const rnd = senatintoriSeededRandom(seed);
+  let speckles = 0;
+  for (let i = 0; i < 12; i++) {
+    const a = rnd() * Math.PI * 2;
+    const d = Math.sqrt(rnd()) * radiusPx * 0.9;
+    const c = KENTTA_SOIL_SPECKLES[i % KENTTA_SOIL_SPECKLES.length];
+    ctx.fillStyle = `rgba(${c[0]},${c[1]},${c[2]},${(0.9 * depthF).toFixed(3)})`;
+    ctx.fillRect(px + Math.cos(a) * d, py + Math.sin(a) * d, 1 + rnd() * 2, 1 + rnd() * 2);
+    speckles++;
+  }
+  return Object.freeze({ speckles });
+}

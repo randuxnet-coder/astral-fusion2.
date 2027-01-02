@@ -41,7 +41,7 @@ import {
   saveLastCharacter,
   loadLastCharacter,
 } from './taikuri-3-0-logic01.mjs';
-import { moveWizard, saveTaikuri, loadTaikuri, TAIKURI_SAVE_KEY } from './taikuri-logic01.mjs';
+import { moveWizard, saveTaikuri, loadTaikuri, TAIKURI_SAVE_KEY, CRANE_LADDER, CRANE_WALK_TARGET } from './taikuri-logic01.mjs';
 import {
   buildWizard,
   cloneParts,
@@ -103,13 +103,13 @@ const mean = (pts) => pts.reduce((s, p) => s.map((v, i) => v + p[i] / pts.length
 const byName = (parts, n) => parts.find((p) => p.name === n);
 const close = (a, b, eps = 1e-6) => Math.abs(a - b) < eps;
 
-test('resolveInitialCharacterId: ?hahmo=taikuri-3-0 valitsee uuden taikurin suoraan (etusivun kortti 2026-12-23)', () => {
+test('resolveInitialCharacterId: ?hahmo=taikuri-3-0 valitsee uuden taikurin suoraan (etusivun kortti 2026-12-23); oletus 3.0 (2026-12-25)', () => {
   assert.equal(resolveInitialCharacterId(null, 'taikuri-3-0'), TAIKURI30_ID);
   assert.equal(resolveInitialCharacterId({ x: 20, z: 46 }, 'taikuri-3-0'), TAIKURI30_ID);
   assert.equal(resolveInitialCharacterId({ x: 20, z: 46 }, null), TAIKURI30_ID);
-  assert.equal(resolveInitialCharacterId(null, null), 'taikuri');
+  assert.equal(resolveInitialCharacterId(null, null), TAIKURI30_ID);
   assert.equal(resolveInitialCharacterId({ x: 20, z: 46 }, 'taikuri'), 'taikuri');
-  assert.equal(resolveInitialCharacterId(null, 'lohikaarme'), 'taikuri');
+  assert.equal(resolveInitialCharacterId(null, 'lohikaarme'), TAIKURI30_ID);
 });
 
 test('resolveInitialCharacterId: viimeksi pelattu hahmo voittaa tallennetun 3.0:n (korjauskierros 2)', () => {
@@ -120,9 +120,9 @@ test('resolveInitialCharacterId: viimeksi pelattu hahmo voittaa tallennetun 3.0:
   // ?hahmo-parametri voittaa viimeksi pelatun.
   assert.equal(resolveInitialCharacterId({ x: 2, z: 1 }, 'taikuri-3-0', 'taikuri'), TAIKURI30_ID);
   assert.equal(resolveInitialCharacterId({ x: 2, z: 1 }, 'taikuri', TAIKURI30_ID), 'taikuri');
-  // Virheellinen viimeksi pelattu ei vaikuta.
+  // Virheellinen viimeksi pelattu ei vaikuta → oletus 3.0 (2026-12-25).
   assert.equal(resolveInitialCharacterId({ x: 2, z: 1 }, null, 'lohikaarme'), TAIKURI30_ID);
-  assert.equal(resolveInitialCharacterId(null, null, 'lohikaarme'), 'taikuri');
+  assert.equal(resolveInitialCharacterId(null, null, 'lohikaarme'), TAIKURI30_ID);
 });
 
 test('viimeksi pelattu hahmo: tallennus + lataus (korjauskierros 2)', () => {
@@ -487,13 +487,13 @@ test('ohjaamo 3.0:lla: kiipeä, ohjaamoon, käännä, koukku — kurkityökalu t
   // 3.0 käyttää kartalla samaa ohjaamotilaa kuin V1 (mode cab,
   // climbStep, slewStep, hookStep — hahmosta riippumattomia).
   // Kiipeäminen: tikkaat ylös 1 m/s, tasanne y 40,25.
-  const s0 = { x: 152, z: 68.28, y: 0.8, climbPhase: 0, moving: false };
+  const s0 = { x: -45, z: 28.78, y: 0.8, climbPhase: 0, moving: false };
   const sTop = climbStep(s0, { up: 1 }, 40);
   assert.ok(close(sTop.y, CRANE_PLATFORM.y, 0.01), `yläpää: y ${sTop.y}`);
   assert.ok(sTop.atTop, 'ei ylhäällä?');
   // Tasanteelta ovelle: ovi on tasanteella, sisään pääsee.
   assert.ok(isOnCranePlatform(CRANE_CAB.doorX, CRANE_CAB.doorZ), 'ovi ei ole tasanteella?');
-  assert.ok(isCabDoorNear(151.25, 68.3), 'oven edestä ei pääse sisään?');
+  assert.ok(isCabDoorNear(-45.75, 28.8), 'oven edestä ei pääse sisään?');
   assert.equal(CRANE_CAB.floorY, CRANE_PLATFORM.y, 'ohjaamon lattia = tasanteen pinta');
   // Kääntö ohjaamosta: vasen tikku / A-D, 0,25 rad/s, ulosmeno
   // vain kohdallaan (±0,35 rad).
@@ -828,13 +828,11 @@ function stubStorage() {
   };
 }
 
-test('nosturi (J): kaksivaiheinen kävely torilta tikkaiden luo — molemmat hahmot', () => {
-  // Tikkaat ovat 2D-kartan kaakkoisreunan ulkopuolella, joten
-  // pitkä painallus ei voi kohdistaa niihin — "Kävele
-  // nosturille" kulkee kahdessa vaiheessa: ensin kadun suulle
-  // (65,69), sitten katua pitkin tikkaiden luo (152,66.5).
-  // Suora linja torilta tikkaille kulkisi täyttölohkojen 2/3
-  // läpi (ne estävät nyt), joten välipiste kiertää ne.
+test('nosturi (J): kävely torilta tikkaiden luo — molemmat hahmot', () => {
+  // Nosturi on torin lounaiskulmassa avoimella aukiolla, joten
+  // "Kävele nosturille" kulkee yksivaiheisesti tikkaiden luo
+  // (CRANE_WALK_TARGET); reititin kiertää esteet eikä
+  // kaksivaiheista kadun-suun kiertotietä enää tarvita.
   const dt = 1 / 20;
   function walkLeg(sx, sz, tx, tz, use30) {
     let s = use30
@@ -858,11 +856,9 @@ test('nosturi (J): kaksivaiheinen kävely torilta tikkaiden luo — molemmat hah
   }
   for (const use30 of [true, false]) {
     const name = use30 ? '3.0' : 'V1';
-    const leg1 = walkLeg(20, 46, 65, 69, use30);
-    assert.equal(leg1.arrived, true, `${name} vaihe 1 (20,46)->(65,69) saapui`);
-    const leg2 = walkLeg(leg1.x, leg1.z, 152, 66.5, use30);
-    assert.equal(leg2.arrived, true, `${name} vaihe 2 (${leg1.x.toFixed(1)},${leg1.z.toFixed(1)})->(152,66.5) saapui`);
-    const ladderDist = Math.hypot(152 - leg2.x, 68.28 - leg2.z);
+    const leg = walkLeg(20, 46, CRANE_WALK_TARGET.x, CRANE_WALK_TARGET.z, use30);
+    assert.equal(leg.arrived, true, `${name} (20,46)->(${CRANE_WALK_TARGET.x},${CRANE_WALK_TARGET.z}) saapui`);
+    const ladderDist = Math.hypot(CRANE_LADDER.x - leg.x, CRANE_LADDER.z - leg.z);
     assert.ok(ladderDist < 2.5, `${name} tikkaiden luona (${ladderDist.toFixed(2)} m < 2,5 m kiipeamisetäisyys)`);
   }
 });

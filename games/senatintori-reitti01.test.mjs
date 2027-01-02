@@ -8,6 +8,7 @@ import { SENATINTORI_PELI_KRISTALLIT, SENATINTORI_PELI_KARUSELLI } from './senat
 import { LOOP_STOPS } from './senatintori-ratikka-silmukka01.mjs';
 import { kirkkoGroundY, kirkkoPortaatAlueella } from './senatintori-kirkko-portaat01.mjs';
 import { collidesAt, resolveWizardMove } from '../astral-graphics/taikuri-3-0-logic01.mjs';
+import { CRANE_WALK_TARGET } from '../astral-graphics/taikuri-logic01.mjs';
 import { karttapohjaWalkDirection } from './senatintori-karttapohja-map01.mjs';
 
 const world = createSenatintori();
@@ -96,7 +97,7 @@ test('reitti: karusellille (palautus) + nosturin tikkaille + pysäkeille', () =>
   const r = makeReitti();
   const w = walkRoute(r, 20, 46, SENATINTORI_PELI_KARUSELLI.x, SENATINTORI_PELI_KARUSELLI.z);
   assert.ok(w.ok, `karuselli: ${w.reason} at ${JSON.stringify(w.at)}`);
-  const crane = walkRoute(r, 20, 46, 152, 66.5);
+  const crane = walkRoute(r, 20, 46, CRANE_WALK_TARGET.x, CRANE_WALK_TARGET.z);
   assert.ok(crane.ok, `nosturin tikkaat: ${crane.reason} at ${JSON.stringify(crane.at)}`);
   for (const stop of LOOP_STOPS) {
     const p = stop.platform;

@@ -550,7 +550,7 @@ test('ratikka + nosturi: kyydissä/tikkailla/ohjaamossa ihminen ei kosketa', () 
   assert.equal(r.events.filter((e) => e.type === 'touched').length, 0, 'kyydissä ei kosketa');
   assert.equal(r.state.lives, 3, 'elämät säilyvät');
   // Sama ohjaamossa (active=false, y 40 m) — ihmiset eivät kiipeä.
-  r = peliStep(s, { wizard: { x: 152, z: 69.5, y: 40.25 }, active: false, dt: 0.1 }, noColliders);
+  r = peliStep(s, { wizard: { x: -45, z: 30, y: 40.25 }, active: false, dt: 0.1 }, noColliders);
   assert.equal(r.events.filter((e) => e.type === 'touched').length, 0, 'ohjaamossa ei kosketa');
   assert.equal(r.state.lives, 3);
   // Ihmiset pysyvät maan tasolla (groundYAt 0,06) eivätkä nouse.
@@ -561,7 +561,7 @@ test('koukku: patsas + karusellin katto kerääntyvät, kupoli ei', () => {
   // Patsaan huippu (3, 10.5, 5) — koukku 2,5 m säteellä.
   let s = createPeli();
   s.lives = 2;
-  let r = peliStep(s, { wizard: { x: 152, z: 69.5, y: 40.25 }, active: false, dt: 0.1, hook: { x: 3, y: 10.5, z: 5 } }, noColliders);
+  let r = peliStep(s, { wizard: { x: -45, z: 30, y: 40.25 }, active: false, dt: 0.1, hook: { x: 3, y: 10.5, z: 5 } }, noColliders);
   assert.equal(r.events.filter((e) => e.type === 'hookCollected').length, 1, 'patsaan kristalli koukulla');
   assert.equal(r.state.highCrystals.find((c) => c.id === 'korkea:sininen').state, 'hook-collected');
   assert.equal(r.state.lives, 3, 'koukulla kerätty palauttaa elämän');
@@ -569,23 +569,23 @@ test('koukku: patsas + karusellin katto kerääntyvät, kupoli ei', () => {
   assert.deepEqual(r.state.hookCollected, ['korkea:sininen']);
   // Sama kristalli ei keräänny toista kertaa.
   s = r.state;
-  r = peliStep(s, { wizard: { x: 152, z: 69.5, y: 40.25 }, active: false, dt: 0.1, hook: { x: 3, y: 10.5, z: 5 } }, noColliders);
+  r = peliStep(s, { wizard: { x: -45, z: 30, y: 40.25 }, active: false, dt: 0.1, hook: { x: 3, y: 10.5, z: 5 } }, noColliders);
   assert.equal(r.events.filter((e) => e.type === 'hookCollected').length, 0, 'ei toista keräystä');
   // Karusellin katto (15, 6.2, 11) — kuormalla (load), elämät täynnä.
   s = r.state;
-  r = peliStep(s, { wizard: { x: 152, z: 69.5, y: 40.25 }, active: false, dt: 0.1, load: { x: 15, y: 6.2, z: 11 } }, noColliders);
+  r = peliStep(s, { wizard: { x: -45, z: 30, y: 40.25 }, active: false, dt: 0.1, load: { x: 15, y: 6.2, z: 11 } }, noColliders);
   assert.equal(r.events.filter((e) => e.type === 'hookCollected').length, 1, 'katon kristalli kuormalla');
   assert.equal(r.state.lives, 3, 'elämät pysyvät maksimissa');
   assert.equal(r.events.find((e) => e.type === 'hookCollected').healed, false, 'täysillä elämillä ei parannusta');
   // Kupoli (−16, 47.9, −72) on ulottumattomissa — ei keräänny.
   s = r.state;
-  r = peliStep(s, { wizard: { x: 152, z: 69.5, y: 40.25 }, active: false, dt: 0.1, hook: { x: -16, y: 47.9, z: -72 } }, noColliders);
+  r = peliStep(s, { wizard: { x: -45, z: 30, y: 40.25 }, active: false, dt: 0.1, hook: { x: -16, y: 47.9, z: -72 } }, noColliders);
   assert.equal(r.events.filter((e) => e.type === 'hookCollected').length, 0, 'kupoli ei keräänny');
   assert.equal(r.state.highCrystals.find((c) => c.id === 'korkea:violetti').state, 'field', 'kupoli jää kentälle');
   assert.equal(r.state.highCrystals.find((c) => c.id === 'korkea:violetti').reachable, false);
   // Koukku 3 m päässä ei kerää (säde 2,5 m).
   s = createPeli();
-  r = peliStep(s, { wizard: { x: 152, z: 69.5, y: 40.25 }, active: false, dt: 0.1, hook: { x: 3, y: 10.5, z: 8 } }, noColliders);
+  r = peliStep(s, { wizard: { x: -45, z: 30, y: 40.25 }, active: false, dt: 0.1, hook: { x: 3, y: 10.5, z: 8 } }, noColliders);
   assert.equal(r.events.filter((e) => e.type === 'hookCollected').length, 0, '3 m liian kaukana');
   // Ilman ohjaamoa (hook: null) ei kerätä.
   r = peliStep(s, { wizard: { x: 3, z: 5, y: 0.06 }, active: true, dt: 0.1 }, noColliders);
