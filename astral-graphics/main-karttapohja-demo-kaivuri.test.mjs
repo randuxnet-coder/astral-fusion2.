@@ -95,6 +95,18 @@ test("demo: kauko-ohjaus 30 m — ei ohjaamoon nousua lainkaan", () => {
   }
 });
 
+test("demo: kone seuraa maata akseleillaan — kasat, monttu, portaat (2027-01-02)", () => {
+  mustContain(demoSrc, "kaivuriGroundYAt", "koneen maan korkeus (kenttä/portaat/kasat)");
+  mustContain(demoSrc, "kaivuriMounds.push(", "kipattu kasa rekisteröidään ajettavaksi pinnaksi");
+  mustContain(demoSrc, "updateKaivuriGroundFollow()", "maan seuranta joka askeleella");
+  mustContain(demoSrc, "kaivuri.root.rotation.x = pitch", "kone kallistuu akseleiden mukaan");
+  mustContain(demoSrc, "2.65", "etu-/takamoduulin näytepisteet");
+  mustContain(demoSrc, "pushKaivuriMoundsWithDozer(", "puskulevy työntää kasoja");
+  mustContain(demoSrc, "scoopKaivuriMoundAt(", "kauha kauhoo kasan kuormaan");
+  mustContain(demoSrc, "kaivuriMoundShape", "kasan muoto tilavuudesta");
+  assert.doesNotMatch(demoSrc, /kaivuri\.root\.position\.y = ky;/, "vain keskipisteen kenttänäyte ei saa jäädä");
+});
+
 test("demo: ajo omalla ajotikulla, etutyötikku käännetyllä akselilla", () => {
   mustContain(demoSrc, 'attachKaivuriJoystick("kaivuriDriveStick"', "AJO/OHJAUS-ajotikku");
   mustContain(demoSrc, "kaivuriDriveAxes", "ajotikun akselit");

@@ -245,6 +245,60 @@ export function kenttaVertexShade(originalLocal, currentLocal) {
   return dugTerrainShade(currentLocal - originalLocal);
 }
 
+// Kipattu maakasat (2027-01-02, Mika: "maakasat pitäisi saada
+// reagoimaan renkaisiin — jos kasaa ei työnnetä puskulevyllä
+// tai työkalulla, kone nousee sen päälle"):
+// Kasa on ellipsoidi, jonka huippu on h metriä kentän pinnan
+// yläpuolella; muoto seuraa kippauksen palloa (depositKaivuriSoil
+// demossa: halkaisija 1, skaala 0,62+0,34*cbrt(V) sivuille ja
+// 0,24+0,22*cbrt(V) pystyyn, keskus pinta+0,18). Kasan korkeus
+// on suhteessa NYKYISEEN kenttään, joten kasa painuu kentän
+// mukana jos sen alta kaivetaan, eikä leiju ilmassa.
+export function kaivuriMoundShape(volume) {
+  const vs = Math.cbrt(Math.max(0.08, volume));
+  const rx = 0.5 * (0.62 + 0.34 * vs);
+  const ry = 0.5 * (0.24 + 0.22 * vs);
+  return { rx, rz: rx, ry, h: 0.18 + ry };
+}
+
+// Kasan pinta kohdassa (x, z): maan korkeus (kenttä tai portaat)
+// + kasan profiili, tai null jos kohtaa ei peitä mikään kasa.
+// Kasa on suhteessa NYKYISEEN maahan, joten se painuu kentän
+// mukana jos sen alta kaivetaan, eikä leiju ilmassa; portaiden
+// päällä kipattu kasa on portaiden päällä.
+export function kaivuriMoundHeightAt(mounds, groundYAt, x, z) {
+  const base = groundYAt(x, z);
+  if (base === null || base === undefined) return null;
+  let top = null;
+  for (const m of mounds) {
+    const dx = (x - m.x) / m.rx, dz = (z - m.z) / m.rz;
+    const d2 = dx * dx + dz * dz;
+    if (d2 >= 1) continue;
+    const y = base + m.h * Math.sqrt(1 - d2);
+    if (top === null || y > top) top = y;
+  }
+  return top;
+}
+
+// Koneen maan korkeus kohdassa (x, z): korkein pinta, joka
+// koneen alla voi olla — kaivettu kenttä, kirkon portaat/
+// terassi tai kipattu kasa. null vain jos mikään pinta ei
+// kata kohtaa (kentän ulkopuolella).
+export function kaivuriGroundYAt(fieldYAt, stepsYAt, mounds, x, z) {
+  const groundAt = (px, pz) => {
+    const field = fieldYAt(px, pz);
+    const steps = stepsYAt(px, pz);
+    if (field === null || field === undefined) return steps ?? null;
+    if (steps === null || steps === undefined) return field;
+    return Math.max(field, steps);
+  };
+  const ground = groundAt(x, z);
+  const mound = kaivuriMoundHeightAt(mounds, groundAt, x, z);
+  if (ground === null || ground === undefined) return mound ?? null;
+  if (mound === null || mound === undefined) return ground;
+  return Math.max(ground, mound);
+}
+
 // Kauko-ohjauksen kantamatarkistus (Mika 2026-12-31 18:55):
 // taikuri kävelee jalassa (mode walk) ja on enintään 30 m
 // koneesta — silloin koneen ohjaimet (ajo, työtikku, Kaiva,

@@ -15,6 +15,7 @@ import {
   KAIVURI_SOIL_DUMP_ANGLE_REAR_RAD,
   kenttaDimensions, sampleKenttaHeights, kenttaHeightAt,
   alterKenttaHeights, kenttaVertexShade, kaivuriInRemoteRange,
+  kaivuriMoundShape, kaivuriGroundYAt,
 } from "./senatintori-kentta01.mjs";
 import { createSenatintori } from "./astral-world-senatintori01.mjs";
 import { SENATINTORI_PELI_KRISTALLIT } from "./senatintori-peli01.mjs";
@@ -181,6 +182,46 @@ test("kaivuriInRemoteRange: kauko-ohjaus 30 m, raja-arvot 29/30/31 m", () => {
   assert.equal(kaivuriInRemoteRange(root, { mode: "drive", x: -60, z: 28 }), false, "autossa ei kauko-ohjata");
   assert.equal(kaivuriInRemoteRange(root, { mode: "ride", x: -60, z: 28 }), false, "ratikassa ei kauko-ohjata");
   assert.equal(kaivuriInRemoteRange(root, { mode: "walk", x: 20, z: 46 }), false, "aloituspiste kaukana");
+});
+
+test("maakasa: muoto tilavuudesta, koneen maan korkeus (kenttä + portaat + kasa)", () => {
+  // Kippauksen pallon muoto: tilavuus 3,5 m³ -> vs = cbrt(3,5).
+  const shape = kaivuriMoundShape(3.5);
+  const vs = Math.cbrt(3.5);
+  assert.ok(Math.abs(shape.rx - 0.5 * (0.62 + 0.34 * vs)) < 1e-9, "rx " + shape.rx);
+  assert.ok(Math.abs(shape.h - (0.18 + 0.5 * (0.24 + 0.22 * vs))) < 1e-9, "huippu " + shape.h);
+  assert.equal(shape.rz, shape.rx, "pyöreä kasa");
+  // Pieni kasa (0,08 m³ minimi) on matala mutta olemassa.
+  const small = kaivuriMoundShape(0.01);
+  assert.ok(small.h > 0.18 && small.h < 0.5, "pienen kasan huippu " + small.h);
+
+  const fieldYAt = () => 0.06; // tasainen kenttä
+  const stepsYAt = (x, z) => (x >= 10 && x <= 12 && z >= 0 && z <= 2 ? 1.2 : null);
+  const mounds = [{ x: 0, z: 0, rx: 0.6, rz: 0.6, h: 0.5, volume: 3.5 }];
+  // Tasaisella kentällä ilman kasaa/portaita: 0,06.
+  assert.ok(Math.abs(kaivuriGroundYAt(fieldYAt, stepsYAt, mounds, 5, 5) - 0.06) < 1e-9);
+  // Kasan keskellä: kenttä + huippu.
+  assert.ok(Math.abs(kaivuriGroundYAt(fieldYAt, stepsYAt, mounds, 0, 0) - 0.56) < 1e-9, "kasan päällä");
+  // Kasan reunalla (dx = 0,5): profiili sqrt(1-0,25) = 0,866.
+  const edge = kaivuriGroundYAt(fieldYAt, stepsYAt, mounds, 0.3, 0);
+  assert.ok(Math.abs(edge - (0.06 + 0.5 * Math.sqrt(0.75))) < 1e-9, "kasan reuna " + edge);
+  // Kasan ulkopuolella (dx = 1,2): vain kenttä.
+  assert.ok(Math.abs(kaivuriGroundYAt(fieldYAt, stepsYAt, mounds, 0.72, 0) - 0.06) < 1e-9);
+  // Portailla: porras voittaa kentän ja kasan.
+  assert.ok(Math.abs(kaivuriGroundYAt(fieldYAt, stepsYAt, mounds, 11, 1) - 1.2) < 1e-9);
+  // Kasa portaiden päällä: kasa on portaiden päällä (1,2 + 0,5).
+  const moundOnSteps = [{ x: 11, z: 1, rx: 0.6, rz: 0.6, h: 0.5, volume: 3.5 }];
+  assert.ok(Math.abs(kaivuriGroundYAt(fieldYAt, stepsYAt, moundOnSteps, 11, 1) - 1.7) < 1e-9,
+    "kasa portaiden päällä 1,7, sai " + kaivuriGroundYAt(fieldYAt, stepsYAt, moundOnSteps, 11, 1));
+  // Kaikki null -> null (kentän ulkopuolella).
+  assert.equal(kaivuriGroundYAt(() => null, () => null, [], 0, 0), null);
+  // Kaksi kasaa päällekkäin: korkeampi voittaa.
+  const two = [
+    { x: 0, z: 0, rx: 0.6, rz: 0.6, h: 0.3, volume: 1 },
+    { x: 0.2, z: 0, rx: 0.6, rz: 0.6, h: 0.5, volume: 3.5 },
+  ];
+  const topTwo = kaivuriGroundYAt(fieldYAt, stepsYAt, two, 0.1, 0);
+  assert.ok(topTwo > 0.06 + 0.4 && topTwo <= 0.56, "korkeampi kasa voittaa, " + topTwo);
 });
 
 test("pysäköintipaikka (-60, 28) on vapaa: ratikka, kristallit, aloitus", () => {

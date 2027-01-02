@@ -59,7 +59,7 @@ import { cloneParts, moveWizard, sitPose, walkPose, idlePose, gripFingers, climb
 import { TAIKURI30_ID, resolveInitialCharacterId, buildTaikuri30, spellMix, wandToHand, recenterWandDecorations, bowPose, bowAngle, victoryPose, ripaskaPose, gripFingers30, taikuri30Step, resolveWizardMove, collidesAt, saveTaikuri30, loadTaikuri30, saveLastCharacter, loadLastCharacter } from "./taikuri-3-0-logic01.mjs";
 import { createVehicle8x8Test01 } from "../board-source/board/liitutaulu/vehicle-8x8-test01.mjs";
 import { dugTerrainShade } from "./sandboxTerrainShade.mjs";
-import { KAIVURI_KENTTA_RECT, KAIVURI_KENTTA_STEP_M, KAIVURI_KENTTA_BASE_Y, KAIVURI_PARK, KAIVURI_REMOTE_RANGE_M, KAIVURI_SOIL_CAPACITY_FRONT_M3, KAIVURI_SOIL_BITE_MAX_M, KAIVURI_SOIL_MAX_DEPTH_FRONT_M, KAIVURI_SOIL_BITE_WIDTH_FRONT_M, KAIVURI_SOIL_BITE_RADIUS_X_M, KAIVURI_SOIL_BITE_RADIUS_Z_M, KAIVURI_SOIL_DUMP_ANGLE_FRONT_RAD, KAIVURI_SOIL_CAPACITY_REAR_M3, KAIVURI_SOIL_MAX_DEPTH_REAR_M, KAIVURI_SOIL_BITE_WIDTH_REAR_M, KAIVURI_SOIL_BITE_RADIUS_X_REAR_M, KAIVURI_SOIL_BITE_RADIUS_Z_REAR_M, KAIVURI_SOIL_BITE_FILL_REAR, KAIVURI_SOIL_DUMP_ANGLE_REAR_RAD, KAIVURI_SOIL_DUMP_MIN_M3, KAIVURI_DIG_BUTTON_RADIUS_M, KAIVURI_DIG_BUTTON_DEPTH_M, kenttaDimensions, sampleKenttaHeights, kenttaHeightAt, alterKenttaHeights, kenttaVertexShade, kaivuriInRemoteRange } from "../games/senatintori-kentta01.mjs";
+import { KAIVURI_KENTTA_RECT, KAIVURI_KENTTA_STEP_M, KAIVURI_KENTTA_BASE_Y, KAIVURI_PARK, KAIVURI_REMOTE_RANGE_M, KAIVURI_SOIL_CAPACITY_FRONT_M3, KAIVURI_SOIL_BITE_MAX_M, KAIVURI_SOIL_MAX_DEPTH_FRONT_M, KAIVURI_SOIL_BITE_WIDTH_FRONT_M, KAIVURI_SOIL_BITE_RADIUS_X_M, KAIVURI_SOIL_BITE_RADIUS_Z_M, KAIVURI_SOIL_DUMP_ANGLE_FRONT_RAD, KAIVURI_SOIL_CAPACITY_REAR_M3, KAIVURI_SOIL_MAX_DEPTH_REAR_M, KAIVURI_SOIL_BITE_WIDTH_REAR_M, KAIVURI_SOIL_BITE_RADIUS_X_REAR_M, KAIVURI_SOIL_BITE_RADIUS_Z_REAR_M, KAIVURI_SOIL_BITE_FILL_REAR, KAIVURI_SOIL_DUMP_ANGLE_REAR_RAD, KAIVURI_SOIL_DUMP_MIN_M3, KAIVURI_DIG_BUTTON_RADIUS_M, KAIVURI_DIG_BUTTON_DEPTH_M, kenttaDimensions, sampleKenttaHeights, kenttaHeightAt, alterKenttaHeights, kenttaVertexShade, kaivuriInRemoteRange, kaivuriMoundShape, kaivuriGroundYAt } from "../games/senatintori-kentta01.mjs";
 
 /** Tähtikipinä 3.0:n loitsuun: litteä 5-sakarainen tähti (billboard).
  *  Rakennetaan suoraan kolmioista (VertexData-viuhka keskipisteestä):
@@ -1357,6 +1357,75 @@ try {
   // Kone: sama jaettu moduuli kuin Raksassa, pysäköity
   // aukion eteläosaan (-60, 28), keula pohjoiseen (yaw π).
   // Työmaatarvikkeet (multa/kivikasa/lava) EIVÄT tule peliin:
+  // Kipatut maakasat (2027-01-02, Mika): kasat ovat koneen
+  // ajettava pinta — kone nousee niiden päälle, ellei niitä
+  // työnnetä puskulevyllä tai kauhalla pois. Kasa {x, z, rx, rz,
+  // h, volume, mesh}; h on huippu maan (kenttä/portaat) yläpuolella.
+  const kaivuriMounds = [];
+  function kaivuriFieldYAt(x, z) {
+    return kenttaHeightAt(kaivuriKentta.heights, kaivuriKentta.dims, KAIVURI_KENTTA_RECT, x, z);
+  }
+  // Koneen maan korkeus kohdassa: kenttä / portaat / kasat.
+  function kaivuriGroundYAtPoint(x, z) {
+    return kaivuriGroundYAt(kaivuriFieldYAt, kirkkoGroundY, kaivuriMounds, x, z);
+  }
+  // Kasan verkon muoto + paikka tilavuudesta (kippauksen pallo);
+  // kasa on maan päällä, joten sen keskus seuraa maan korkeutta.
+  function syncKaivuriMoundMesh(mound) {
+    const shape = kaivuriMoundShape(mound.volume);
+    mound.rx = shape.rx; mound.rz = shape.rz; mound.h = shape.h;
+    mound.mesh.scaling.set(shape.rx * 2, shape.ry * 2, shape.rz * 2);
+    const base = kaivuriGroundYAt(kaivuriFieldYAt, kirkkoGroundY, [], mound.x, mound.z) ?? KAIVURI_KENTTA_BASE_Y;
+    mound.mesh.position.set(mound.x, base + 0.18, mound.z);
+  }
+  function removeKaivuriMound(mound) {
+    const i = kaivuriMounds.indexOf(mound);
+    if (i !== -1) kaivuriMounds.splice(i, 1);
+    mound.mesh.dispose();
+  }
+  // Koneen maan seuranta: etu- ja takamoduulin kohdalta
+  // (keskipiste ±2,65 m keulan suunnassa; pyörät moduuleissa
+  // z ±1,62 m). Korkeus on akseleiden keskiarvo ja kallistus
+  // niiden erotuksesta — kone nousee kasan/portaan päälle
+  // etuakseli edellä ja vajoaa monttuun, kun monttu on
+  // riittävän suuri. Kallistus rajataan ±0,30 rad.
+  function updateKaivuriGroundFollow() {
+    const yaw = kaivuri.root.rotation.y;
+    const fx = Math.sin(yaw), fz = Math.cos(yaw);
+    const cx = kaivuri.root.position.x, cz = kaivuri.root.position.z;
+    const frontY = kaivuriGroundYAtPoint(cx + fx * 2.65, cz + fz * 2.65);
+    const rearY = kaivuriGroundYAtPoint(cx - fx * 2.65, cz - fz * 2.65);
+    if (frontY === null || frontY === undefined || rearY === null || rearY === undefined) return;
+    kaivuri.root.position.y = (frontY + rearY) / 2;
+    // Keula on paikallinen +z: etu korkeammalla -> nokka ylös
+    // on negatiivinen rotation.x.
+    const pitch = Math.max(-0.30, Math.min(0.30, -Math.atan2(frontY - rearY, 5.3)));
+    kaivuri.root.rotation.x = pitch;
+  }
+  // Puskulevy (takana, leveys 3,4 m, paikallinen z n. -5,3 m)
+  // työntää kasoja, kun levy on alhaalla (liuku ALHAALLA,
+  // korkeus <= 0,7) ja kone liikkuu. Taaksepäin ajettaessa
+  // kasa työnnetään mukana; eteenpäin ajettaessa levy
+  // tasoittaa yli ajetun kasan paikallaan. Kasa poistuu,
+  // kun sen tilavuus painuu alle kippausrajan.
+  function pushKaivuriMoundsWithDozer(dx, dz, dt) {
+    if (kaivuri.state.dozerHeight > 0.7) return;
+    if (Math.hypot(dx, dz) < 0.001 || dt <= 0) return;
+    const yaw = kaivuri.root.rotation.y;
+    const fx = Math.sin(yaw), fz = Math.cos(yaw);
+    const backward = dx * fx + dz * fz < 0;
+    const cx = kaivuri.root.position.x, cz = kaivuri.root.position.z;
+    for (const mound of [...kaivuriMounds]) {
+      const ox = mound.x - cx, oz = mound.z - cz;
+      const fwd = ox * fx + oz * fz;
+      const right = -ox * fz + oz * fx;
+      if (fwd < -6.2 || fwd > -4.4 || Math.abs(right) > 1.8) continue;
+      if (backward) { mound.x += dx; mound.z += dz; }
+      mound.volume *= Math.exp(-1.0 * dt);
+      if (mound.volume <= KAIVURI_SOIL_DUMP_MIN_M3) removeKaivuriMound(mound);
+      else syncKaivuriMoundMesh(mound);
+    }
+  }
   // ne ovat kiinteissä maailmakoordinaateissa (9,-3)/(9,3)/
   // (1,8) torin keskellä eivätkä seuraa konetta — hiekkalaatikko
   // käyttää samaa valintaa (includeWorksiteProps: false).
@@ -1365,8 +1434,7 @@ try {
     includeWorksiteProps: false,
   });
   kaivuri.root.rotation.y = KAIVURI_PARK.yaw;
-  kaivuri.root.position.y = kenttaHeightAt(kaivuriKentta.heights, kaivuriKentta.dims,
-    KAIVURI_KENTTA_RECT, KAIVURI_PARK.x, KAIVURI_PARK.z) ?? KAIVURI_KENTTA_BASE_Y;
+  kaivuri.root.position.y = kaivuriGroundYAtPoint(KAIVURI_PARK.x, KAIVURI_PARK.z) ?? KAIVURI_KENTTA_BASE_Y;
   const kaivuriSoilMaterial = new Babylon.StandardMaterial("kaivuri-maa", scene);
   kaivuriSoilMaterial.diffuseColor = new Babylon.Color3(0.38, 0.29, 0.19);
   kaivuriSoilMaterial.specularColor = new Babylon.Color3(0.025, 0.025, 0.025);
@@ -1448,18 +1516,34 @@ try {
     const forward = tool.getDirection(new Babylon.Vector3(0, 0, 1)).normalize();
     const down = tool.getDirection(new Babylon.Vector3(0, -1, 0)).normalize();
     const point = tool.getAbsolutePosition().add(forward.scale(0.62)).add(down.scale(0.24));
-    // Pelisivulla ei ole lavoja — aina kasa kentälle.
+    // Pelisivulla ei ole lavoja — aina kasa kentälle. Kasa
+    // rekisteröidään ajettavaksi pinnaksi: kone nousee sen
+    // päälle (kaivuriGroundYAt), ellei sitä työnnetä pois.
     const mound = Babylon.MeshBuilder.CreateSphere("kaivuri-kipattu-maa",
       { diameter: 1, segments: 12 }, scene);
-    const surface = kenttaHeightAt(kaivuriKentta.heights, kaivuriKentta.dims,
-      KAIVURI_KENTTA_RECT, point.x, point.z) ?? KAIVURI_KENTTA_BASE_Y;
-    mound.position.set(point.x, Math.max(0.05, surface + 0.18), point.z);
-    const volumeScale = Math.cbrt(Math.max(0.08, amount));
-    mound.scaling.set(0.62 + volumeScale * 0.34, 0.24 + volumeScale * 0.22, 0.62 + volumeScale * 0.34);
     mound.material = kaivuriSoilMaterial;
+    const shape = kaivuriMoundShape(amount);
+    kaivuriMounds.push({ x: point.x, z: point.z, rx: shape.rx, rz: shape.rz, h: shape.h, volume: amount, mesh: mound });
+    syncKaivuriMoundMesh(kaivuriMounds[kaivuriMounds.length - 1]);
     kaivuriSoilLoads[station] = 0;
     kaivuriSoilDigPass[station] = null;
     updateKaivuriSoilPayload(station);
+  }
+  // Kauha kauhoo kasan kuormaan: palauttaa kauhotun määrän (m³).
+  // Kärjen kohdalla oleva kasa kauhotaan ensin — kenttää ei
+  // kaiveta kasan alta.
+  function scoopKaivuriMoundAt(x, z, radius, maxTake) {
+    let best = null, bestD2 = Infinity;
+    for (const m of kaivuriMounds) {
+      const d2 = (x - m.x) * (x - m.x) + (z - m.z) * (z - m.z);
+      if (d2 < bestD2) { bestD2 = d2; best = m; }
+    }
+    if (!best || Math.sqrt(bestD2) > radius + best.rx || maxTake <= 0) return 0;
+    const take = Math.min(best.volume, maxTake);
+    best.volume -= take;
+    if (best.volume <= KAIVURI_SOIL_DUMP_MIN_M3) removeKaivuriMound(best);
+    else syncKaivuriMoundMesh(best);
+    return take;
   }
   function kaivuriDigAtBucket() {
     // Kaiva-nappi kaivaa VALITUN aseman kauhan kohdalla
@@ -1469,8 +1553,6 @@ try {
     const forward = tool.getDirection(new Babylon.Vector3(0, 0, 1)).normalize();
     const down = tool.getDirection(new Babylon.Vector3(0, -1, 0)).normalize();
     const tip = tool.getAbsolutePosition().add(forward.scale(0.58)).add(down.scale(0.34));
-    alterKaivuriKentta(tip.x, tip.z, KAIVURI_DIG_BUTTON_RADIUS_M, -KAIVURI_DIG_BUTTON_DEPTH_M);
-    flushKaivuriKentta();
     // Kaivettu maa täyttää valitun aseman kauhan — sama kaava
     // kuin kauhan leikkaus (bite × leveys × 8,0; Raksan
     // kippauskorjaus). Takakauha on kapeampi (0,90 m).
@@ -1479,8 +1561,19 @@ try {
     const capacity = kaivuriStation === "front"
       ? KAIVURI_SOIL_CAPACITY_FRONT_M3 : KAIVURI_SOIL_CAPACITY_REAR_M3;
     const removedVolume = KAIVURI_DIG_BUTTON_DEPTH_M * biteWidth * 1.0;
+    const bite = removedVolume * 8.0;
+    const free = capacity - kaivuriSoilLoads[kaivuriStation];
+    const scooped = scoopKaivuriMoundAt(tip.x, tip.z, KAIVURI_DIG_BUTTON_RADIUS_M, Math.min(bite, free));
+    if (scooped > 0) {
+      kaivuriSoilLoads[kaivuriStation] = Math.min(capacity,
+        kaivuriSoilLoads[kaivuriStation] + scooped);
+      updateKaivuriSoilPayload();
+      return;
+    }
+    alterKaivuriKentta(tip.x, tip.z, KAIVURI_DIG_BUTTON_RADIUS_M, -KAIVURI_DIG_BUTTON_DEPTH_M);
+    flushKaivuriKentta();
     kaivuriSoilLoads[kaivuriStation] = Math.min(capacity,
-      kaivuriSoilLoads[kaivuriStation] + removedVolume * 8.0);
+      kaivuriSoilLoads[kaivuriStation] + bite);
     updateKaivuriSoilPayload();
   }
   // Etutyötikku (PUOMI/TELESKOOPPI) Raksasta sellaisenaan:
@@ -2964,12 +3057,18 @@ try {
       // Ylös = eteenpäin, kuten takatikku ja Raksa: joystickin y on
       // näytön y (positiivinen alaspäin), joten kaasu on -axes.y.
       // (Ennen: axes.y, eli ylös-veto ajoi konetta taaksepäin.)
+      const prevKaivuriX = kaivuri.root.position.x, prevKaivuriZ = kaivuri.root.position.z;
       kaivuri.driveControl(-axes.y, axes.x, dt);
-      // Kone seuraa kaivettua maata: kuopan pohjalle vajotaan,
-      // eikä kone leiju kaivetun kohdan päällä.
-      const ky = kenttaHeightAt(kaivuriKentta.heights, kaivuriKentta.dims,
-        KAIVURI_KENTTA_RECT, kaivuri.root.position.x, kaivuri.root.position.z);
-      if (ky !== null) kaivuri.root.position.y = ky;
+      // Puskulevy työntää kasoja (levy alhaalla + liike).
+      pushKaivuriMoundsWithDozer(
+        kaivuri.root.position.x - prevKaivuriX, kaivuri.root.position.z - prevKaivuriZ, dt);
+      // Kasat seuraavat maata (kaivu niiden alla painaa ne alas).
+      for (const mound of kaivuriMounds) syncKaivuriMoundMesh(mound);
+      // Kone seuraa maata akseleillaan: kasan päälle noustaan,
+      // monttuun vajotaan, portaat kiivetään (2027-01-02, Mika).
+      // (Ennen: vain keskipisteen kenttäkorkeus, joten kone ajoi
+      // kasojen ja portaiden läpi.)
+      updateKaivuriGroundFollow();
       kaivuriBucketCut(dt);
     }
     if (wiz.mode === "drive") {
