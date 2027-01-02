@@ -161,10 +161,11 @@
        pelisivulle: vasen tikku taikurin joystickin yläpuolella
        (se säilyy käytössä), oikea tikku Kaiva/KIPPAÄ-sarakkeen
        yläpuolella, jatke sen yllä, keskimmäinen alhaalla
-       keskellä mutta 170 px korkeudella (Raksan 76 px peittäisi
+       keskellä 170 px korkeudella (Raksan 76 px peittäisi
        kapealla puhelimella TAKAPÄÄ-napin), saksilava ylhäällä
-       oikealla, LEVY-liuku keskimmäisen alla ja tilanvaihto
-       aivan alareunassa. Kaikki näkyvät vain 30 m säteellä
+       oikealla. LEVY-liuku ja tilanvaihto ovat vasemmassa
+       sarakkeessa tikkujen yläpuolella (ks. alla), eivät
+       alakeskellä. Kaikki näkyvät vain 30 m säteellä
        (demo ohjaa #kaivuriControls-näkyvyyttä). */
     .kaivuri-rear-stick{pointer-events:auto;border-radius:50%;border:2px solid #ffffff55;background:#ffffff14;position:fixed;touch-action:none;z-index:160;display:flex;align-items:center;justify-content:center}
     .kaivuri-rear-stick .joystick-label{position:absolute;top:8px;left:0;right:0;text-align:center;font:700 10px/1 system-ui,sans-serif;letter-spacing:.06em;color:#fff;pointer-events:none}
@@ -172,18 +173,34 @@
     #diggerRightStick{right:14px;bottom:170px;width:112px;height:112px}
     #diggerExtensionStick{right:38px;bottom:296px;width:68px;height:68px}
     #diggerExtensionStick .joystick-knob{width:28px;height:28px;margin:-14px 0 0 -14px}
-    #diggerRototiltStick{left:50%;transform:translateX(-50%);bottom:170px;width:82px;height:82px}
-    #diggerRototiltStick .joystick-knob{width:30px;height:30px;margin:-15px 0 0 -15px}
+    #diggerRototiltStick{left:50%;transform:translateX(-50%);bottom:170px;width:112px;height:112px}
     #kaivuriScissorControl{position:fixed;right:14px;top:76px;z-index:160;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none}
     #scissorStick{position:relative;width:104px;height:104px}
     #scissorStick .joystick-knob{width:38px;height:38px;margin:-19px 0 0 -19px}
     #scissorModeLabel{padding:5px 8px;border-radius:7px;background:#182321d9;color:#fff;font:700 10px/1 system-ui,sans-serif;white-space:nowrap}
-    #centerModeButton{position:fixed;left:50%;transform:translateX(-50%);bottom:4px;z-index:160}
-    #dozerHeightControl{position:fixed;left:50%;transform:translateX(-50%);bottom:38px;z-index:160;width:148px;display:flex;align-items:center;gap:7px;padding:5px 8px;border:1px solid #ffffff80;border-radius:9px;background:#182321e8;color:#fff;font:700 9px/1 system-ui,sans-serif;box-sizing:border-box;touch-action:none;user-select:none;pointer-events:auto}
+    /* Takapään tilanvaihto + LEVY vasemmassa sarakkeessa
+       takatikkujen yläpuolella (2027-01-01, selaintarkistus):
+       ne olivat alakeskellä, missä LEVY-liuku peitti
+       VAIHDA AJOON -napin yläreunan ja molemmat peittivät
+       ✦ Toimi -napin — nappi ei vaihtanut tilaa. Nyt ne
+       ovat vasemmalla (left:14px, ei translateX-muunnosta,
+       jotta napautus osuu kohdalleen), LEVY alempana
+       (290 px) ja tilanvaihto sen yllä (326 px), eivätkä
+       ne mene minkään muun ohjaimen päälle. */
+    #centerModeButton{position:fixed;left:14px;bottom:326px;z-index:160}
+    #dozerHeightControl{position:fixed;left:14px;bottom:290px;z-index:160;width:148px;display:flex;align-items:center;gap:7px;padding:5px 8px;border:1px solid #ffffff80;border-radius:9px;background:#182321e8;color:#fff;font:700 9px/1 system-ui,sans-serif;box-sizing:border-box;touch-action:none;user-select:none;pointer-events:auto}
     #dozerHeightSlider{width:100%;min-width:0;height:18px;margin:0;accent-color:#d9a83d;touch-action:none}
     #dozerHeightValue{min-width:47px;text-align:right;font-size:8px;letter-spacing:.02em}
     .joystick-knob{position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px 0 0 -24px;border-radius:50%;background:#e7bd6b;border:2px solid #fff3;box-shadow:0 2px 10px #0008}
-    #angelFlightControls{position:absolute;right:14px;bottom:64px;display:flex;flex-direction:column;align-items:flex-end;gap:8px;pointer-events:none}
+    /* Lentopainikkeet keskellä alarivin yläpuolella
+       (2027-01-01, selaintarkistus): ne olivat oikeassa
+       sarakkeessa (bottom:64px), missä "Lähde lentoon"
+       peitti etupaneelin AJO-tikun yläosan, joten täyttä
+       ylös-vetoa ei saanut pidettyä. Nyt ne ovat keskellä
+       (left:0/right:0, ei translateX-muunnosta) alarivin
+       (joystick/Toimi/mykistys) yläpuolella, eivätkä ne
+       mene minkään tikun päälle. */
+    #angelFlightControls{position:fixed;left:0;right:0;bottom:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;pointer-events:none}
     #angelFlightControls button{pointer-events:auto;min-width:44px;min-height:44px;max-width:52vw;padding:10px 16px;border:1px solid #fff5;border-radius:999px;background:#e7bd6b;color:#101b29;font:600 14px system-ui,sans-serif;box-shadow:0 3px 12px #0008;white-space:normal}
     #angelFlightControls button:active{transform:scale(.96)}
   </style>
@@ -255,7 +272,7 @@
         </div>
         <div id="diggerLeftStick" class="kaivuri-rear-stick" role="application" aria-label="Kaivinkoneen vasen joystick: kääntö ja varsi"><span class="joystick-label">KÄÄNTÖ / VARSI</span><div class="joystick-knob"></div></div>
         <div id="diggerRightStick" class="kaivuri-rear-stick" role="application" aria-label="Kaivinkoneen oikea joystick: puomi ja kauha"><span class="joystick-label">PUOMI / KAUHA</span><div class="joystick-knob"></div></div>
-        <div id="diggerExtensionStick" class="kaivuri-rear-stick" role="application" aria-label="Pieni jatkejoystick: oikealle pääpuomin jatke ulos, ylös toisen puomin jatke ulos; vasemmalle ja alas sisään"><div class="joystick-knob"></div></div>
+        <div id="diggerExtensionStick" class="kaivuri-rear-stick" role="application" aria-label="Pieni jatkejoystick: oikealle pääpuomin jatke ulos, ylös toisen puomin jatke ulos; vasemmalle ja alas sisään"><span class="joystick-label">JATKE</span><div class="joystick-knob"></div></div>
         <div id="diggerRototiltStick" class="kaivuri-rear-stick" role="application" aria-label="Keskimmäinen joystick: ajaminen tai rototiltin ohjaus"><span class="joystick-label">AJO / ROTOTILTTI</span><div class="joystick-knob"></div></div>
         <button id="centerModeButton" type="button">VAIHDA AJOON</button>
         <div id="dozerHeightControl" aria-label="Puskulevyn korkeuden säätö"><span>LEVY</span><input id="dozerHeightSlider" type="range" min="0" max="100" value="20" aria-label="Puskulevy ylös ja alas"><span id="dozerHeightValue">KESKELLÄ</span></div>

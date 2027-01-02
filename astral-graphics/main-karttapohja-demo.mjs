@@ -1636,7 +1636,7 @@ try {
       kaivuri.rotateDiggerRototilt(x * 1.5 * dt);
       kaivuri.tiltDiggerRototilt(y * 1.2 * dt);
     }
-  }, 22, null, "rear");
+  }, 34, null, "rear");
   if (kaivuriCenterModeButton) {
     kaivuriCenterModeButton.addEventListener("click", () => {
       kaivuri.setCenterMode(kaivuri.state.centerMode === "drive" ? "rototilt" : "drive");

@@ -230,3 +230,57 @@ test("html: kaivurin kauko-ohjaimet ja napit (44 px)", () => {
   mustContain(htmlSrc, "PUOMI / KAUHA", "oikean tikun nimiö");
   mustContain(htmlSrc, "AJO / ROTOTILTTI", "keskijoystickin nimiö");
 });
+
+test("html: VAIHDA AJOON ja LEVY eivät peitä toisiaan eivätkä Toimi-nappia", () => {
+  // Selaintarkistus 2027-01-01: LEVY-liuku oli VAIHDA AJOON -napin
+  // päällä ja molemmat peittivät ✦ Toimi -napin, joten tila ei
+  // vaihtunut. Nyt molemmat ovat vasemmassa sarakkeessa tikkujen
+  // yläpuolella ilman translateX-muunnosta, erillään toisistaan
+  // ja alarivistä.
+  const cssRule = (selector) => {
+    const at = htmlSrc.indexOf(selector + "{");
+    assert.ok(at >= 0, "CSS-sääntö puuttuu: " + selector);
+    const end = htmlSrc.indexOf("}", at);
+    return htmlSrc.slice(at, end);
+  };
+  const px = (rule, prop) => {
+    const m = rule.match(new RegExp(prop + ":(-?\\d+)px"));
+    assert.ok(m, prop + " puuttuu säännöstä: " + rule.slice(0, 80));
+    return Number(m[1]);
+  };
+  const modeRule = cssRule("#centerModeButton");
+  const dozerRule = cssRule("#dozerHeightControl");
+  assert.ok(modeRule.includes("left:14px"), "tilanvaihto vasemmalla, ei keskellä");
+  assert.ok(!modeRule.includes("translateX"), "tilanvaihdossa ei translateX-muunnosta");
+  assert.ok(dozerRule.includes("left:14px"), "LEVY-liuku vasemmalla, ei keskellä");
+  assert.ok(!dozerRule.includes("translateX"), "LEVY-liu'ussa ei translateX-muunnosta");
+  // LEVY-liuku (~28 px korkea: padding 5+5 + liuku 18) on kokonaan
+  // tilanvaihtonapin (44 px) alapuolella, vähintään 4 px raolla.
+  const modeBottom = px(modeRule, "bottom");
+  const dozerBottom = px(dozerRule, "bottom");
+  assert.ok(modeBottom - dozerBottom >= 32,
+    "tilanvaihto on LEVY-liu'un yläpuolella raolla, väli " + (modeBottom - dozerBottom) + " px");
+  // Molemmat ovat alarivin (joystick/Toimi/mykistys, yläreuna
+  // ~56 px) yläpuolella reilusti: alin reuna vähintään 200 px.
+  assert.ok(dozerBottom >= 200, "LEVY-liuku alarivin yläpuolella, bottom " + dozerBottom + " px");
+  // Lentopainikkeet keskellä alarivin yläpuolella ilman muunnosta,
+  // eivät oikeassa sarakkeessa AJO-tikun päällä.
+  const flightRule = cssRule("#angelFlightControls");
+  assert.ok(flightRule.includes("left:0") && flightRule.includes("right:0"),
+    "lentopainikkeet keskitetty koko leveydeltä");
+  assert.ok(!flightRule.includes("translateX"), "lentopainikkeissa ei translateX-muunnosta");
+  assert.equal(px(flightRule, "bottom"), 64, "lentopainikkeet alarivin yläpuolella");
+  // Keskijoystick on yhtä suuri kuin muut takatikut (112 px),
+  // ei 82 px, ja nupin liike vastaa kokoa.
+  const centerRule = cssRule("#diggerRototiltStick");
+  assert.ok(centerRule.includes("width:112px") && centerRule.includes("height:112px"),
+    "keskijoystick 112 px");
+  assert.match(demoSrc, /attachKaivuriJoystick\("diggerRototiltStick"[\s\S]*?,\s*34,\s*null,\s*"rear"\)/,
+    "keskijoystickin nupin liike 34 px");
+  // Jatketikulla on näkyvä nimiö kuten muillakin takatikuilla.
+  const extAt = htmlSrc.indexOf('id="diggerExtensionStick"');
+  assert.ok(extAt >= 0, "jatketikku puuttuu");
+  const extEnd = htmlSrc.indexOf("</div>", extAt);
+  assert.ok(htmlSrc.slice(extAt, extEnd).includes("joystick-label"),
+    "jatketikulla näkyvä nimiö");
+});
