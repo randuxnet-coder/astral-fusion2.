@@ -2961,7 +2961,10 @@ try {
         kaivuri.setFrontSupports(false);
         if (kaivuri.state.connected) kaivuri.setRearSupports(false);
       }
-      kaivuri.driveControl(axes.y, axes.x, dt);
+      // Ylös = eteenpäin, kuten takatikku ja Raksa: joystickin y on
+      // näytön y (positiivinen alaspäin), joten kaasu on -axes.y.
+      // (Ennen: axes.y, eli ylös-veto ajoi konetta taaksepäin.)
+      kaivuri.driveControl(-axes.y, axes.x, dt);
       // Kone seuraa kaivettua maata: kuopan pohjalle vajotaan,
       // eikä kone leiju kaivetun kohdan päällä.
       const ky = kenttaHeightAt(kaivuriKentta.heights, kaivuriKentta.dims,

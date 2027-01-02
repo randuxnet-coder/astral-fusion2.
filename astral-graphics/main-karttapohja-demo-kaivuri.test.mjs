@@ -98,7 +98,7 @@ test("demo: kauko-ohjaus 30 m — ei ohjaamoon nousua lainkaan", () => {
 test("demo: ajo omalla ajotikulla, etutyötikku käännetyllä akselilla", () => {
   mustContain(demoSrc, 'attachKaivuriJoystick("kaivuriDriveStick"', "AJO/OHJAUS-ajotikku");
   mustContain(demoSrc, "kaivuriDriveAxes", "ajotikun akselit");
-  mustContain(demoSrc, "kaivuri.driveControl(axes.y, axes.x, dt)", "ajotikku ajaa konetta");
+  mustContain(demoSrc, "kaivuri.driveControl(-axes.y, axes.x, dt)", "ajotikku ajaa konetta (ylös = eteenpäin, kuten takatikku)");
   mustContain(demoSrc, 'if (kaivuriRemoteActive())', "ajo portitettu kantamalla");
   mustContain(demoSrc, 'attachKaivuriJoystick("kaivuriWorkStick"', "etutyötikku");
   mustContain(demoSrc, "kaivuri.moveLoader(y * dt)", "käännetty pystyakseli (ylös = puomi ylös)");
