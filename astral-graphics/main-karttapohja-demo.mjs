@@ -1215,11 +1215,12 @@ try {
   const saved30 = wizardModelOk ? loadTaikuri30(window.localStorage) : null;
   const savedV1 = wizardModelOk ? loadTaikuri(window.localStorage) : null;
   // ?hahmo=taikuri-3-0 (etusivun "Uusi taikuri" -kortti) valitsee suoraan
-  // uuden taikurin; muuten viimeksi pelattu, sitten tallennettu 3.0, tai V1.
+  // uuden taikurin; muuten viimeksi pelattu, muuten 3.0 (oletushahmo
+  // 2026-12-25, Mika: kamera seuraa 3.0:aa pelin käynnistyksessä).
   // (Korjauskierros 2: ilman viimeksi pelattua V1 palautui 3.0:ksi,
   // koska tallennettu 3.0 voitti aina — ja paikka luettiin väärästä tallenteesta.)
   const requestedCharacter = new URLSearchParams(window.location.search).get("hahmo");
-  let character = requestedCharacter === TAIKURI30_ID ? TAIKURI30_ID : REAPER_ID; // Viikatemies on oletushahmo.
+  let character = resolveInitialCharacterId(saved30, requestedCharacter, loadLastCharacter(window.localStorage)); // Oletus Taikuri 3.0 (Mika 2026-12-25); Viikatemies valitaan erikseen napista.
   const saved = character === TAIKURI30_ID ? (saved30 || savedV1) : (savedV1 || saved30);
   let spellsCast = saved30?.spells || 0;
   let emotesUsed = saved30?.emotes || 0;

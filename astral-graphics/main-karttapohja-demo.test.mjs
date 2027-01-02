@@ -109,9 +109,10 @@ test("karttapohja-demo: pieni `babylon` on käytössä vain mountin sisällä", 
   assert.match(source, /new babylon\.Mesh\(/);
 });
 
-test("karttapohja-demo: ?hahmo=taikuri-3-0 valitsee uuden taikurin suoraan (etusivun kortti)", () => {
+test("karttapohja-demo: oletushahmo on Taikuri 3.0, valinta resolveInitialCharacterId:n kautta (Mika 2026-12-25)", () => {
   const source = readFileSync(demoPath, "utf8");
-  assert.match(source, /let character = requestedCharacter === TAIKURI30_ID \? TAIKURI30_ID : REAPER_ID;/, "Viikatemies on oletus ja Taikuri 3.0 valitaan eksplisiittisesti");
+  assert.match(source, /let character = resolveInitialCharacterId\(saved30, requestedCharacter, loadLastCharacter\(window\.localStorage\)\);/, "alkuhahmo ratkaistaan funktiolla, ei suoralla Viikatemies-oletuksella");
+  assert.doesNotMatch(source, /let character = requestedCharacter === TAIKURI30_ID \? TAIKURI30_ID : REAPER_ID;/, "suora Viikatemies-oletus (enkeli) ei saa palata");
 });
 
 test("karttapohja-demo: bucketMaterial käyttää tuotua Babylon-nimiavaruutta", () => {
@@ -642,7 +643,7 @@ test("karttapohja-demo: taikuri — rento asento + sormiotteet (2026-12-19)", ()
 
 test("karttapohja-demo: Taikuri 3.0 — hahmonvalinta napautettavissa + kristallihehku loitsussa (2026-12-23)", () => {
   const html = readFileSync(resolve(root, "experiments/astral-graphics-chase01/karttapohja.html"), "utf8");
-  // Viikatemies on oletus; Taikuri 3.0 säilyy erikseen valittavana vertailuhahmona.
+  // Taikuri 3.0 on oletus (Mika 2026-12-25); Viikatemies säilyy erikseen valittavana hahmona.
   assert.match(html, /id="charReaperBtn"/, "Viikatemiehen valinta on näkyvissä");
   assert.match(html, /id="char30Btn"/, "Taikuri 3.0:n vertailuvalinta on näkyvissä");
   const source = stripComments(readFileSync(demoPath, "utf8"));

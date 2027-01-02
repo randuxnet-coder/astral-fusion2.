@@ -103,13 +103,13 @@ const mean = (pts) => pts.reduce((s, p) => s.map((v, i) => v + p[i] / pts.length
 const byName = (parts, n) => parts.find((p) => p.name === n);
 const close = (a, b, eps = 1e-6) => Math.abs(a - b) < eps;
 
-test('resolveInitialCharacterId: ?hahmo=taikuri-3-0 valitsee uuden taikurin suoraan (etusivun kortti 2026-12-23)', () => {
+test('resolveInitialCharacterId: ?hahmo=taikuri-3-0 valitsee uuden taikurin suoraan (etusivun kortti 2026-12-23); oletus 3.0 (2026-12-25)', () => {
   assert.equal(resolveInitialCharacterId(null, 'taikuri-3-0'), TAIKURI30_ID);
   assert.equal(resolveInitialCharacterId({ x: 20, z: 46 }, 'taikuri-3-0'), TAIKURI30_ID);
   assert.equal(resolveInitialCharacterId({ x: 20, z: 46 }, null), TAIKURI30_ID);
-  assert.equal(resolveInitialCharacterId(null, null), 'taikuri');
+  assert.equal(resolveInitialCharacterId(null, null), TAIKURI30_ID);
   assert.equal(resolveInitialCharacterId({ x: 20, z: 46 }, 'taikuri'), 'taikuri');
-  assert.equal(resolveInitialCharacterId(null, 'lohikaarme'), 'taikuri');
+  assert.equal(resolveInitialCharacterId(null, 'lohikaarme'), TAIKURI30_ID);
 });
 
 test('resolveInitialCharacterId: viimeksi pelattu hahmo voittaa tallennetun 3.0:n (korjauskierros 2)', () => {
@@ -120,9 +120,9 @@ test('resolveInitialCharacterId: viimeksi pelattu hahmo voittaa tallennetun 3.0:
   // ?hahmo-parametri voittaa viimeksi pelatun.
   assert.equal(resolveInitialCharacterId({ x: 2, z: 1 }, 'taikuri-3-0', 'taikuri'), TAIKURI30_ID);
   assert.equal(resolveInitialCharacterId({ x: 2, z: 1 }, 'taikuri', TAIKURI30_ID), 'taikuri');
-  // Virheellinen viimeksi pelattu ei vaikuta.
+  // Virheellinen viimeksi pelattu ei vaikuta → oletus 3.0 (2026-12-25).
   assert.equal(resolveInitialCharacterId({ x: 2, z: 1 }, null, 'lohikaarme'), TAIKURI30_ID);
-  assert.equal(resolveInitialCharacterId(null, null, 'lohikaarme'), 'taikuri');
+  assert.equal(resolveInitialCharacterId(null, null, 'lohikaarme'), TAIKURI30_ID);
 });
 
 test('viimeksi pelattu hahmo: tallennus + lataus (korjauskierros 2)', () => {

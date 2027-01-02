@@ -43,8 +43,8 @@ export const TAIKURI30_SPELL_PHASES = Object.freeze({
 });
 /** Alkuperäisen hahmon valinta: ?hahmo=taikuri-3-0 valitsee suoraan uuden
  *  taikurin (etusivun "Uusi taikuri" -korttilinkki), ?hahmo=taikuri
- *  vanhan; muuten VIIMEKSI PELATTU hahmo, sitten tallennettu 3.0,
- *  tai V1 jos tallennusta ei ole. (Korjauskierros 2: aiemmin
+ *  vanhan; muuten VIIMEKSI PELATTU hahmo, muuten 3.0 (oletushahmo
+ *  2026-12-25, Mika). (Korjauskierros 2: aiemmin
  *  tallennettu 3.0 voitti aina, joten V1 palautui 3.0:ksi
  *  latauksen jälkeen ja paikka luettiin väärästä tallenteesta.) */
 export function resolveInitialCharacterId(saved30, hahmoParam, lastPlayed) {
@@ -52,7 +52,10 @@ export function resolveInitialCharacterId(saved30, hahmoParam, lastPlayed) {
   if (hahmoParam === "taikuri") return "taikuri";
   if (lastPlayed === TAIKURI30_ID) return TAIKURI30_ID;
   if (lastPlayed === "taikuri") return "taikuri";
-  return saved30 ? TAIKURI30_ID : "taikuri";
+  // Oletus 2026-12-25 (Mika): Taikuri 3.0 on oletushahmo pelin
+  // käynnistyksessä; kamera seuraa häntä (followWizard = true).
+  // Aiemmin ilman valintaa palautui V1.
+  return TAIKURI30_ID;
 }
 
 /** Viimeksi pelattu hahmo (latauksen yli säilyvä valinta). */
