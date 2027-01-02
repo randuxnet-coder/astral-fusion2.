@@ -245,21 +245,21 @@ test('walkPose: jalat vuorottelevat, askel skaalautuu vedon mukaan (2026-12-18)'
 });
 
 test('climbStep + climbPose: tikkaat ylös, alas, ylä- ja alapäässä pysähdys (2026-12-18)', () => {
-  // Mitat kirjastosta: tikkaat (152, 68.28), y 0.8–40.25, tasanne y 40.25.
-  assert.equal(CRANE_LADDER.x, 152);
-  assert.equal(CRANE_LADDER.z, 68.28);
+  // Mitat kirjastosta: tikkaat (-45, 28,78), y 0.8–40.25, tasanne y 40.25.
+  assert.equal(CRANE_LADDER.x, -45);
+  assert.equal(CRANE_LADDER.z, 28.78);
   assert.equal(CRANE_LADDER.y0, 0.8);
   assert.equal(CRANE_LADDER.y1, 40.25);
   assert.equal(CRANE_PLATFORM.y, 40.25);
-  assert.ok(isOnCranePlatform(151.5, 67.25), 'tasanne keskellä');
-  assert.ok(!isOnCranePlatform(152, 69.5), 'mastin juuri ei ole tasannetta');
-  assert.ok(!isOnCranePlatform(140, 67), 'tasanne ei ulotu länteen');
+  assert.ok(isOnCranePlatform(-45.5, 27.75), 'tasanne keskellä');
+  assert.ok(!isOnCranePlatform(-45, 30), 'mastin juuri ei ole tasannetta');
+  assert.ok(!isOnCranePlatform(-57, 27.75), 'tasanne ei ulotu länteen');
   // Ylös 1 m/s: 10 s kiivetään 10 m; x/z pysyvät tikkailla.
-  const s0 = { x: 152, z: 68.28, y: 0.8, climbPhase: 0, moving: false };
+  const s0 = { x: -45, z: 28.78, y: 0.8, climbPhase: 0, moving: false };
   const s1 = climbStep(s0, { up: 1 }, 10);
   assert.ok(close(s1.y, 10.8), `10 s ylös: y ${s1.y}`);
-  assert.equal(s1.x, 152);
-  assert.equal(s1.z, 68.28);
+  assert.equal(s1.x, -45);
+  assert.equal(s1.z, 28.78);
   assert.ok(s1.moving);
   assert.ok(!s1.atTop && !s1.atBottom, 'keskellä ei ylhäällä eikä alhaalla');
   // Vaihe etenee kiivetyn matkan mukaan (yksi askelma 0,35 m = π).
@@ -282,7 +282,7 @@ test('climbStep + climbPose: tikkaat ylös, alas, ylä- ja alapäässä pysähdy
   // tikkaiden alapään (y0 0,8) alapuolella — ensimmäinen askel
   // ylös ei saa napsauttaa y:tä 0,8:aan eikä raportoida
   // atBottomia, muuten demo vaihtaa walk-tilaan heti.
-  const g0 = { x: 152, z: 68.28, y: 0.06, climbPhase: 0, moving: false };
+  const g0 = { x: -45, z: 28.78, y: 0.06, climbPhase: 0, moving: false };
   const g1 = climbStep(g0, { up: 1 }, 0.5);
   assert.ok(close(g1.y, 0.56), `maasta ylös: y ${g1.y}`);
   assert.ok(!g1.atBottom && !g1.atTop, 'maasta ylös: ei päätepistettä');
@@ -371,16 +371,16 @@ test('gripFingers: ote taivuttaa sormet (sauva/hattu/tikkaat), toinen käsi kosk
 
 test('CRANE_CAB: ovi tasanteella, istuin ohjaamossa kasvot itään, poistuminen tasanteelle (2026-12-18)', () => {
   // Ovi on tasanteen rajauksen sisällä (tasanteella seisten ovelle
-  // pääsee) ja ohjaamon pohjoissivulla (z 68,03, ohjaamo z 68–71).
+  // pääsee) ja ohjaamon pohjoissivulla (z 28,53, ohjaamo z 28–31).
   assert.ok(isOnCranePlatform(CRANE_CAB.doorX, CRANE_CAB.doorZ), 'ovi tasanteella');
-  assert.ok(CRANE_CAB.doorZ < 68.5 && CRANE_CAB.doorZ >= 68, 'ovi ohjaamon pohjoissivulla');
-  assert.ok(isCabDoorNear(151.25, 68.3), 'oven edessä (0,27 m) pääsee sisään');
-  assert.ok(!isCabDoorNear(151.25, 66.5), 'tasanteen pohjoisreunasta (1,5 m) ei vielä pääse');
-  assert.ok(!isCabDoorNear(155, 68.03), 'ohjaamon itäpuolelta ei pääse');
-  // Istuin ohjaamon sisällä (x 150,5–153,5, z 68–71), kasvot itään
+  assert.ok(CRANE_CAB.doorZ < 29 && CRANE_CAB.doorZ >= 28, 'ovi ohjaamon pohjoissivulla');
+  assert.ok(isCabDoorNear(-45.75, 28.8), 'oven edessä (0,27 m) pääsee sisään');
+  assert.ok(!isCabDoorNear(-45.75, 27), 'tasanteen pohjoisreunasta (1,5 m) ei vielä pääse');
+  assert.ok(!isCabDoorNear(-42, 28.53), 'ohjaamon itäpuolelta ei pääse');
+  // Istuin ohjaamon sisällä (x -46,5–-43,5, z 28–31), kasvot itään
   // puomille/kuormalle päin (yaw π/2 = +X, kuten ratikan keula).
-  assert.ok(CRANE_CAB.seatX > 150.5 && CRANE_CAB.seatX < 153.5, 'istuin ohjaamon x-rajoissa');
-  assert.ok(CRANE_CAB.seatZ > 68 && CRANE_CAB.seatZ < 71, 'istuin ohjaamon z-rajoissa');
+  assert.ok(CRANE_CAB.seatX > -46.5 && CRANE_CAB.seatX < -43.5, 'istuin ohjaamon x-rajoissa');
+  assert.ok(CRANE_CAB.seatZ > 28 && CRANE_CAB.seatZ < 31, 'istuin ohjaamon z-rajoissa');
   assert.ok(close(CRANE_CAB.seatYaw, Math.PI / 2), 'istuin kasvot itään');
   assert.equal(CRANE_CAB.floorY, CRANE_PLATFORM.y, 'ohjaamon lattia = tasanteen pinta');
   // Poistuminen tasanteelle oven eteen, kasvot pohjoiseen torille.
@@ -389,8 +389,8 @@ test('CRANE_CAB: ovi tasanteella, istuin ohjaamossa kasvot itään, poistuminen 
 });
 
 test('crane slew: kääntöaskel, oven paikka käännön jälkeen, ulosmeno vain kohdallaan (2026-12-19)', () => {
-  // Kääntöakseli on maston keskipiste (152, 69,5).
-  assert.deepEqual({ ...CRANE_PIVOT }, { x: 152, z: 69.5 });
+  // Kääntöakseli on maston keskipiste (-45, 30).
+  assert.deepEqual({ ...CRANE_PIVOT }, { x: -45, z: 30 });
   // Nopeus 0,25 rad/s: täysi kierros ~25 s (hidas, kuten oikea kurki).
   assert.ok(close(CRANE_SLEW_SPEED_RAD_S, 0.25));
   assert.ok(close(2 * Math.PI / CRANE_SLEW_SPEED_RAD_S, 25.1, 0.1), 'täysi kierros ~25 s');
@@ -406,15 +406,15 @@ test('crane slew: kääntöaskel, oven paikka käännön jälkeen, ulosmeno vain
   const d0 = craneDoorAt(0);
   assert.ok(close(d0.doorX, CRANE_CAB.doorX) && close(d0.doorZ, CRANE_CAB.doorZ), 'kääntö 0: ovi alkuperäisellä paikalla');
   const d90 = craneDoorAt(Math.PI / 2);
-  assert.ok(close(d90.doorX, 150.53, 0.01) && close(d90.doorZ, 70.25, 0.01), 'kääntö 90°: ovi eteläsivulla');
+  assert.ok(close(d90.doorX, -46.47, 0.01) && close(d90.doorZ, 30.75, 0.01), 'kääntö 90°: ovi eteläsivulla');
   const d180 = craneDoorAt(Math.PI);
-  assert.ok(close(d180.doorX, 152.75, 0.01) && close(d180.doorZ, 70.97, 0.01), 'kääntö 180°: ovi vastakkaisella puolella');
+  assert.ok(close(d180.doorX, -44.25, 0.01) && close(d180.doorZ, 31.47, 0.01), 'kääntö 180°: ovi vastakkaisella puolella');
   // Sisään pääsee vain, kun ovi on tasanteen äärellä: 45° käännössä
   // ovi on tasanteen kaakkoiskulman äärellä (0,74 m), keskeltä ei ylety.
   const d45 = craneDoorAt(Math.PI / 4);
-  assert.ok(isCabDoorNear(150.7, 68.3, d45), '45°: tasanteen kulmasta pääsee sisään');
-  assert.ok(!isCabDoorNear(151.5, 67.25, d45), '45°: tasanteen keskeltä ei ylety ovelle');
-  assert.ok(!isCabDoorNear(151.25, 67.5, d90), '90°: ovi on etelässä, tasanteelta ei pääse');
+  assert.ok(isCabDoorNear(-46.3, 28.8, d45), '45°: tasanteen kulmasta pääsee sisään');
+  assert.ok(!isCabDoorNear(-45.5, 27.75, d45), '45°: tasanteen keskeltä ei ylety ovelle');
+  assert.ok(!isCabDoorNear(-45.75, 28, d90), '90°: ovi on etelässä, tasanteelta ei pääse');
   // Ulosmeno vain, kun ohjaamo on käännetty takaisin (±20°).
   assert.ok(isCraneAligned(0), '0° kohdallaan');
   assert.ok(isCraneAligned(0.3), '17° kohdallaan');
@@ -456,12 +456,12 @@ test('crane hook: koukun nosto/lasku rajoineen, kuorma seuraa, tikut kallistuvat
   assert.ok(close(hookLoadY(4.0), 1.0), 'alhaalla kuorman keskipiste 1,0 m (pohja maassa)');
   // Kääntyvän yläosan piste kiertää maston akselin ympäri (sama kaava
   // kuin oven paikka): kääntö 0 = alkuperäinen paikka, 90° = puomi pohjoiseen.
-  const h0 = craneTopPointAt([166.5, 34.9, 69.5], 0);
-  assert.ok(close(h0[0], 166.5) && close(h0[1], 34.9) && close(h0[2], 69.5), 'kääntö 0: koukku alkuperäisellä paikalla');
-  const h90 = craneTopPointAt([166.5, 34.9, 69.5], Math.PI / 2);
-  assert.ok(close(h90[0], 152, 0.01) && close(h90[2], 55, 0.01), 'kääntö 90°: koukku 14,5 m mastosta pohjoiseen');
-  const h180 = craneTopPointAt([166.5, 34.9, 69.5], Math.PI);
-  assert.ok(close(h180[0], 137.5, 0.01) && close(h180[2], 69.5, 0.01), 'kääntö 180°: koukku vastakkaisella puolella');
+  const h0 = craneTopPointAt([-30.5, 34.9, 30], 0);
+  assert.ok(close(h0[0], -30.5) && close(h0[1], 34.9) && close(h0[2], 30), 'kääntö 0: koukku alkuperäisellä paikalla');
+  const h90 = craneTopPointAt([-30.5, 34.9, 30], Math.PI / 2);
+  assert.ok(close(h90[0], -45, 0.01) && close(h90[2], 15.5, 0.01), 'kääntö 90°: koukku 14,5 m mastosta pohjoiseen');
+  const h180 = craneTopPointAt([-30.5, 34.9, 30], Math.PI);
+  assert.ok(close(h180[0], -59.5, 0.01) && close(h180[2], 30, 0.01), 'kääntö 180°: koukku vastakkaisella puolella');
   // Ohjainsauvat: vasen = kääntö sivulle, oikea = koukku eteen/taakse
   // (veto taakse = ylös). Maksimi ~20°, veto rajataan ±1.
   assert.ok(close(CAB_STICK_MAX_TILT_RAD, 0.35), 'tikkujen maksimikallistus ~20°');

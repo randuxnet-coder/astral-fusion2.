@@ -1717,9 +1717,12 @@ const CRANE_SIGN_GLYPHS = Object.freeze({
 });
 
 function buildCrane(b, p) {
-  const C = "etela", x = 152, z = 69.5;
-  // Paikka (152, 69,5) on Space-mallin mukainen, mutta 0,7 m harmaa
-  // masto kahden 14 m korttelin 6 m raossa ei erottunut missään
+  const C = "etela", x = -45, z = 30;
+  // Paikka (-45, 30) — Mika 2027-01-02: siirto kaivurin viereen
+  // torin lounaiskulmaan (kaivuri (-60, 28), 15 m lännessä).
+  // Aiemmin (152, 69,5), Space-mallin mukainen paikka torin
+  // kaakkoispuolella, ~98 m lähimmästä ratikkapysäkistä.
+  // Masto kahden 14 m korttelin 6 m raossa ei erottunut missään
   // kulmassa. Masto ja puomi paksunnettu v3:ssa ja maalattu
   // nosturinkeltaiseksi (poikkeama Space-mallin harmaasta), lisäksi
   // betonijalusta, vastapaino ja koukku. V4:ssä masto ja puomi
@@ -1863,7 +1866,7 @@ function buildCrane(b, p) {
   // (taikurin kiipeäminen, Mika 2026-12-18: "Miten se saadaan
   // kiipeämään sinne ylös ohjaamoon"). Eteläsivu on kyltin
   // peittämä (laatta y 20,2–21,8) ja länsipuolen yllä on
-  // vastapuomi, joten tikkaat ovat pohjoissivulla (z = 68,28),
+  // vastapuomi, joten tikkaat ovat pohjoissivulla (z = 28,78),
   // josta on vapaa näkymä torille. Tikkaat: 2 kiskoa
   // (y 0,8–40,25) + askelmat 0,35 m välein (112 askelmaa);
   // tasanne ohjaamon pohjoispuolella, pinta y 40,25 = ohjaamon

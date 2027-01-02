@@ -55,7 +55,7 @@ import { aaniTones, createAani, aaniUnlock, aaniSetMuted, aaniCanPlay } from "..
 import { createWizardRenderer } from "./taikuri-render01.mjs";
 import { createAngelRenderer } from "./AngelCharacter01.mjs";
 import { REAPER_ID, stepReaperCharacter, createReaperRenderer } from "./Viikatemies01.mjs";
-import { cloneParts, moveWizard, sitPose, walkPose, idlePose, gripFingers, climbStep, climbPose, isOnCranePlatform, isCabDoorNear, wrapAngle, slewStep, craneDoorAt, isCraneAligned, craneTopPointAt, CRANE_HOOK, hookStep, hookLoadY, CAB_STICK_MAX_TILT_RAD, cabStickTilts, CRANE_LADDER, CRANE_PLATFORM, CRANE_CAB, CRANE_PIVOT, CLIMB_START_DISTANCE_M, CRANE_TROLLEY, craneTrolleyOffset, tramLocalToWorld, tramWorldYaw, saveTaikuri, loadTaikuri } from "./taikuri-logic01.mjs";
+import { cloneParts, moveWizard, sitPose, walkPose, idlePose, gripFingers, climbStep, climbPose, isOnCranePlatform, isCabDoorNear, wrapAngle, slewStep, craneDoorAt, isCraneAligned, craneTopPointAt, CRANE_HOOK, hookStep, hookLoadY, CAB_STICK_MAX_TILT_RAD, cabStickTilts, CRANE_LADDER, CRANE_PLATFORM, CRANE_CAB, CRANE_PIVOT, CRANE_WALK_TARGET, CLIMB_START_DISTANCE_M, CRANE_TROLLEY, craneTrolleyOffset, tramLocalToWorld, tramWorldYaw, saveTaikuri, loadTaikuri } from "./taikuri-logic01.mjs";
 import { TAIKURI30_ID, resolveInitialCharacterId, buildTaikuri30, spellMix, wandToHand, recenterWandDecorations, bowPose, bowAngle, victoryPose, ripaskaPose, gripFingers30, taikuri30Step, resolveWizardMove, collidesAt, saveTaikuri30, loadTaikuri30, saveLastCharacter, loadLastCharacter } from "./taikuri-3-0-logic01.mjs";
 import { createVehicle8x8Test01 } from "../board-source/board/liitutaulu/vehicle-8x8-test01.mjs";
 import { dugTerrainShade } from "./sandboxTerrainShade.mjs";
@@ -428,17 +428,17 @@ try {
   // pitäisi saada kääntymään"): yläosan osat jätettiin värieristä
   // pois (excludeCraneTop) ja asennetaan tässä omina mesheinään
   // TransformNode-solmun alle — solmun kierto maston akselin
-  // (152, 69,5) ympäri kääntää koko yläosan yhtenä kokonaisuutena
+  // (-45, 30) ympäri kääntää koko yläosan yhtenä kokonaisuutena
   // (ohjaamo, puomi, vastapuomi, huippu + vetotangot, koukku).
   // Meshit rakennetaan osien omista kasvoista samalla erittelyllä
   // kuin värierät (batchLibraryFaces yhdelle osalle = yksi erä),
   // joten materiaalit ja normaalit ovat samat kuin staattisilla
   // erillä. Kärjet ovat kirjaston maailman koordinaateissa, joten
   // ne on tehtävä solmun suhteen (miinus akseli x/z) — muuten
-  // solmun paikka (+152, +69,5) lisättäisiin kärkiin ja koko
-  // yläosa renderöityisi 166 m kaakkoon mastosta eikä pyörisi
+  // solmun paikka (-45, +30) lisättäisiin kärkiin ja koko
+  // yläosa renderöityisi 54 m lounaaseen mastosta eikä pyörisi
   // akselinsa ympäri (todettu NullEngine-kokeella 2026-12-23:
-  // koukku (166,5, 34,9, 69,5) päätyi (318,5, 34,9, 139)).
+  // koukku (-30,5, 34,9, 30) päätyi (-75,5, 34,9, 60)).
   // Meshejä EI jäädytetä (ne liikkuvat).
   const craneTop = new Babylon.TransformNode("karttapohja-crane-top", scene);
   craneTop.position = new Babylon.Vector3(CRANE_PIVOT.x, 0, CRANE_PIVOT.z);
@@ -471,11 +471,11 @@ try {
           if (sourceId === "senatintori:square:crane:jib-truss") {
             // Pidennä työpuomi noin 52 metriin ja tasaa se vaakasuoraan.
             // Tornin korkeus ei muutu: ristikko pysyy y=44,2 m tasossa,
-            // ja kärki ulottuu noin x=200 m:iin Senaatintorin kadun yli.
+            // ja kärki ulottuu noin x=3 m:iin torin keskelle.
             const worldX = positions[i];
-            const oldCenterY = 37.975 + (worldX - 148.06) * 0.301;
+            const oldCenterY = 37.975 + (worldX + 48.94) * 0.301;
             const scale = 52 / 19.47;
-            positions[i] = 148.06 + (worldX - 148.06) * scale - CRANE_PIVOT.x;
+            positions[i] = -48.94 + (worldX + 48.94) * scale - CRANE_PIVOT.x;
             positions[i + 1] = 44.2 + (positions[i + 1] - oldCenterY);
           } else {
             positions[i] -= CRANE_PIVOT.x;
@@ -1925,12 +1925,11 @@ try {
   // "Pysäkille"-napista. Toimii molemmilla hahmoilla.
   let walkTarget = null;
   // Kävely nosturille (2026-12-23 korjauskierros, kohta J):
-  // kaksivaiheinen — ensin kadun suulle (65,69), sitten katua
-  // pitkin tikkaiden luo (152,66.5). Suora linja torilta
-  // tikkaille kulkisi täyttölohkojen 2/3 läpi (ne estävät nyt),
-  // joten välipiste kiertää ne kadun kautta. Vaihe nollautuu,
-  // kun kävely peruuntuu (joystick/WASD, ratikka, kiipeäminen).
-  let craneWalkStage = 0;
+  // yksivaiheinen tikkaiden luo (CRANE_WALK_TARGET) — nosturi
+  // on torin lounaiskulmassa avoimella aukiolla, joten reititin
+  // (setWalkTarget, A*) kiertää esteet; aiemmin kaksivaiheinen
+  // kadun suun (65,69) kautta, kun nosturi oli kaakossa
+  // korttelien takana eikä suora linja torilta kulkenut.
   // Jumissa seinää vasten (2026-12-23 korjauskierros, kohta A):
   // peräkkäiset kehykset, joissa kävely kohteeseen ei etene
   // lainkaan — taikuri työntää seinää ikuisesti, ellei kohdetta
@@ -1956,8 +1955,8 @@ try {
       // jotta "0 m" tarkoittaa kristallia, ei napautuskohtaa.
       const snapped = karttapohjaSnapWalkTarget(walkTarget, peli?.crystals);
       // Korjauskierros 6, kohta 4: suuntima asetetaan AINA, ei
-      // vain magneettihaarassa — (65,69) ei ole kristallin
-      // luona, joten vanha suuntima (NW 145 m) jäi voimaan.
+      // vain magneettihaarassa — (-45,27) ei ole kristallin
+      // luona, joten vanha suuntima jäi voimaan.
       if (snapped !== walkTarget) {
         walkTarget = snapped;
       }
@@ -1969,16 +1968,12 @@ try {
       try { route = wizardReitti?.route(wiz.x, wiz.z, walkTarget.x, walkTarget.z); } catch { route = null; }
       if (!route) {
         walkTarget = null;
-        craneWalkStage = 0;
         try { mapWindow?.setWalking?.(false); } catch { /* apuikkuna ei vielä valmis */ }
         try { mapWindow?.clearBearingTarget?.(); } catch { /* suuntima on vapaaehtoinen */ }
         return null;
       }
       walkWaypoints = route;
     }
-    // Kävely nosturille peruuntuu kohteen tyhjennyttyä — paitsi
-    // vaiheen vaihdossa (se asettaa uuden kohteen heti perään).
-    if (!walkTarget) craneWalkStage = 0;
     try { mapWindow?.setWalking?.(!!walkTarget); } catch { /* apuikkuna ei vielä valmis */ }
     return walkTarget;
   }
@@ -2336,9 +2331,9 @@ try {
       if (show) climbBtn.textContent = wiz.onPlatform ? "🪜 Kiipeä alas" : "🪜 Kiipeä nosturiin";
     }
     // Kävele nosturille (2026-12-23, kohta J): tikkaat ovat
-    // 2D-kartan kaakkoisreunan ulkopuolella, eikä pitkä painallus
-    // voi kohdistaa niihin — nappi vie taikurin tikkaiden luo
-    // kaksivaiheisesti (kadun suu -> tikkaat). Korjauskierros 5:
+    // torin lounaiskulmassa, eikä pitkä painallus voi kohdistaa
+    // niihin tarkasti — nappi vie taikurin tikkaiden luo
+    // (CRANE_WALK_TARGET, reititin kiertää esteet). Korjauskierros 5:
     // nappi on AINA listalla, mistä vain — nosturille kävely on
     // aina mahdollista (ratikasta/ohjaamosta/tikkailta palataan
     // ensin kävelytilaan napin käsittelijässä). Tikkaiden luona
@@ -3133,12 +3128,8 @@ try {
         }
         const dir = karttapohjaWalkDirection(wiz.x, wiz.z, steer.x, steer.z);
         if (!dir) {
-          // Perillä: jos kävely nosturille on vaiheessa 1, jatka
-          // vaiheeseen 2 (katua pitkin tikkaiden luo) — setWalkTarget
-          // nollaa vaiheen, joten se luetaan ensin talteen.
-          const wasCraneLeg = craneWalkStage;
+          // Perillä: tyhjennä kohde (reititin vei tikkaiden luo).
           setWalkTarget(null);
-          if (wasCraneLeg === 1) { craneWalkStage = 2; setWalkTarget({ x: 152, z: 66.5 }); }
         } else input = { x: dir.x, z: dir.z };
       }
       if (character === REAPER_ID) {
@@ -3549,7 +3540,7 @@ try {
         // palauttaisi maan (0,06 m), koska tikkaiden kohta on
         // tasanteen rajauksen sisällä mutta onPlatform on jo nollattu.
         // Ohjaamossa korkeus on ohjaamon lattia (40,25 m): istuin
-        // on tasanteen rajauksen ulkopuolella (z 69,5), joten
+        // on tasanteen rajauksen ulkopuolella (z 30), joten
         // groundYAt palauttaisi maan.
         const y = wiz.mode === "climb"
           ? wiz.y
@@ -3753,22 +3744,20 @@ try {
   if (boardBtn) boardBtn.addEventListener("click", () => { const s = boardableTram(); if (s) boardTram(s); });
   const climbBtn = document.querySelector("#wizardClimbBtn");
   if (climbBtn) climbBtn.addEventListener("click", () => { startClimb(); });
-  // Kävele nosturille (2026-12-23, kohta J): kaksivaiheinen kävely
-  // tikkaiden luo — ensin kadun suulle (65,69), sitten katua
-  // pitkin tikkaiden luo; vaiheen vaihto tapahtuu perille
-  // päästyä (stepWizardin saapumishaara).
+  // Kävele nosturille (2026-12-23, kohta J): yksivaiheinen kävely
+  // tikkaiden luo (CRANE_WALK_TARGET); reititin kiertää esteet
+  // ja perille päästyä kohde tyhjenee (stepWizardin saapumishaara).
   const walkToCraneBtn = document.querySelector("#wizardWalkToCraneBtn");
   if (walkToCraneBtn) walkToCraneBtn.addEventListener("click", () => {
     // Korjauskierros 5: aina mahdollista mistä vain — ratikasta
     // pois, ohjaamosta ulos (vain kun ovi on tasanteella, muuten
     // jäädään ohjaamoon), kiipeäminen keskeytetään tikkaiden
-    // juurelle, sitten kaksivaiheinen kävely tikkaiden luo.
+    // juurelle, sitten kävely tikkaiden luo.
     if (wiz.mode === "ride") alightTram();
     if (wiz.mode === "cab") exitCab();
     if (wiz.mode === "climb") { wiz.mode = "walk"; wiz.climbPhase = 0; wiz.y = groundYAt(wiz.x, wiz.z); }
     if (wiz.mode !== "walk") return;
-    craneWalkStage = 1;
-    setWalkTarget({ x: 65, z: 69 });
+    setWalkTarget({ ...CRANE_WALK_TARGET });
   });
   const cabBtn = document.querySelector("#wizardCabBtn");
   if (cabBtn) cabBtn.addEventListener("click", () => { if (wiz.mode === "cab") exitCab(); else enterCab(); });

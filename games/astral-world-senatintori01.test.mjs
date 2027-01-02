@@ -62,9 +62,9 @@ test('moduuli latautuu ja describe() täsmää lähteeseen', () => {
   // source.commit on branchin nimi (ei Chase-commit); blob on
   // koneellisesti tarkistettu tunniste (generaattori --check).
   // Ratikkalinja V2/V3: branchi feature/senatintori-ratikka-v2.
-  // Taikuri nosturiin: branchi feature/taikuri-ihmismaisempi-v1.
-  assert.equal(d.source.commit, 'feature/taikuri-ihmismaisempi-v1');
-  assert.equal(d.source.blobSha1, '73213eb7fcaa752b8bb3bfde2fdaf15f55483944');
+  // Nosturi kaivurin viereen: branchi feature/taikurin-kaivuri-peliin01.
+  assert.equal(d.source.commit, 'feature/taikurin-kaivuri-peliin01');
+  assert.equal(d.source.blobSha1, '7a976449478c525ebdd366b81b8af1e54ae6d0a6');
   // Generaattori on repositoriossa (ei enää paikallinen tiedosto).
   assert.equal(d.source.generator, 'games/astral-world-senatintori01.generate.mjs');
 });
@@ -74,8 +74,10 @@ test('polygons(): 91 174 kolmiota, kaikki äärellisiä, värit 0..1', () => {
   const polys = w.polygons();
   assert.equal(polys.length, 94160);
   // Todellinen geometrian laajuus: kentän rajat ovat x ±165, z -151..139,
-  // y 0..54, mutta kierrettyjen täytekorttelien kulmat ulottuvat
-  // x = 167,78:ään ja z = -151,3:een, ja maapohjan alapinta on y = -0,18.
+  // y 0..54; kierrettyjen täytekorttelien kulmat ulottuvat
+  // z = -151,3:een, ja maapohjan alapinta on y = -0,18.
+  // (Ennen nosturin siirtoa 2027-01-02 puomin kärki ulottui
+  // x = 167,75:een — nyt itäraja on kentän reuna 165.)
   const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
   for (const p of polys) {
     assert.equal(p.v.length, 3);
@@ -93,7 +95,7 @@ test('polygons(): 91 174 kolmiota, kaikki äärellisiä, värit 0..1', () => {
     }
   }
   assert.deepEqual(min.map((v) => +v.toFixed(2)), [-165, -0.18, -151.3]);
-  assert.deepEqual(max.map((v) => +v.toFixed(2)), [167.75, 54, 139]); // puomin ristikko: kärki 3 cm kapeampi (korjauskierros 7)
+  assert.deepEqual(max.map((v) => +v.toFixed(2)), [165, 54, 139]);
 });
 
 test('faces(): täysi metadata jokaiselle kolmiolle', () => {

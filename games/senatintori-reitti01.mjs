@@ -243,12 +243,12 @@ export function createSenatintoriReitti({ colliders = [], groundYAt = null, stai
     const start = cellOf(fromX, fromZ);
     const goal = cellOf(toX, toZ);
     if (!start || !goal) return null;
-    // Kohde esteen sisällä (esim. nosturin tikkaille 152,66.5:
-    // kohdesolu 152,66 on fill-blockin sisällä, mutta itse piste
-    // on 0,5 m sen reunasta vapaa): reititetään lähimpään vapaaseen
-    // soluun, josta kohdepisteeseen on suora vapaa viiva, ja
-    // lisätään kohde viimeiseksi waypointiksi. Vain jos mikään
-    // lähisolu ei näe kohdetta, reittiä ei ole.
+    // Kohde esteen sisällä (esim. kohdesolu on fill-blockin
+    // sisällä, mutta itse piste on 0,5 m sen reunasta vapaa):
+    // reititetään lähimpään vapaaseen soluun, josta kohdepisteeseen
+    // on suora vapaa viiva, ja lisätään kohde viimeiseksi
+    // waypointiksi. Vain jos mikään lähisolu ei näe kohdetta,
+    // reittiä ei ole.
     let goalIdx = goal.idx;
     if (grid[goalIdx] === 1) {
       let best = -1, bestD = Infinity;

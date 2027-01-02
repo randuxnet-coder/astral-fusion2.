@@ -334,16 +334,40 @@ export function walkPose(parts, phase, amp = 1) {
   return parts;
 }
 /**
+ * Nosturin paikka (Mika 2027-01-02: siirto kaivurin viereen
+ * torin lounaiskulmaan): maston keskipiste (-45, 30) — sama
+ * kuin SenaatintoriPreset.mjs buildCrane (x, z). Kaikki alla
+ * olevat nosturimitat johdetaan tästä yhdestä parista, jotta
+ * paikka on yhdessä paikassa (aiemmin (152, 69,5), jolloin
+ * jokainen mitta oli oma literaalinsa).
+ */
+export const CRANE_BASE = Object.freeze({ x: -45, z: 30 });
+
+/**
  * Nosturin tikkaat + tasanne (taikurin kiipeäminen, Mika 2026-12-18).
  * Mitat kirjastosta (SenaatintoriPreset.mjs buildCrane):
  * tikkaat maston pohjoissivulla (eteläsivu on kyltin peittämä),
  * tasanne ohjaamon pohjoispuolella, pinta ohjaamon lattian tasolla.
  */
 export const CRANE_LADDER = Object.freeze({
-  x: 152, z: 68.28, y0: 0.8, y1: 40.25, rungStep: 0.35,
+  x: CRANE_BASE.x, z: CRANE_BASE.z - 1.22, y0: 0.8, y1: 40.25, rungStep: 0.35,
 });
 export const CRANE_PLATFORM = Object.freeze({
-  x0: 150.5, x1: 152.5, z0: 66, z1: 68.5, y: 40.25,
+  x0: CRANE_BASE.x - 1.5, x1: CRANE_BASE.x + 0.5,
+  z0: CRANE_BASE.z - 3.5, z1: CRANE_BASE.z - 1, y: 40.25,
+});
+/**
+ * "Kävele nosturille" -napin kohde: tikkaiden luo 3 m mastosta
+ * pohjoiseen (1,78 m tikkaista, kiipeämisetäisyys 2,5 m).
+ * Yksivaiheinen 2027-01-02 lähtien: nosturi on nyt torin
+ * lounaiskulmassa avoimella aukiolla, joten reititin
+ * (wizardReitti) kiertää esteet eikä kaksivaiheista
+ * kadun-suun kiertotietä enää tarvita (aiemmin (152, 66,5)
+ * kadun suun (65, 69) kautta, kun nosturi oli kaakossa
+ * korttelien takana).
+ */
+export const CRANE_WALK_TARGET = Object.freeze({
+  x: CRANE_BASE.x, z: CRANE_BASE.z - 3,
 });
 export const CLIMB_SPEED_M_S = 1.0;
 export const CLIMB_START_DISTANCE_M = 2.5;
@@ -361,9 +385,9 @@ export const CLIMB_START_DISTANCE_M = 2.5;
  * pohjoiseen torille päin.
  */
 export const CRANE_CAB = Object.freeze({
-  doorX: 151.25, doorZ: 68.03, enterDistanceM: 1.0,
-  seatX: 152, seatZ: 69.5, seatYaw: Math.PI / 2, floorY: 40.25,
-  exitX: 151.25, exitZ: 67.5, exitYaw: Math.PI,
+  doorX: CRANE_BASE.x - 0.75, doorZ: CRANE_BASE.z - 1.47, enterDistanceM: 1.0,
+  seatX: CRANE_BASE.x, seatZ: CRANE_BASE.z, seatYaw: Math.PI / 2, floorY: 40.25,
+  exitX: CRANE_BASE.x - 0.75, exitZ: CRANE_BASE.z - 2, exitYaw: Math.PI,
 });
 
 export function isCabDoorNear(x, z, door = CRANE_CAB) {
@@ -374,7 +398,7 @@ export function isCabDoorNear(x, z, door = CRANE_CAB) {
  * Nosturin kääntyminen (Mika 2026-12-19: "se nostin pitäisi
  * saada kääntymään"): maston päällä oleva yläosa (ohjaamo,
  * puomi, vastapuomi, huippu + vetotangot, koukku/kuorma)
- * kääntyy maston pystyakselin (152, 69,5) ympäri yhtenä
+ * kääntyy maston pystyakselin (CRANE_BASE) ympäri yhtenä
  * kokonaisuutena. Kääntö on hidasta, kuten oikeassa kurjessa
  * (täysi kierros ~25 s). Ohjaamoa ohjataan istuimelta (A/D,
  * joystickin vaakaveto, napit) — taikuri kääntyy mukana ja
@@ -384,7 +408,7 @@ export function isCabDoorNear(x, z, door = CRANE_CAB) {
  * (ovi tasanteelle päin, ±20°), ettei taikuri astuisi
  * tyhjyyteen oven ollessa toisella puolella.
  */
-export const CRANE_PIVOT = Object.freeze({ x: 152, z: 69.5 });
+export const CRANE_PIVOT = Object.freeze({ x: CRANE_BASE.x, z: CRANE_BASE.z });
 export const CRANE_SLEW_SPEED_RAD_S = 0.25; // täysi kierros 2π/0,25 ≈ 25 s
 export const CRANE_SLEW_ALIGN_RAD = 0.35; // ulosmeno sallittu: |kääntö| ≤ ~20°
 
@@ -430,7 +454,7 @@ export function craneTopPointAt(local, slew) {
 /**
  * Koukun nosto/lasku (Mika 2026-12-23: kurki taikurin ohjaamaksi
  * työkaluksi). Mitat kirjastosta (SenaatintoriPreset.mjs buildCrane):
- * vaunu (166,5, 42,9, 69,5), alapinta 42,65; vaijerit y 35,35–42,65
+ * vaunu (CRANE_BASE.x + 14,5, 42,9, CRANE_BASE.z), alapinta 42,65; vaijerit y 35,35–42,65
  * (pituus 7,3 m); koukkuplokki keskipiste 34,9 (1,0 m korkea),
  * kaaren alin kohta 33,17; kuorma keskipiste 31,9 (2,0 m korkea,
  * pohja 30,9 — plokin keskeltä kuorman pohjaan 4,0 m).
@@ -440,7 +464,7 @@ export function craneTopPointAt(local, slew) {
  * kuten kiipeäminen (hidas, kuten oikea kurki).
  */
 export const CRANE_HOOK = Object.freeze({
-  trolleyX: 166.5, trolleyZ: 69.5,
+  trolleyX: CRANE_BASE.x + 14.5, trolleyZ: CRANE_BASE.z,
   cableTopY: 42.65, cableLen: 7.3,
   hookY0: 34.9, loadY0: 31.9, loadDropM: 3.0,
   hookMinY: 4.0, hookMaxY: 42.0,
