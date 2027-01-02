@@ -157,6 +157,13 @@
     #kaivuriStationRow{pointer-events:auto;display:flex;gap:8px}
     #kaivuriStationRow button{padding:8px 12px;font-size:12px}
     #kaivuriStationRow button[aria-pressed="true"]{background:#fff;color:#101b29}
+    /* Automaattikaivuu (2027-01-02, Mika: käyttäjä valitsee
+       kaivu- ja purkupaikan, automatiikka jatkaa kunnes
+       käyttäjä puuttuu väliin): kolme nappia samassa rivissä
+       kuin aseman valinta — merkintä vaatii kantaman,
+       käynnistys/pysäytys on koneen ohjelma. */
+    #kaivuriAutoRow{pointer-events:auto;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
+    #kaivuriAutoRow button{padding:8px 12px;font-size:12px}
     /* Takapään ohjaimet Raksan sijoittelulla, sovitettuna
        pelisivulle: vasen tikku taikurin joystickin yläpuolella
        (se säilyy käytössä), oikea tikku Kaiva/KIPPAÄ-sarakkeen
@@ -260,6 +267,11 @@
       </div>
       <button id="kaivuriDigBtn" type="button" aria-label="Kaiva torin maata kauhan kohdalta">⛏️ Kaiva</button>
       <button id="kaivuriDumpBtn" type="button" disabled aria-label="Kippaa maa kauhasta, kauha on tyhjä">KIPPAÄ MAA</button>
+      <div id="kaivuriAutoRow" aria-label="Automaattikaivuu">
+        <button id="kaivuriAutoMarkDigBtn" type="button" aria-label="Merkitse kaivupaikka koneen nykyisestä sijainnista">Merkitse kaivupaikka</button>
+        <button id="kaivuriAutoMarkDumpBtn" type="button" aria-label="Merkitse purkupaikka koneen nykyisestä sijainnista">Merkitse purkupaikka</button>
+        <button id="kaivuriAutoStartBtn" type="button" aria-label="Käynnistä tai pysäytä automaattikaivuu">Käynnistä automaatti</button>
+      </div>
       <div id="kaivuriFrontControls">
         <div id="kaivuriWorkStick" role="application" aria-label="Työ: pystyliike kuormain, vaakaliike teleskooppi"><div class="joystick-knob"></div></div>
         <div id="kaivuriDriveStick" role="application" aria-label="Ajo: eteen ja taakse, ohjaus sivuille"><div class="joystick-knob"></div></div>

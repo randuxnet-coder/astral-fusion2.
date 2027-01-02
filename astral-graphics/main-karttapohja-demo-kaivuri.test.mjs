@@ -11,6 +11,16 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { batchLibraryFaces } from "../games/senatintori-karttapohja-adapter01.mjs";
+import {
+  createKaivuriAuto,
+  kaivuriAutoMarkDig,
+  kaivuriAutoMarkDump,
+  kaivuriAutoMissing,
+  kaivuriAutoStart,
+  kaivuriAutoStop,
+  kaivuriAutoStep,
+  kaivuriAutoSteer,
+} from "./kaivuri-auto01.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const demoSrc = readFileSync(join(here, "../astral-graphics/main-karttapohja-demo.mjs"), "utf8");
@@ -67,9 +77,15 @@ test("adapter: excludedGroundRect poistaa vain maanpinnan kentästä", () => {
 test("demo: kenttä luodaan kirjaston korkeuksista (ei tasainen)", () => {
   mustContain(demoSrc, 'CreateGround("taikurin-kaivuri-kentta"', "korkeuskenttä");
   mustContain(demoSrc, "sampleKenttaHeights(world)", "korkeuksien näytteistys");
-  mustContain(demoSrc, "drawCobbleTexture", "mukulakuvio kentälle");
-  mustContain(demoSrc, "useVertexColors = true", "kaivun tummuminen");
-  mustContain(demoSrc, "kenttaVertexColor", "kaivun ruskea väri (kuoppa näyttää kuopalta)");
+  // Laatoittamaton maatekstuuri: yksi kangas koko kentälle,
+  // UVt 0..1, multa maalataan kaivettuihin kohtiin.
+  mustContain(demoSrc, "drawKenttaTexture", "mukulakuvio koko kentälle");
+  mustContain(demoSrc, "KAIVURI_KENTTA_TEX", "tekstuurin koko");
+  mustContain(demoSrc, "redrawKenttaCobbleRect", "mukulakiven palautus kaivun jäljiltä");
+  mustContain(demoSrc, "paintKenttaSoil", "mullan maalaus kaivettuihin kohtiin");
+  mustContain(demoSrc, "kenttaTexturePx", "maailma -> tekstuuripikseli");
+  mustContain(demoSrc, "CLAMP_ADDRESSMODE", "tekstuuri ei toistu reunoilla");
+  mustContain(demoSrc, "KAIVURI_KENTTA_TEX_UPLOAD_MS", "GPU-päivitys kuristettu");
   mustContain(demoSrc, "flushKaivuriKentta", "kärkien päivitys");
   mustContain(demoSrc, "alterKaivuriKentta", "kaivun matematiikka");
 });
@@ -127,15 +143,15 @@ test("demo: kaivu + kippaus (nappi + kauhan leikkaus, molemmat asemat)", () => {
   mustContain(demoSrc, "KAIVURI_DIG_BUTTON_RADIUS_M", "kaivun säde 2,8 m");
   mustContain(demoSrc, "depositKaivuriSoil()", "kippaus kasaksi");
   mustContain(demoSrc, "KIPPAÄ MAA (\"", "kippausnapin teksti");
-  mustContain(demoSrc, "updateKaivuriSoilPayload()", "maapallo kauhassa");
+  mustContain(demoSrc, "updateKaivuriSoilPayload(station)", "maapallo kauhassa (asemakohtainen päivitys)");
   mustContain(demoSrc, "KAIVURI_SOIL_DUMP_ANGLE_FRONT_RAD", "kallistuskippaus 0,34 rad edessä");
   mustContain(demoSrc, "KAIVURI_SOIL_DUMP_ANGLE_REAR_RAD", "kallistuskippaus 0,30 rad takana");
   mustContain(demoSrc, "kaivuriSoilLoads[kaivuriStation]", "kuorma on asemakohtainen");
 });
 
 test("demo: koneen ohjaimet näkyvät vain 30 m säteellä, taikuri jalassa", () => {
-  mustContain(demoSrc, 'kaivuriControlsEl.style.display = kaivuriRemoteActive() ? "" : "none"',
-    "ohjaimet vain kantamalla");
+  mustContain(demoSrc, 'kaivuriControlsEl.style.display = kaivuriRemoteActive() || kaivuriAuto.running ? "" : "none"',
+    "ohjaimet vain kantamalla — paitsi automaatti käynnissä, jotta Pysäytä-nappiin pääsee myös kantaman ulkopuolella (2027-01-02)");
   mustContain(demoSrc, 'if (wiz.mode === "drive") controls.dataset.driving',
     "valikkoa ei piiloteta kaivurin takia (vain auto)");
   mustContain(demoSrc, "kaivuri kauko-ohjauksessa", "tilavihje kantamalla");
@@ -207,8 +223,8 @@ test("demo: takapään ohjaimet vain 30 m säteellä, taikuri jalassa", () => {
   assert.ok(rearHandlers, "takapään ohjaimet puuttuvat");
   const guardCount = (rearHandlers.match(/if \(!kaivuriRemoteActive\(\)\) return;/g) || []).length;
   assert.ok(guardCount >= 5, "jokaisella 5 takatikulla kantamaportti, löytyi " + guardCount);
-  mustContain(demoSrc, 'kaivuriControlsEl.style.display = kaivuriRemoteActive() ? "" : "none"',
-    "koko ohjainryhmä vain kantamalla (myös takapää)");
+  mustContain(demoSrc, 'kaivuriControlsEl.style.display = kaivuriRemoteActive() || kaivuriAuto.running ? "" : "none"',
+    "koko ohjainryhmä vain kantamalla (myös takapää) — paitsi automaatti käynnissä (2027-01-02)");
   // Keskijoystick on vain takapäässä — etupään ohjaimet
   // (työtikku + ajotikku) eivät saa muuttua.
   mustContain(demoSrc, 'attachKaivuriJoystick("kaivuriWorkStick"', "etutyötikku ennallaan");
@@ -296,4 +312,269 @@ test("html: VAIHDA AJOON ja LEVY eivät peitä toisiaan eivätkä Toimi-nappia",
   const extEnd = htmlSrc.indexOf("</div>", extAt);
   assert.ok(htmlSrc.slice(extAt, extEnd).includes("joystick-label"),
     "jatketikulla näkyvä nimiö");
+});
+
+// ---------------------------------------------------------------------------
+// Automaattikaivuu (Mika 2027-01-02 16:32): käyttäjä merkitsee
+// kaivu- ja purkupaikan, automatiikka toistaa kaiva → aja →
+// kippaa, kunnes käyttäjä puuttuu väliin. Tilakone on puhdas
+// moduuli (kaivuri-auto01.mjs) — tässä ajetaan sitä
+// feikkiympäristöllä, ei selainta.
+// ---------------------------------------------------------------------------
+
+function fakeAutoEnv({
+  x = 0, z = 0, heading = 0, load = 0, digReturn = 1.3, dumpReturn = true, move = true,
+} = {}) {
+  const env = {
+    x, z, heading,
+    loadValue: load,
+    digCalls: 0,
+    dumpCalls: 0,
+    driveCalls: [],
+    load() { return this.loadValue; },
+    dig() {
+      this.digCalls++;
+      this.loadValue = Math.min(7.8, this.loadValue + digReturn);
+      return digReturn;
+    },
+    dump() {
+      this.dumpCalls++;
+      if (dumpReturn) this.loadValue = 0;
+      return dumpReturn;
+    },
+    // Yksinkertaistettu ajo: eteenpäin keulan suuntaan,
+    // käännös ohjauksen mukaan (kuten driveControl, ei ravaa).
+    drive(throttle, steering, dt) {
+      this.driveCalls.push({ throttle, steering, dt });
+      if (!move) return;
+      const dist = throttle * dt * 2.0;
+      this.x += Math.sin(this.heading) * dist;
+      this.z += Math.cos(this.heading) * dist;
+      this.heading += steering * dt * 1.1 * 0.68;
+    },
+  };
+  return env;
+}
+
+function markedAuto(digSpot = { x: 0, z: 0 }, dumpSpot = { x: 0, z: 20 }) {
+  const auto = createKaivuriAuto();
+  kaivuriAutoMarkDig(auto, digSpot.x, digSpot.z);
+  kaivuriAutoMarkDump(auto, dumpSpot.x, dumpSpot.z);
+  return auto;
+}
+
+test("auto: paikkojen merkintä ja käynnistyksen esto ilman paikkoja", () => {
+  const auto = createKaivuriAuto();
+  assert.equal(kaivuriAutoMissing(auto), "dig+dump", "molemmat puuttuvat");
+  assert.equal(kaivuriAutoStart(auto, 0, 0), false, "ei käynnisty ilman paikkoja");
+  assert.equal(auto.running, false, "ei käynnissä");
+  assert.equal(auto.notice, "dig+dump", "syy tilariville");
+  kaivuriAutoMarkDig(auto, -60, 28);
+  assert.equal(kaivuriAutoMissing(auto), "dump", "vain purkupaikka puuttuu");
+  assert.equal(kaivuriAutoStart(auto, -60, 28), false, "ei käynnisty ilman purkupaikkaa");
+  assert.equal(auto.notice, "dump");
+  kaivuriAutoMarkDump(auto, -40, 28);
+  assert.equal(kaivuriAutoMissing(auto), null, "molemmat merkitty");
+  assert.equal(kaivuriAutoStart(auto, -60, 28), true, "käynnistyy");
+  assert.equal(auto.running, true);
+  assert.equal(auto.phase, "dig", "kone on kaivupaikalla — aloitetaan kaivusta");
+  assert.equal(auto.notice, null, "estoilmoitus tyhjennetty");
+});
+
+test("auto: käynnistys kaukaa kaivupaikasta ajaa ensin sinne", () => {
+  const auto = markedAuto();
+  assert.equal(kaivuriAutoStart(auto, 30, 30), true);
+  assert.equal(auto.phase, "driveToDig", "ensin ajo kaivupaikalle");
+});
+
+test("auto: seuranta kohti kohdetta — kaasu eteen, ohjaus käännöksen suuntaan", () => {
+  // Keula +z (heading 0), kohde suoraan edessä: kaasu, ei ohjausta.
+  let s = kaivuriAutoSteer(0, 0, 0, 0, 10);
+  assert.ok(s.dist > 9 && s.dist < 11, "etäisyys 10 m");
+  assert.ok(s.throttle > 0.5, "kaasu päällä");
+  assert.ok(Math.abs(s.steering) < 0.05, "ei ohjausta suoraan edessä");
+  // Kohde takana: kaasu 0 (käännytään paikallaan), ohjaus täysillä.
+  s = kaivuriAutoSteer(0, 0, 0, 0, -10);
+  assert.equal(s.throttle, 0, "takana olevaan kohteeseen ei ajeta peruuttaen");
+  assert.ok(Math.abs(s.steering) > 0.5, "käännös täysillä");
+  // Kohde sivulla (+x): ohjaus + (keula kääntyy kohdetta kohti),
+  // ei ravaa (crab) — ohjaus alle 0,82 rajan.
+  s = kaivuriAutoSteer(0, 0, 0, 10, 0);
+  assert.ok(s.steering > 0, "ohjaus kohdetta kohti (+x)");
+  assert.ok(Math.abs(s.steering) <= 0.8, "ei ravaa, ohjaus " + s.steering);
+  s = kaivuriAutoSteer(0, 0, 0, -10, 0);
+  assert.ok(s.steering < 0, "ohjaus kohdetta kohti (−x)");
+  assert.ok(Math.abs(s.steering) <= 0.8, "ei ravaa, ohjaus " + s.steering);
+});
+
+test("auto: täysi sykli kaiva → aja → kippaa → aja takaisin → kaiva", () => {
+  const auto = markedAuto();
+  const env = fakeAutoEnv({ x: 0, z: 0, heading: 0, load: 0 });
+  assert.equal(kaivuriAutoStart(auto, 0, 0), true);
+  let phases = [auto.phase];
+  for (let i = 0; i < 600 && auto.running; i++) {
+    kaivuriAutoStep(auto, env, 0.1);
+    if (phases[phases.length - 1] !== auto.phase) phases.push(auto.phase);
+    if (phases.includes("dig") && phases.includes("driveToDump") && phases.includes("dump")
+      && phases.includes("driveToDig") && env.dumpCalls >= 1 && env.digCalls >= 7) break;
+  }
+  assert.deepEqual(phases, ["dig", "driveToDump", "dump", "driveToDig", "dig"],
+    "sykli käy läpi kaikki vaiheet, vaiheet " + phases.join(" → "));
+  assert.ok(env.digCalls >= 7, "kaivettu ainakin täysi kauha + uusi kaivu, kaivuja " + env.digCalls);
+  assert.ok(env.dumpCalls >= 1, "kipattu ainakin kerran");
+  assert.ok(env.driveCalls.length > 50, "ajettu molempiin suuntiin, ajokutsuja " + env.driveCalls.length);
+  assert.ok(Math.hypot(env.x, env.z) < 3, "kone palasi kaivupaikan luo, (" + env.x.toFixed(1) + ", " + env.z.toFixed(1) + ")");
+  assert.equal(auto.running, true, "automaatti jatkaa kunnes käyttäjä puuttuu väliin");
+});
+
+test("auto: pysäytys manuaalisesta syötteestä (ja idempotentti pysäytys)", () => {
+  const auto = markedAuto();
+  kaivuriAutoStart(auto, 0, 0);
+  assert.equal(auto.running, true);
+  kaivuriAutoStop(auto, "manual");
+  assert.equal(auto.running, false, "pysähtyy");
+  assert.equal(auto.phase, "stopped");
+  assert.equal(auto.stopReason, "manual", "syy tilariville");
+  // Pysäytys kun automaatti ei käy ei tee mitään.
+  const idle = createKaivuriAuto();
+  kaivuriAutoStop(idle, "manual");
+  assert.equal(idle.phase, "idle", "tyhjäkäynnillä pysäytys on no-op");
+  assert.equal(idle.stopReason, null);
+  // Pysäytetty automaatti ei etene askeleella.
+  const env = fakeAutoEnv({ x: 0, z: 0, load: 0 });
+  kaivuriAutoStep(auto, env, 0.1);
+  assert.equal(env.digCalls, 0, "pysäytetty ei kaiva");
+  assert.equal(env.driveCalls.length, 0, "pysäytetty ei aja");
+});
+
+test("auto: jumiutuminen pysäyttää (kone ei liiku 5 s ajon aikana)", () => {
+  const auto = markedAuto();
+  const env = fakeAutoEnv({ x: 0, z: 0, heading: 0, load: 7.8, move: false });
+  assert.equal(kaivuriAutoStart(auto, 0, 0), true);
+  assert.equal(auto.phase, "dig");
+  kaivuriAutoStep(auto, env, 0.1);
+  assert.equal(auto.phase, "driveToDump", "täysi kauha → ajetaan purkupaikalle");
+  for (let i = 0; i < 40; i++) kaivuriAutoStep(auto, env, 0.1);
+  assert.equal(auto.running, true, "alle 5 s jumissa ei vielä pysäytetä");
+  for (let i = 0; i < 30; i++) kaivuriAutoStep(auto, env, 0.1);
+  assert.equal(auto.running, false, "5 s jumissa pysäyttää");
+  assert.equal(auto.phase, "stopped");
+  assert.equal(auto.stopReason, "stuck", "syy tilariville: kone jumissa");
+});
+
+test("auto: kaivu ei tuota mitään → pysäytys", () => {
+  const auto = markedAuto();
+  const env = fakeAutoEnv({ x: 0, z: 0, load: 0, digReturn: 0 });
+  kaivuriAutoStart(auto, 0, 0);
+  for (let i = 0; i < 10; i++) kaivuriAutoStep(auto, env, 0.1);
+  assert.equal(auto.running, false, "tyhjä kaivu pysäyttää");
+  assert.equal(auto.stopReason, "no-dig", "syy tilariville");
+});
+
+test("auto: kippaus epäonnistuu → pysäytys; tyhjä kauha jatkaa", () => {
+  const auto = markedAuto();
+  const env = fakeAutoEnv({ x: 0, z: 20, heading: Math.PI, load: 7.8, dumpReturn: false });
+  kaivuriAutoStart(auto, 0, 0);
+  // Kone on purkupaikan luona, mutta vaihe on driveToDig —
+  // ajetaan ensin kaivupaikalle, kaivetaan täyteen, ajetaan takaisin.
+  for (let i = 0; i < 600 && auto.running; i++) {
+    kaivuriAutoStep(auto, env, 0.1);
+    if (auto.phase === "stopped") break;
+  }
+  assert.equal(auto.running, false, "epäonnistunut kippaus pysäyttää");
+  assert.equal(auto.stopReason, "dump-failed", "syy tilariville");
+  // Tyhjä kauha kippausvaiheessa: ei virhettä, jatketaan kaivamaan.
+  const auto2 = markedAuto();
+  const env2 = fakeAutoEnv({ x: 0, z: 20, heading: Math.PI, load: 0, dumpReturn: false });
+  kaivuriAutoStart(auto2, 0, 0);
+  auto2.phase = "dump";
+  auto2.running = true;
+  kaivuriAutoStep(auto2, env2, 0.1);
+  assert.equal(auto2.running, true, "tyhjä kauha ei pysäytä");
+  assert.equal(auto2.phase, "driveToDig", "tyhjä kauha → takaisin kaivamaan");
+  assert.equal(env2.dumpCalls, 0, "tyhjää kauhaa ei yritetä kipata");
+});
+
+test("demo: automaatin napit HTML:ssä ja kytkentä demossa", () => {
+  for (const id of ["kaivuriAutoRow", "kaivuriAutoMarkDigBtn", "kaivuriAutoMarkDumpBtn", "kaivuriAutoStartBtn"]) {
+    mustContain(htmlSrc, `id="${id}"`, "HTML-elementti " + id);
+  }
+  mustContain(htmlSrc, "#kaivuriAutoRow", "automatiikkarivin CSS");
+  mustContain(htmlSrc, "Merkitse kaivupaikka", "kaivupaikan merkintänappi");
+  mustContain(htmlSrc, "Merkitse purkupaikka", "purkupaikan merkintänappi");
+  mustContain(htmlSrc, "Käynnistä automaatti", "käynnistysnappi");
+  mustContain(htmlSrc, "min-height:44px", "napit vähintään 44 px");
+  mustContain(demoSrc, 'from "./kaivuri-auto01.mjs"', "tilakoneen tuonti");
+  mustContain(demoSrc, "createKaivuriAuto()", "tilakoneen luonti");
+  mustContain(demoSrc, "kaivuriAutoMarkDigBtn", "merkintänapin kytkentä");
+  mustContain(demoSrc, "kaivuriAutoMarkDumpBtn", "purkupaikan napin kytkentä");
+  mustContain(demoSrc, "kaivuriAutoStartBtn", "käynnistysnapin kytkentä");
+  mustContain(demoSrc, "Pysäytä automaatti", "käynnissä olevan napin teksti");
+  mustContain(demoSrc, "kaivuriAutoMarkDig(kaivuriAuto,", "kaivupaikka tallentuu koneen sijainnista");
+  mustContain(demoSrc, "kaivuriAutoMarkDump(kaivuriAuto,", "purkupaikka tallentuu koneen sijainnista");
+  mustContain(demoSrc, 'kaivuriDigAtBucket("front")', "automaatti kaivaa vain etukauhalla");
+  mustContain(demoSrc, 'depositKaivuriSoil("front")', "automaatti kippaa vain etukauhan");
+});
+
+test("demo: automaatti ajaa konetta joka ruudulla ilman kantamaporttia", () => {
+  mustContain(demoSrc, "if (kaivuriAuto.running) runKaivuriAuto(dt);",
+    "automaatin askel per-frame-askeleessa");
+  mustContain(demoSrc, "kaivuriAutoStep(kaivuriAuto,", "tilakoneen askel");
+  mustContain(demoSrc, "kaivuri.driveControl(throttle, steering, stepDt)",
+    "automaatti ajaa driveControl-kutsulla");
+  // Automaatin askelfunktio ei portita kantamalla — ohjelma
+  // jatkuu vaikka taikuri jäisi yli 30 m päähän. (Manuaalinen
+  // kauko-ohjaus portitetaan erikseen yllä.)
+  const runAt = demoSrc.indexOf("function runKaivuriAuto(dt)");
+  assert.ok(runAt >= 0, "runKaivuriAuto puuttuu");
+  const runBody = demoSrc.slice(runAt, demoSrc.indexOf("\n  }", runAt));
+  assert.ok(!runBody.includes("kaivuriRemoteActive"),
+    "automaatin askel ei portita kantamalla");
+  mustContain(demoSrc, "updateKaivuriGroundFollow();",
+    "kone seuraa maata myös automaattiajossa");
+});
+
+test("demo: manuaalinen syöte pysäyttää automaatin heti", () => {
+  // Jokainen ajotikuista + Kaiva/KIPPAÄ/VAIHDA AJOON/aseman
+  // vaihto kutsuu pysäytystä ennen omaa toimintoaan.
+  const stopCalls = (demoSrc.match(/kaivuriAutoStop\(kaivuriAuto, "manual"\)/g) || []).length;
+  assert.ok(stopCalls >= 11, "pysäytyskutsuja käsittelijöissä, löytyi " + stopCalls);
+  for (const frag of [
+    'attachKaivuriJoystick("kaivuriDriveStick"',
+    'attachKaivuriJoystick("kaivuriWorkStick"',
+    'attachKaivuriJoystick("diggerRototiltStick"',
+  ]) {
+    const at = demoSrc.indexOf(frag);
+    assert.ok(at >= 0, "käsittelijä puuttuu: " + frag);
+    assert.ok(demoSrc.slice(at, at + 400).includes('kaivuriAutoStop(kaivuriAuto, "manual")'),
+      "pysäytys puuttuu käsittelijästä: " + frag);
+  }
+  mustContain(demoSrc, 'kaivuriAutoStop(kaivuriAuto, "manual");\n    if (kaivuriRemoteActive()) kaivuriDigAtBucket();',
+    "Kaiva-nappi pysäyttää automaatin");
+  mustContain(demoSrc, 'kaivuriAutoStop(kaivuriAuto, "manual");\n      if (kaivuriRemoteActive()) depositKaivuriSoil();',
+    "KIPPAÄ-nappi pysäyttää automaatin");
+});
+
+test("demo: automaatin vaihe ja syy tilarivillä", () => {
+  mustContain(demoSrc, "kaivuriAutoStatusText()", "tilarivin automaattiteksti");
+  // Vaiheet kootaan vaihekartasta ("Automaatti: ${phase}").
+  mustContain(demoSrc, "` · Automaatti: ${phase}`", "vaihe kootaan tilariville");
+  mustContain(demoSrc, 'dig: "kaivaa"', "kaivu vaihe tilarivillä");
+  mustContain(demoSrc, 'driveToDump: "ajaa purkupaikalle"', "ajo purkupaikalle tilarivillä");
+  mustContain(demoSrc, 'dump: "kippaa"', "kippaus vaihe tilarivillä");
+  mustContain(demoSrc, 'driveToDig: "ajaa kaivupaikalle"', "ajo kaivupaikalle tilarivillä");
+  mustContain(demoSrc, "Automaatti: pysäytetty (", "pysäytyksen syy tilarivillä");
+  mustContain(demoSrc, "kone jumissa", "jumiutumisen syy");
+  mustContain(demoSrc, "merkitse ensin kaivupaikka", "käynnistyksen esto kertoo mikä puuttuu");
+  mustContain(demoSrc, "merkitse ensin purkupaikka", "käynnistyksen esto kertoo mikä puuttuu");
+});
+
+test("demo: kaivu palauttaa kaivetun määrän, kippaus onnistumisen", () => {
+  mustContain(demoSrc, "function kaivuriDigAtBucket(station = kaivuriStation)",
+    "kaivu ottaa aseman parametrina (automaatti: front)");
+  mustContain(demoSrc, "return dug;", "kaivu palauttaa kaivetun määrän");
+  mustContain(demoSrc, "return scooped;", "kasan kauhominen palauttaa määrän");
+  mustContain(demoSrc, "if (amount <= KAIVURI_SOIL_DUMP_MIN_M3) return false;",
+    "kippaus kertoo kun ei ole mitään kipattavaa");
+  mustContain(demoSrc, "return true;", "kippaus palauttaa onnistumisen");
 });

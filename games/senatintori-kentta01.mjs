@@ -29,14 +29,13 @@
 // kirjaston maanpinta (terrain / plaza-slab / street -lajien
 // kasvot, joiden keskipiste on kentässä — adapterin
 // excludedGroundRect) ja korkeuskenttä ON maanpinta siinä.
-// Pohjalevy (laji "ground", y -0,18..-0,06) jää paikoilleen:
-// se rajoittaa kaivun NÄKYVÄÄ syvyyttä ~0,12 metriin (kentän
-// pinta 0,06 m − levyn yläpinta −0,06 m) — data kaivautuu
-// syvemmälle (etukauha 0,88 m), tummuminen näyttää kaivun ja
-// kuorma/kasa toimivat datasta, kuten Raksan laikussa. Portaat,
-// ratikkarata, kojut, rakennukset ja karuselli/patsas jäävät
-// kirjastogeometriaksi korkeuskentän päälle.
-import { dugTerrainShade } from "../astral-graphics/sandboxTerrainShade.mjs";
+// Pohjalevy (laji "ground", y -0,18..-0,06) on piilotettu
+// kentän alta 2027-01-02 lähtien (adapterin
+// KARTTAPOHJA_KENTTA_GROUND_KINDS): ennen se jäi kuoppien
+// pohjaksi ja rajoitti kaivun NÄKYVÄÄ syvyyttä ~0,12 metriin,
+// nyt kuoppa näyttää todellisen syvyytensä (etukauha 0,88 m).
+// Portaat, ratikkarata, kojut, rakennukset ja karuselli/patsas
+// jäävät kirjastogeometriaksi korkeuskentän päälle.
 
 // Kentän suorakaide (maailmakoordinaatit, x itä, z pohjoinen-
 // etelä; z kasvaa etelään). Reunat on asetettu katujen
@@ -88,6 +87,17 @@ export const KAIVURI_SOIL_DUMP_MIN_M3 = 0.015;
 // Kaivunapin askel (Raksan digPatchStep): 2,8 m säde, 0,18 m.
 export const KAIVURI_DIG_BUTTON_RADIUS_M = 2.8;
 export const KAIVURI_DIG_BUTTON_DEPTH_M = 0.18;
+
+// Kentän maatekstuuri (laatoittamaton, yksi kangas koko
+// kentälle): 2048x1264 px, 8,9 px/m — kivi 0,5 m on 4,5 px ja
+// mukulakivi säilyy luettavana. 1024x640 tekisi kivestä
+// 2,2 px (muussia), 4096 olisi 41 Mt ja WebGL-rajoilla.
+// Kuvakerroin on kentän (230/142 = 1,62), joten pikselit
+// ovat neliöitä. Tekstuurin päivitys kuristetaan demossa
+// (KAIVURI_KENTTA_TEX_UPLOAD_MS), koska flush ajetaan
+// joka freimi kaivun aikana.
+export const KAIVURI_KENTTA_TEX = Object.freeze({ width: 2048, height: 1264 });
+export const KAIVURI_KENTTA_TEX_UPLOAD_MS = 250;
 
 export function kenttaDimensions(rect = KAIVURI_KENTTA_RECT, step = KAIVURI_KENTTA_STEP_M) {
   const width = rect.x1 - rect.x0;
@@ -239,23 +249,45 @@ export function alterKenttaHeights(heights, dims, rect, x, z, radiusX, delta, ra
   return changed;
 }
 
-// Kaivetun kohdan tummuus: alkuperäisen ja nykyisen pinnan
-// erotus (syvyys) samalla kaavalla kuin dugTerrainShade.
-export function kenttaVertexShade(originalLocal, currentLocal) {
-  return dugTerrainShade(currentLocal - originalLocal);
+// Kentän UV: 0..1 kentän yli (laatoittamaton tekstuuri).
+// u = länsi -> itä, v = pohjoinen (z0) -> etelä (z1).
+export function kenttaUvAt(x, z, rect = KAIVURI_KENTTA_RECT) {
+  return [
+    (x - rect.x0) / (rect.x1 - rect.x0),
+    (z - rect.z0) / (rect.z1 - rect.z0),
+  ];
 }
 
-// Kaivetun kohdan väri (RGBA): tummuus + ruskea maa.
-// Tuore kaivettu maa on ruskeaa (sama ruskea kuin kipatut
-// kasat, 0,38/0,29/0,19); koskematon pinta pysyy luonnollisena
-// (valkoinen kerroin) ja nostettu maa vaaleana — kuoppa
-// näyttää kaivetulta maalta eikä tummalta mukulakiveltä
-// (Mika 2027-01-02: "sen täytyy näyttää kuopalta").
-export function kenttaVertexColor(originalLocal, currentLocal) {
-  const shade = kenttaVertexShade(originalLocal, currentLocal);
+// Maailmakoordinaatti -> kenttätekstuurin kankaan pikseli.
+// Babylon-DynamicTexture on invertY (oletus): kankaan
+// yläreuna (py=0) on kentän eteläreuna (v=1), alareuna
+// pohjoisreuna (v=0) — sama kääntö kuin UV:ssa, jotta
+// maalattu multa osuu kaivetun kohdan päälle.
+export function kenttaTexturePx(x, z, texW = KAIVURI_KENTTA_TEX.width, texH = KAIVURI_KENTTA_TEX.height, rect = KAIVURI_KENTTA_RECT) {
+  return [
+    ((x - rect.x0) / (rect.x1 - rect.x0)) * texW,
+    ((rect.z1 - z) / (rect.z1 - rect.z0)) * texH,
+  ];
+}
+
+// Kaivun peittämä ruudukkoalue (sama kaava kuin
+// alterKenttaHeights): tekstuurin likainen suorakaide.
+export function kenttaDigRect(dims, rect, x, z, radiusX, radiusZ = radiusX) {
+  const step = (rect.x1 - rect.x0) / (dims.nx - 1);
+  return {
+    ix0: Math.max(0, Math.floor((x - radiusX - rect.x0) / step)),
+    ix1: Math.min(dims.nx - 1, Math.ceil((x + radiusX - rect.x0) / step)),
+    iz0: Math.max(0, Math.floor((z - radiusZ - rect.z0) / step)),
+    iz1: Math.min(dims.nz - 1, Math.ceil((z + radiusZ - rect.z0) / step)),
+  };
+}
+
+// Kaivetun kohdan mullan peitto 0..1: syvyys / 0,9 m.
+// 0 = koskematon (mukulakivi näkyy), 1 = täysi multa.
+// Nostettu maa ja täytetty kuoppa palaavat 0:aan.
+export function kenttaSoilDepthF(originalLocal, currentLocal) {
   const depth = Math.max(0, originalLocal - currentLocal);
-  const f = Math.min(1, depth / 0.9);
-  return [shade, shade * (1 - 0.25 * f), shade * (1 - 0.45 * f), 1];
+  return Math.min(1, depth / 0.9);
 }
 
 // Kipattu maakasat (2027-01-02, Mika: "maakasat pitäisi saada

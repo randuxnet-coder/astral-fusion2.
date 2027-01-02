@@ -14,7 +14,8 @@ import {
   KAIVURI_SOIL_BITE_FILL_REAR, KAIVURI_SOIL_DUMP_ANGLE_FRONT_RAD,
   KAIVURI_SOIL_DUMP_ANGLE_REAR_RAD,
   kenttaDimensions, sampleKenttaHeights, kenttaHeightAt,
-  alterKenttaHeights, kenttaVertexShade, kenttaVertexColor,
+  alterKenttaHeights, KAIVURI_KENTTA_TEX, kenttaUvAt,
+  kenttaTexturePx, kenttaDigRect, kenttaSoilDepthF,
   kaivuriInRemoteRange,
   kaivuriMoundShape, kaivuriGroundYAt,
 } from "./senatintori-kentta01.mjs";
@@ -165,12 +166,52 @@ test("kaivu rakennuksen alta on sallittu (ei maskia)", () => {
   assert.ok(after < before, `kirkon portaiden alta kaivettu: ${before.toFixed(3)} -> ${after.toFixed(3)}`);
 });
 
-test("kenttaVertexShade: koskematon 1, 0,9 m syvä 0,4, täyttö takaisin 1", () => {
-  assert.equal(kenttaVertexShade(0, 0), 1);
-  assert.ok(Math.abs(kenttaVertexShade(0, -0.9) - 0.4) < 1e-9);
-  assert.ok(Math.abs(kenttaVertexShade(0, -0.45) - 0.7) < 1e-9);
-  assert.equal(kenttaVertexShade(0, 0.2), 1, "nostettu maa pysyy vaaleana");
-  assert.equal(kenttaVertexShade(-0.5, 0), 1, "täytetty kuoppa palautuu vaaleaksi");
+test("maatekstuurin mitat: 2048x1264 px, 8,9 px/m, neliöpikselit", () => {
+  assert.equal(KAIVURI_KENTTA_TEX.width, 2048);
+  assert.equal(KAIVURI_KENTTA_TEX.height, 1264);
+  // Kenttä 230x142 m: 2048/230 = 8,90 px/m, 1264/142 = 8,90 px/m.
+  assert.ok(Math.abs(KAIVURI_KENTTA_TEX.width / 230 - KAIVURI_KENTTA_TEX.height / 142) < 0.01);
+  // Kivi 0,5 m on 4,5 px (luettava); 1024-levyisellä se olisi 2,2 px.
+  assert.ok(KAIVURI_KENTTA_TEX.width * 0.5 / 230 > 4, "kivi yli 4 px");
+});
+
+test("kenttaUvAt + kenttaTexturePx: kulmat ja keskipiste, kankaan kääntö", () => {
+  // UV: 0..1 kentän yli (u länsi->itä, v pohjoinen->etelä).
+  assert.deepEqual(kenttaUvAt(-115, -94), [0, 0]);
+  assert.deepEqual(kenttaUvAt(115, 48), [1, 1]);
+  assert.deepEqual(kenttaUvAt(0, -23), [0.5, 0.5]);
+  // Kankaan pikselit: DynamicTexture invertY — yläreuna (py=0)
+  // on kentän eteläreuna, alareuna pohjoisreuna.
+  assert.deepEqual(kenttaTexturePx(-115, -94), [0, 1264], "luoteiskulma kankaan alavasemmalle");
+  assert.deepEqual(kenttaTexturePx(115, 48), [2048, 0], "kaakkoiskulma kankaan yläoikealle");
+  assert.deepEqual(kenttaTexturePx(0, -23), [1024, 632], "keskipiste kankaan keskelle");
+  // UV ja pikseli täsmäävät: px = u*W, py = (1-v)*H.
+  const [u, v] = kenttaUvAt(37, 12);
+  const [px, py] = kenttaTexturePx(37, 12);
+  assert.ok(Math.abs(px - u * 2048) < 1e-9);
+  assert.ok(Math.abs(py - (1 - v) * 1264) < 1e-9);
+});
+
+test("kenttaDigRect: kaivun ruudukkoalue, reunat leikkautuvat", () => {
+  const dims = kenttaDimensions();
+  const mid = kenttaDigRect(dims, KAIVURI_KENTTA_RECT, 0, -23, 2.8, 2.8);
+  assert.equal(mid.ix0, 112, "x-2,8 m -> sarake 112");
+  assert.equal(mid.ix1, 118, "x+2,8 m -> sarake 118");
+  assert.equal(mid.iz0, 68, "z-2,8 m -> rivi 68");
+  assert.equal(mid.iz1, 74, "z+2,8 m -> rivi 74");
+  const edge = kenttaDigRect(dims, KAIVURI_KENTTA_RECT, -115, -94, 2.8, 2.8);
+  assert.equal(edge.ix0, 0, "länsireuna leikkautuu 0:aan");
+  assert.equal(edge.iz0, 0, "pohjoisreuna leikkautuu 0:aan");
+  assert.ok(edge.ix1 > 0 && edge.iz1 > 0);
+});
+
+test("kenttaSoilDepthF: koskematon 0, 0,9 m syvä 1, täyttö takaisin 0", () => {
+  assert.equal(kenttaSoilDepthF(0, 0), 0);
+  assert.equal(kenttaSoilDepthF(0, -0.9), 1);
+  assert.equal(kenttaSoilDepthF(0, -0.45), 0.5);
+  assert.equal(kenttaSoilDepthF(0, 0.2), 0, "nostettu maa ei multaa");
+  assert.equal(kenttaSoilDepthF(-0.5, 0), 0, "täytetty kuoppa palautuu mukulakiveksi");
+  assert.equal(kenttaSoilDepthF(0, -2), 1, "syvempi kuin 0,9 m on yhä 1");
 });
 
 test("kaivuriInRemoteRange: kauko-ohjaus 30 m, raja-arvot 29/30/31 m", () => {
@@ -183,25 +224,6 @@ test("kaivuriInRemoteRange: kauko-ohjaus 30 m, raja-arvot 29/30/31 m", () => {
   assert.equal(kaivuriInRemoteRange(root, { mode: "drive", x: -60, z: 28 }), false, "autossa ei kauko-ohjata");
   assert.equal(kaivuriInRemoteRange(root, { mode: "ride", x: -60, z: 28 }), false, "ratikassa ei kauko-ohjata");
   assert.equal(kaivuriInRemoteRange(root, { mode: "walk", x: 20, z: 46 }), false, "aloituspiste kaukana");
-});
-
-test("kenttaVertexColor: koskematon valkoinen, syvä kuoppa tummanruskea", () => {
-  assert.deepEqual(kenttaVertexColor(0, 0), [1, 1, 1, 1]);
-  assert.deepEqual(kenttaVertexColor(0, 0.2), [1, 1, 1, 1], "nostettu maa vaalea");
-  assert.deepEqual(kenttaVertexColor(-0.5, 0), [1, 1, 1, 1], "täytetty kuoppa vaalea");
-  // 0,9 m syvä: shade 0,4, ruskea (0,4 / 0,3 / 0,22) — likiarvo,
-  // sillä 0,4*0,75 ja 0,4*0,55 eivät ole tarkkoja binäärissä.
-  const deep = kenttaVertexColor(0, -0.9);
-  assert.ok(Math.abs(deep[0] - 0.4) < 1e-9);
-  assert.ok(Math.abs(deep[1] - 0.3) < 1e-9, "vihreä " + deep[1]);
-  assert.ok(Math.abs(deep[2] - 0.22) < 1e-9, "sininen " + deep[2]);
-  assert.equal(deep[3], 1);
-  // 0,45 m syvä: shade 0,7, f 0,5 -> (0,7 / 0,6125 / 0,5425).
-  const half = kenttaVertexColor(0, -0.45);
-  assert.ok(Math.abs(half[0] - 0.7) < 1e-9);
-  assert.ok(Math.abs(half[1] - 0.6125) < 1e-9, "vihreä " + half[1]);
-  assert.ok(Math.abs(half[2] - 0.5425) < 1e-9, "sininen " + half[2]);
-  assert.ok(half[0] > half[1] && half[1] > half[2], "ruskea: punainen > vihreä > sininen");
 });
 
 test("maakasa: muoto tilavuudesta, koneen maan korkeus (kenttä + portaat + kasa)", () => {
